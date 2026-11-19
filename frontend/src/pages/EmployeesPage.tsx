@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logout } from '../api/auth';
 import { useAuthStore } from '../store/auth';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 export default function EmployeesPage() {
     const navigate = useNavigate();

@@ -1,0 +1,117 @@
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    font-family: var(--font-sans);
+    font-weight: var(--font-weight-medium);
+    line-height: 1;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition:
+        background-color var(--duration-fast) var(--ease-in-out),
+        border-color var(--duration-fast) var(--ease-in-out),
+        color var(--duration-fast) var(--ease-in-out),
+        box-shadow var(--duration-fast) var(--ease-in-out);
+}
+
+.button:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.sm {
+    height: 28px;
+    padding: 0 var(--space-3);
+    font-size: var(--text-xs);
+}
+
+.md {
+    height: 36px;
+    padding: 0 var(--space-4);
+    font-size: var(--text-sm);
+}
+
+.lg {
+    height: 44px;
+    padding: 0 var(--space-5);
+    font-size: var(--text-base);
+}
+
+.primary {
+    background: var(--color-primary);
+    color: var(--color-primary-text);
+}
+.primary:hover {
+    background: var(--color-primary-hover);
+}
+.primary:active {
+    background: var(--color-primary-active);
+}
+
+.secondary {
+    background: var(--color-secondary);
+    color: var(--color-secondary-text);
+}
+.secondary:hover {
+    background: var(--color-secondary-hover);
+}
+
+.ghost {
+    background: transparent;
+    color: var(--color-text);
+}
+.ghost:hover {
+    background: var(--color-surface-hover);
+}
+
+.danger {
+    background: var(--color-danger);
+    color: var(--color-text-inverse);
+}
+.danger:hover {
+    background: var(--color-danger-hover);
+}
+
+.outline {
+    background: transparent;
+    border-color: var(--color-border-strong);
+    color: var(--color-text);
+}
+.outline:hover {
+    background: var(--color-surface-hover);
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+.iconOnly {
+    padding: 0;
+    aspect-ratio: 1;
+}
+
+.spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

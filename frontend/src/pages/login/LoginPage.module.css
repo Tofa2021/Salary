@@ -1,0 +1,197 @@
+.page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--color-bg);
+}
+
+.brand {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--space-10);
+    background: linear-gradient(
+        135deg,
+        var(--brand-700) 0%,
+        var(--brand-600) 50%,
+        var(--brand-800) 100%
+    );
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.brand::before,
+.brand::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    pointer-events: none;
+}
+.brand::before {
+    width: 480px;
+    height: 480px;
+    top: -160px;
+    right: -160px;
+}
+.brand::after {
+    width: 320px;
+    height: 320px;
+    bottom: -120px;
+    left: -80px;
+}
+
+.brandTop {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brandLogo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(8px);
+}
+
+.brandMiddle {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+}
+
+.brandTitle {
+    font-size: var(--text-3xl);
+    font-weight: var(--font-weight-bold);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    margin-bottom: var(--space-4);
+}
+
+.brandSubtitle {
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.brandBottom {
+    position: relative;
+    z-index: 1;
+    font-size: var(--text-xs);
+    color: rgba(255, 255, 255, 0.6);
+}
+
+.formSide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-6);
+    background: var(--color-bg);
+}
+
+.formCard {
+    width: 100%;
+    max-width: 400px;
+}
+
+.formHeader {
+    margin-bottom: var(--space-6);
+}
+
+.formTitle {
+    font-size: var(--text-2xl);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    letter-spacing: var(--tracking-tight);
+    margin-bottom: var(--space-2);
+}
+
+.formSubtitle {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.formOptions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.forgotLink {
+    font-size: var(--text-sm);
+    color: var(--color-text-link);
+    text-decoration: none;
+}
+.forgotLink:hover {
+    color: var(--color-text-link-hover);
+    text-decoration: underline;
+}
+
+.submitRow {
+    margin-top: var(--space-2);
+}
+
+.formFooter {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+@media (max-width: 900px) {
+    .page {
+        grid-template-columns: 1fr;
+    }
+    .brand {
+        display: none;
+    }
+    .formSide {
+        padding: var(--space-4);
+        min-height: 100vh;
+    }
+}
+
+.mobileBrand {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .mobileBrand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        margin-bottom: var(--space-6);
+        font-size: var(--text-lg);
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text);
+    }
+    .mobileBrandIcon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-md);
+        background: var(--color-primary);
+        color: var(--color-primary-text);
+    }
+}
