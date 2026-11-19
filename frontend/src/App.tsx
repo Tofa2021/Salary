@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/dashboard';
 import { SettingsPage } from './pages/settings';
 import { NotFoundPage } from './pages/notFound';
 import ProtectedRoute from './components/ProtectedRoute';
+import { EmployeesPage } from './pages/employees/EmployeesPage';
 
 export function App() {
     return (
@@ -22,7 +23,7 @@ export function App() {
                     >
                         <Route path="/" element={<DashboardPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
-                        <Route path="/employees" element={<Placeholder title="Сотрудники" />} />
+                        <Route path="/employees" element={<EmployeesPage />} />
                         <Route
                             path="/departments"
                             element={<Placeholder title="Подразделения" />}

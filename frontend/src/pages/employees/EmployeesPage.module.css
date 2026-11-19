@@ -1,0 +1,17 @@
+.formBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+    .formGrid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -17,6 +17,7 @@ export interface EmployeeResult {
     gender: Gender;
     birthDate: string;
     hireDate: string;
+    dismissalDate: string;
     departmentId: number | null;
     positionId: number | null;
     employmentType: string;
