@@ -1,5 +1,5 @@
 import { tokenStorage } from '../lib/token';
-import { AuthResponse, LoginRequest } from '../types/api';
+import { AuthResponse, CurrentUser, LoginRequest } from '../types/auth';
 import api from './client';
 
 export async function login(request: LoginRequest): Promise<AuthResponse> {
@@ -24,6 +24,6 @@ export async function logout(): Promise<void> {
 }
 
 export async function me() {
-    const { data } = await api.get('auth/me');
+    const { data } = await api.get<CurrentUser>('/me');
     return data;
 }

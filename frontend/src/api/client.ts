@@ -19,6 +19,7 @@ api.interceptors.response.use(
     (response) => response,
     async (error) => {
         if (error.response?.status === 401) {
+            // TODO request refresh
             await tokenStorage.clear();
             if (window.location.pathname !== '/login') {
                 window.location.href = '/login';
