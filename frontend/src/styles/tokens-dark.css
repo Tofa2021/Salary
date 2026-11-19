@@ -1,0 +1,59 @@
+[data-theme='dark'] {
+    --color-bg: var(--gray-950);
+    --color-surface: var(--gray-900);
+    --color-surface-muted: var(--gray-800);
+    --color-surface-hover: var(--gray-800);
+    --color-overlay: rgba(0, 0, 0, 0.64);
+
+    --color-text: var(--gray-50);
+    --color-text-secondary: var(--gray-300);
+    --color-text-muted: var(--gray-400);
+    --color-text-disabled: var(--gray-600);
+    --color-text-inverse: var(--gray-900);
+    --color-text-link: var(--brand-400);
+    --color-text-link-hover: var(--brand-300);
+
+    --color-border: var(--gray-800);
+    --color-border-strong: var(--gray-700);
+    --color-border-focus: var(--brand-400);
+
+    --color-primary: var(--brand-500);
+    --color-primary-hover: var(--brand-400);
+    --color-primary-active: var(--brand-300);
+    --color-primary-subtle: rgba(59, 130, 246, 0.12);
+    --color-primary-text: #ffffff;
+
+    --color-secondary: var(--gray-800);
+    --color-secondary-hover: var(--gray-700);
+    --color-secondary-text: var(--gray-50);
+
+    --color-success: var(--success-500);
+    --color-success-subtle: rgba(16, 185, 129, 0.12);
+    --color-warning: var(--warning-500);
+    --color-warning-subtle: rgba(245, 158, 11, 0.12);
+    --color-danger: var(--danger-500);
+    --color-danger-hover: var(--danger-400);
+    --color-danger-subtle: rgba(239, 68, 68, 0.12);
+    --color-info: var(--info-500);
+    --color-info-subtle: rgba(14, 165, 233, 0.12);
+
+    --status-timesheet-draft: var(--gray-400);
+    --status-timesheet-submitted: var(--info-500);
+    --status-timesheet-approved: var(--success-500);
+    --status-timesheet-rejected: var(--danger-500);
+    --status-timesheet-draft-bg: rgba(148, 163, 184, 0.12);
+    --status-timesheet-submitted-bg: rgba(14, 165, 233, 0.12);
+    --status-timesheet-approved-bg: rgba(16, 185, 129, 0.12);
+    --status-timesheet-rejected-bg: rgba(239, 68, 68, 0.12);
+
+    --status-payroll-calculated: var(--info-500);
+    --status-payroll-approved: var(--success-500);
+    --status-payroll-cancelled: var(--gray-400);
+
+    --color-focus-ring: rgba(96, 165, 250, 0.55);
+
+    --shadow-xs: none;
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.5);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.6);
+}
