@@ -12,7 +12,7 @@ export interface PageResult<T> {
 
 export type SpringPage<T> = PageResult<T>;
 
-export type Role = 'ADMIN' | 'ACCOUNTANT' | 'HR' | 'ANALYST' | 'VIEWER';
+export type Role = 'ADMIN' | 'ACCOUNTANT' | 'HR' | 'ANALYST' | 'VIEWER' | 'TIMEKEEPER';
 
 export interface PageQuery {
     page?: number;

@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { NAV_ITEMS } from '../../lib/navigation';
 import { me } from '../../api/auth';
 import styles from './AppLayout.module.css';
+import { useAuthStore } from '../../store/auth';
 
 interface AppLayoutProps {
     children: ReactNode;
@@ -21,40 +22,44 @@ function usePageTitle(): string {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [user, setUser] = useState<{ username: string; role: string } | null>(null);
     const title = usePageTitle();
-
     const { pathname } = useLocation();
-    useEffect(() => {
-        setSidebarOpen(false);
-    }, [pathname]);
+
+    const username = useAuthStore((s) => s.username);
+    const role = useAuthStore((s) => s.role);
+    const setAuth = useAuthStore((s) => s.setAuth);
+    const setInitialized = useAuthStore((s) => s.setInitialized);
+
+    const [openedOnPath, setOpenedOnPath] = useState<string | null>(null);
+    const sidebarOpen = openedOnPath === pathname;
 
     useEffect(() => {
         let cancelled = false;
         me()
             .then((u) => {
-                if (!cancelled) setUser({ username: u.username, role: u.role });
+                if (!cancelled) {
+                    setAuth(u.username, u.role);
+                }
             })
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => {
+                if (!cancelled) setInitialized();
+            });
+
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [setAuth, setInitialized]);
 
     return (
         <div className={styles.layout}>
-            <Sidebar
-                role={user?.role ?? null}
-                open={sidebarOpen}
-                onClose={() => setSidebarOpen(false)}
-            />
+            <Sidebar role={role} open={sidebarOpen} onClose={() => setOpenedOnPath(null)} />
             <div className={styles.main}>
                 <Header
                     title={title}
-                    username={user?.username ?? null}
-                    role={user?.role ?? null}
-                    onOpenSidebar={() => setSidebarOpen(true)}
+                    username={username}
+                    role={role}
+                    onOpenSidebar={() => setOpenedOnPath(pathname)}
                 />
                 <main className={styles.content}>{children}</main>
             </div>

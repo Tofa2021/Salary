@@ -14,7 +14,6 @@ export function LoginPage() {
     const location = useLocation();
     const toast = useToast();
 
-    // Подставьте ваш метод из useAuthStore (например, setAuth, setUser или login)
     const setAuth = useAuthStore((s) => s.setAuth);
 
     const [username, setUsername] = useState('');
