@@ -1,5 +1,5 @@
 export interface PageResult<T> {
-    content: T[];
+    items: T[];
     totalElements: number;
     totalPages: number;
     number: number;

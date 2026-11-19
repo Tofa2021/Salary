@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { Button, Checkbox, FormField, Input, useToast } from '../../components/ui';
 import { login } from '../../api/auth';
 import { useAuthStore } from '../../store/auth';
@@ -27,6 +27,13 @@ export function LoginPage() {
     const [formError, setFormError] = useState<string | null>(null);
 
     const redirectTo = (location.state as LocationState | null)?.from ?? '/';
+
+    const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+    const initialized = useAuthStore((s) => s.initialized);
+
+    if (initialized && isAuthenticated) {
+        return <Navigate to={redirectTo} replace />;
+    }
 
     function validate(): boolean {
         const errors: typeof fieldErrors = {};

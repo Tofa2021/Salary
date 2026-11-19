@@ -7,8 +7,50 @@ import { SettingsPage } from './pages/settings';
 import { NotFoundPage } from './pages/notFound';
 import ProtectedRoute from './components/ProtectedRoute';
 import { EmployeesPage } from './pages/employees/EmployeesPage';
+import { DepartmentsPage } from './pages/departments/DepartmentsPage';
+import { useEffect } from 'react';
+import { useAuthStore } from './store/auth';
+import { tokenStorage } from './lib/token';
+import { me } from './api/auth';
 
 export function App() {
+    const setAuth = useAuthStore((s) => s.setAuth);
+    const setInitialized = useAuthStore((s) => s.setInitialized);
+    const clear = useAuthStore((s) => s.clear);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function restoreSession() {
+            const token = await tokenStorage.getAccess();
+            if (!token) {
+                if (!cancelled) setInitialized();
+                return;
+            }
+
+            try {
+                const user = await me();
+                if (!cancelled) {
+                    setAuth(user.username, user.role);
+                }
+            } catch {
+                if (!cancelled) {
+                    clear();
+                }
+            } finally {
+                if (!cancelled) {
+                    setInitialized();
+                }
+            }
+        }
+
+        restoreSession();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [setAuth, setInitialized, clear]);
+
     return (
         <ToastProvider>
             <Routes>
@@ -24,10 +66,7 @@ export function App() {
                         <Route path="/" element={<DashboardPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/employees" element={<EmployeesPage />} />
-                        <Route
-                            path="/departments"
-                            element={<Placeholder title="Подразделения" />}
-                        />
+                        <Route path="/departments" element={<DepartmentsPage />} />
                         <Route path="/positions" element={<Placeholder title="Должности" />} />
                         <Route path="/contracts" element={<Placeholder title="Договоры" />} />
                         <Route path="/timesheets" element={<Placeholder title="Табели" />} />

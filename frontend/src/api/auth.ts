@@ -24,6 +24,6 @@ export async function logout(): Promise<void> {
 }
 
 export async function me() {
-    const { data } = await api.get<CurrentUser>('/me');
+    const { data } = await api.get<CurrentUser>('auth/me');
     return data;
 }
