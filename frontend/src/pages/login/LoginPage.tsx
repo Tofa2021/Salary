@@ -2,16 +2,20 @@ import { FormEvent, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button, Checkbox, FormField, Input, useToast } from '../../components/ui';
 import { login } from '../../api/auth';
+import { useAuthStore } from '../../store/auth';
 import styles from './LoginPage.module.css';
 
 interface LocationState {
-    from?: { pathname: string };
+    from?: string;
 }
 
 export function LoginPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const toast = useToast();
+
+    // Подставьте ваш метод из useAuthStore (например, setAuth, setUser или login)
+    const setAuth = useAuthStore((s) => s.setAuth);
 
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -23,7 +27,7 @@ export function LoginPage() {
     }>({});
     const [formError, setFormError] = useState<string | null>(null);
 
-    const redirectTo = (location.state as LocationState | null)?.from?.pathname ?? '/';
+    const redirectTo = (location.state as LocationState | null)?.from ?? '/';
 
     function validate(): boolean {
         const errors: typeof fieldErrors = {};
@@ -40,7 +44,10 @@ export function LoginPage() {
 
         setLoading(true);
         try {
-            await login({ username: username.trim(), password });
+            const authData = await login({ username: username.trim(), password });
+
+            setAuth(authData.username, authData.role);
+
             toast.show({ title: 'Добро пожаловать', variant: 'success' });
             navigate(redirectTo, { replace: true });
         } catch (err: unknown) {
@@ -85,10 +92,6 @@ export function LoginPage() {
                         Сотрудники, подразделения, трудовые договоры, табели, премии и удержания — в
                         одном месте.
                     </p>
-                </div>
-
-                <div className={styles.brandBottom}>
-                    © {new Date().getFullYear()} Payroll. Все права защищены.
                 </div>
             </aside>
 

@@ -1,49 +1,54 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import EmployeesPage from './pages/EmployeesPage';
-import ProtectedRoute from './components/ProtectedRoute';
-import { tokenStorage } from './lib/token';
-import { useEffect } from 'react';
-import api from './api/client';
-import { useAuthStore } from './store/auth';
-import { ToastProvider } from './components/ui/toast';
+import { Outlet, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from './components/ui';
+import { AppLayout } from './components/layout';
 import { LoginPage } from './pages/login';
+import { DashboardPage } from './pages/dashboard';
+import { SettingsPage } from './pages/settings';
+import { NotFoundPage } from './pages/notFound';
+import ProtectedRoute from './components/ProtectedRoute';
 
-export default function App() {
-    const setInitialized = useAuthStore((s) => s.setInitialized);
-    const setAuth = useAuthStore((s) => s.setAuth);
-    const clear = useAuthStore((s) => s.clear);
-    const initialized = useAuthStore((s) => s.initialized);
-
-    useEffect(() => {
-        (async () => {
-            const token = await tokenStorage.getAccess();
-            if (token) {
-                try {
-                    const { data } = await api.get('/auth/me');
-                    setAuth(data.username, data.role);
-                } catch {
-                    await tokenStorage.clear();
-                    clear();
-                }
-            }
-            setInitialized();
-        })();
-    }, [setAuth, setInitialized, clear]);
-
-    if (!initialized) {
-        return <div className="min-h-screen flex items-center justify-center">Загрузка...</div>;
-    }
-
+export function App() {
     return (
         <ToastProvider>
             <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route element={<ProtectedRoute />}>
-                    <Route path="/employees" element={<EmployeesPage />} />
-                    <Route path="/" element={<Navigate to="/employees" replace />} />
+                    <Route
+                        element={
+                            <AppLayout>
+                                <Outlet />
+                            </AppLayout>
+                        }
+                    >
+                        <Route path="/" element={<DashboardPage />} />
+                        <Route path="/settings" element={<SettingsPage />} />
+                        <Route path="/employees" element={<Placeholder title="Сотрудники" />} />
+                        <Route
+                            path="/departments"
+                            element={<Placeholder title="Подразделения" />}
+                        />
+                        <Route path="/positions" element={<Placeholder title="Должности" />} />
+                        <Route path="/contracts" element={<Placeholder title="Договоры" />} />
+                        <Route path="/timesheets" element={<Placeholder title="Табели" />} />
+                        <Route path="/payrolls" element={<Placeholder title="Расчёт зарплаты" />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                    </Route>
                 </Route>
-                <Route path="*" element={<Navigate to="/employees" replace />} />
             </Routes>
         </ToastProvider>
+    );
+}
+
+function Placeholder({ title }: { title: string }) {
+    return (
+        <div
+            style={{
+                padding: 'var(--space-8)',
+                textAlign: 'center',
+                color: 'var(--color-text-muted)',
+            }}
+        >
+            Раздел «{title}» в разработке
+        </div>
     );
 }
