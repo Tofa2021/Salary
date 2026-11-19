@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Input, useToast } from '../../components/ui';
+import { Button, DataTable, DataTableColumn, Input, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
 import {
     CreateDepartmentCommand,
@@ -40,6 +40,63 @@ export function DepartmentsPage() {
         (allData?.items ?? []).forEach((d: DepartmentResult) => map.set(d.id, d));
         return map;
     }, [allData]);
+
+    const columns: DataTableColumn<DepartmentResult>[] = [
+        {
+            key: 'code',
+            header: 'Код',
+            className: 'mono',
+            render: (dept) => dept.code,
+        },
+        {
+            key: 'name',
+            header: 'Наименование',
+            className: styles.nameCell,
+            render: (dept) => dept.name,
+        },
+        {
+            key: 'parent',
+            header: 'Вышестоящее подразделение',
+            render: (dept) => {
+                const parent = dept.parentId ? departmentMap.get(dept.parentId) : null;
+                return parent
+                    ? `${parent.code} — ${parent.name}`
+                    : dept.parentId
+                      ? `#${dept.parentId}`
+                      : '—';
+            },
+        },
+        ...(canEdit
+            ? [
+                  {
+                      key: 'actions',
+                      header: 'Действия',
+                      align: 'right' as const,
+                      render: (dept: DepartmentResult) => (
+                          <div className={styles.actionsCell}>
+                              <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  onClick={() => {
+                                      setEditingDepartment(dept);
+                                      setModalOpen(true);
+                                  }}
+                              >
+                                  Изменить
+                              </button>
+                              <button
+                                  type="button"
+                                  className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
+                                  onClick={() => handleDelete(dept)}
+                              >
+                                  Удалить
+                              </button>
+                          </div>
+                      ),
+                  },
+              ]
+            : []),
+    ];
 
     const invalidateDepartments = () => {
         queryClient.invalidateQueries({ queryKey: ['departments'] });
@@ -129,110 +186,27 @@ export function DepartmentsPage() {
                 )}
             </div>
 
-            <div className={styles.card}>
-                <div className={styles.tableWrap}>
-                    <table className={styles.table}>
-                        <thead>
-                            <tr>
-                                <th>Код</th>
-                                <th>Наименование</th>
-                                <th>Вышестоящее подразделение</th>
-                                {canEdit && <th style={{ textAlign: 'right' }}>Действия</th>}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {isLoading ? (
-                                <tr>
-                                    <td colSpan={canEdit ? 4 : 3} className={styles.emptyState}>
-                                        Загрузка подразделений...
-                                    </td>
-                                </tr>
-                            ) : isError ? (
-                                <tr>
-                                    <td colSpan={canEdit ? 4 : 3} className={styles.emptyState}>
-                                        Ошибка загрузки данных
-                                    </td>
-                                </tr>
-                            ) : departments.length === 0 ? (
-                                <tr>
-                                    <td colSpan={canEdit ? 4 : 3} className={styles.emptyState}>
-                                        Подразделения не найдены
-                                    </td>
-                                </tr>
-                            ) : (
-                                departments.map((dept: DepartmentResult) => {
-                                    const parent = dept.parentId
-                                        ? departmentMap.get(dept.parentId)
-                                        : null;
-                                    return (
-                                        <tr key={dept.id}>
-                                            <td className="mono">{dept.code}</td>
-                                            <td className={styles.nameCell}>{dept.name}</td>
-                                            <td>
-                                                {parent
-                                                    ? `${parent.code} — ${parent.name}`
-                                                    : dept.parentId
-                                                      ? `#${dept.parentId}`
-                                                      : '—'}
-                                            </td>
-                                            {canEdit && (
-                                                <td>
-                                                    <div className={styles.actionsCell}>
-                                                        <button
-                                                            type="button"
-                                                            className={styles.actionBtn}
-                                                            onClick={() => {
-                                                                setEditingDepartment(dept);
-                                                                setModalOpen(true);
-                                                            }}
-                                                        >
-                                                            Изменить
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                                                            onClick={() => handleDelete(dept)}
-                                                        >
-                                                            Удалить
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            )}
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {data && data.totalPages > 1 && (
-                    <div className={styles.pagination}>
-                        <span>
-                            Страница {data.number + 1} из {data.totalPages} (всего:{' '}
-                            {data.totalElements})
-                        </span>
-                        <div className={styles.paginationBtns}>
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={data.first}
-                                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                            >
-                                Назад
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={data.last}
-                                onClick={() => setPage((p) => p + 1)}
-                            >
-                                Вперёд
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </div>
+            <DataTable
+                columns={columns}
+                data={departments}
+                rowKey={(dept) => dept.id}
+                isLoading={isLoading}
+                isError={isError}
+                loadingText="Загрузка подразделений..."
+                emptyText="Подразделения не найдены"
+                pagination={
+                    data
+                        ? {
+                              page: data.number,
+                              totalPages: data.totalPages,
+                              totalElements: data.totalElements,
+                              first: data.first,
+                              last: data.last,
+                              onPageChange: setPage,
+                          }
+                        : undefined
+                }
+            />
 
             <DepartmentFormModal
                 key={editingDepartment ? `edit-${editingDepartment.id}` : `create-${modalOpen}`}

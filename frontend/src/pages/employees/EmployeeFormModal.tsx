@@ -1,11 +1,15 @@
 import { FormEvent, useState } from 'react';
-import { Button, Checkbox, FormField, Input, Modal } from '../../components/ui';
+import { Button, Checkbox, FormField, Input, Modal, Select } from '../../components/ui';
 import { CreateEmployeeCommand, EmployeeResult, Gender } from '../../api/employees';
+import { DepartmentResult } from '../../api/departments';
+import { PositionResult } from '../../api/positions';
 import styles from './EmployeesPage.module.css';
 
 interface EmployeeFormModalProps {
     open: boolean;
     employee?: EmployeeResult | null;
+    departments: DepartmentResult[];
+    positions: PositionResult[];
     loading: boolean;
     onClose: () => void;
     onSubmit: (data: CreateEmployeeCommand) => void;
@@ -14,6 +18,8 @@ interface EmployeeFormModalProps {
 export function EmployeeFormModal({
     open,
     employee,
+    departments,
+    positions,
     loading,
     onClose,
     onSubmit,
@@ -48,36 +54,16 @@ export function EmployeeFormModal({
 
     function validate(): boolean {
         const next: Record<string, string> = {};
-        if (!personnelNumber.trim()) {
-            next.personnelNumber = 'Укажите табельный номер';
-        }
-        if (!surname.trim()) {
-            next.surname = 'Укажите фамилию';
-        }
-        if (!name.trim()) {
-            next.name = 'Укажите имя';
-        }
-        if (!birthDate) {
-            next.birthDate = 'Укажите дату рождения';
-        }
-        if (!hireDate) {
-            next.hireDate = 'Укажите дату приёма';
-        }
-        if (!passportSeries.trim()) {
-            next.passportSeries = 'Укажите серию';
-        }
-        if (!passportNumber.trim()) {
-            next.passportNumber = 'Укажите номер';
-        }
-        if (!identificationNumber.trim()) {
-            next.identificationNumber = 'Укажите личный номер';
-        }
-        if (!departmentId) {
-            next.departmentId = 'Укажите ID подразделения';
-        }
-        if (!positionId) {
-            next.positionId = 'Укажите ID должности';
-        }
+        if (!personnelNumber.trim()) next.personnelNumber = 'Укажите табельный номер';
+        if (!surname.trim()) next.surname = 'Укажите фамилию';
+        if (!name.trim()) next.name = 'Укажите имя';
+        if (!birthDate) next.birthDate = 'Укажите дату рождения';
+        if (!hireDate) next.hireDate = 'Укажите дату приёма';
+        if (!passportSeries.trim()) next.passportSeries = 'Укажите серию';
+        if (!passportNumber.trim()) next.passportNumber = 'Укажите номер';
+        if (!identificationNumber.trim()) next.identificationNumber = 'Укажите личный номер';
+        if (!departmentId) next.departmentId = 'Выберите подразделение';
+        if (!positionId) next.positionId = 'Выберите должность';
 
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -133,6 +119,7 @@ export function EmployeeFormModal({
                                 {...p}
                                 value={personnelNumber}
                                 onChange={(e) => setPersonnelNumber(e.target.value)}
+                                invalid={Boolean(errors.personnelNumber)}
                                 disabled={loading}
                             />
                         )}
@@ -140,7 +127,7 @@ export function EmployeeFormModal({
 
                     <FormField label="Тип занятости" required>
                         {(p) => (
-                            <select
+                            <Select
                                 {...p}
                                 className={styles.select}
                                 value={employmentType}
@@ -150,7 +137,7 @@ export function EmployeeFormModal({
                                 <option value="FULL_TIME">Основное место работы</option>
                                 <option value="PART_TIME">Внешнее совместительство</option>
                                 <option value="CONTRACT">Договор подряда</option>
-                            </select>
+                            </Select>
                         )}
                     </FormField>
 
@@ -160,6 +147,7 @@ export function EmployeeFormModal({
                                 {...p}
                                 value={surname}
                                 onChange={(e) => setSurname(e.target.value)}
+                                invalid={Boolean(errors.surname)}
                                 disabled={loading}
                             />
                         )}
@@ -171,6 +159,7 @@ export function EmployeeFormModal({
                                 {...p}
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
+                                invalid={Boolean(errors.name)}
                                 disabled={loading}
                             />
                         )}
@@ -189,7 +178,7 @@ export function EmployeeFormModal({
 
                     <FormField label="Пол" required>
                         {(p) => (
-                            <select
+                            <Select
                                 {...p}
                                 className={styles.select}
                                 value={gender}
@@ -198,7 +187,7 @@ export function EmployeeFormModal({
                             >
                                 <option value="MALE">Мужской</option>
                                 <option value="FEMALE">Женский</option>
-                            </select>
+                            </Select>
                         )}
                     </FormField>
 
@@ -209,6 +198,7 @@ export function EmployeeFormModal({
                                 type="date"
                                 value={birthDate}
                                 onChange={(e) => setBirthDate(e.target.value)}
+                                invalid={Boolean(errors.birthDate)}
                                 disabled={loading}
                             />
                         )}
@@ -221,6 +211,7 @@ export function EmployeeFormModal({
                                 type="date"
                                 value={hireDate}
                                 onChange={(e) => setHireDate(e.target.value)}
+                                invalid={Boolean(errors.hireDate)}
                                 disabled={loading}
                             />
                         )}
@@ -233,11 +224,11 @@ export function EmployeeFormModal({
                                 placeholder="MP"
                                 value={passportSeries}
                                 onChange={(e) => setPassportSeries(e.target.value)}
+                                invalid={Boolean(errors.passportSeries)}
                                 disabled={loading}
                             />
                         )}
                     </FormField>
-
                     <FormField label="Номер паспорта" required error={errors.passportNumber}>
                         {(p) => (
                             <Input
@@ -245,25 +236,29 @@ export function EmployeeFormModal({
                                 placeholder="1234567"
                                 value={passportNumber}
                                 onChange={(e) => setPassportNumber(e.target.value)}
+                                invalid={Boolean(errors.passportNumber)}
                                 disabled={loading}
                             />
                         )}
                     </FormField>
+
                     <FormField
                         label="Идентификационный номер"
                         required
-                        error={errors.passportNumber}
+                        error={errors.identificationNumber}
                     >
                         {(p) => (
                             <Input
                                 {...p}
                                 value={identificationNumber}
                                 onChange={(e) => setIdentificationNumber(e.target.value)}
+                                invalid={Boolean(errors.identificationNumber)}
                                 disabled={loading}
                             />
                         )}
                     </FormField>
-                    <FormField label="Количество детей" required error={errors.passportNumber}>
+
+                    <FormField label="Количество детей">
                         {(p) => (
                             <Input
                                 {...p}
@@ -275,7 +270,8 @@ export function EmployeeFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Электронная почта" required error={errors.passportNumber}>
+
+                    <FormField label="Email">
                         {(p) => (
                             <Input
                                 {...p}
@@ -286,7 +282,8 @@ export function EmployeeFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Номер телефона" required error={errors.passportNumber}>
+
+                    <FormField label="Телефон">
                         {(p) => (
                             <Input
                                 {...p}
@@ -297,38 +294,52 @@ export function EmployeeFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Подраздление" required error={errors.passportNumber}>
+
+                    <FormField label="Подразделение" required error={errors.departmentId}>
                         {(p) => (
-                            <Input
+                            <Select
                                 {...p}
-                                type="number"
-                                min={1}
+                                className={`${styles.select} ${errors.departmentId ? styles.selectInvalid : ''}`}
                                 value={departmentId}
                                 onChange={(e) => setDepartmentId(e.target.value)}
                                 disabled={loading}
-                            />
-                        )}
-                    </FormField>
-                    <FormField label="Должность" required error={errors.passportNumber}>
-                        {(p) => (
-                            <Input
-                                {...p}
-                                type="number"
-                                min={1}
-                                value={positionId}
-                                onChange={(e) => setPositionId(e.target.value)}
-                                disabled={loading}
-                            />
+                            >
+                                <option value="">Выберите подразделение...</option>
+                                {departments.map((dept) => (
+                                    <option key={dept.id} value={dept.id}>
+                                        {dept.code} — {dept.name}
+                                    </option>
+                                ))}
+                            </Select>
                         )}
                     </FormField>
 
-                    <Checkbox
-                        label="Наличие инвалидности (для налоговых льгот)"
-                        checked={disable}
-                        onChange={(e) => setDisable(e.target.checked)}
-                        disabled={loading}
-                    />
+                    <FormField label="Должность" required error={errors.positionId}>
+                        {(p) => (
+                            <Select
+                                {...p}
+                                className={`${styles.select} ${errors.positionId ? styles.selectInvalid : ''}`}
+                                value={positionId}
+                                onChange={(e) => setPositionId(e.target.value)}
+                                disabled={loading}
+                            >
+                                <option value="">Выберите должность...</option>
+                                {positions.map((pos) => (
+                                    <option key={pos.id} value={pos.id}>
+                                        {pos.name} (разряд {pos.tariffCategory})
+                                    </option>
+                                ))}
+                            </Select>
+                        )}
+                    </FormField>
                 </div>
+
+                <Checkbox
+                    label="Наличие инвалидности (для налоговых льгот)"
+                    checked={disable}
+                    onChange={(e) => setDisable(e.target.checked)}
+                    disabled={loading}
+                />
             </form>
         </Modal>
     );

@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { Button, FormField, Input, Modal } from '../../components/ui';
 import { EmployeeResult } from '../../api/employees';
+import { DepartmentResult } from '../../api/departments';
 import styles from './EmployeesPage.module.css';
 
 export type EmployeeActionType = 'transfer' | 'dismiss' | 'rehire';
@@ -9,6 +10,7 @@ interface EmployeeActionsModalProps {
     open: boolean;
     employee: EmployeeResult | null;
     action: EmployeeActionType | null;
+    departments: DepartmentResult[];
     loading: boolean;
     onClose: () => void;
     onConfirm: (payload: { date?: string; newDepartmentId?: number }) => void;
@@ -24,6 +26,7 @@ export function EmployeeActionsModal({
     open,
     employee,
     action,
+    departments,
     loading,
     onClose,
     onConfirm,
@@ -33,6 +36,8 @@ export function EmployeeActionsModal({
     const [newDepartmentId, setNewDepartmentId] = useState('');
 
     if (!employee || !action) return null;
+
+    const availableDepartments = departments.filter((d) => d.id !== employee.departmentId);
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
@@ -77,17 +82,23 @@ export function EmployeeActionsModal({
                 </p>
 
                 {action === 'transfer' ? (
-                    <FormField label="ID нового подразделения" required>
+                    <FormField label="Новое подразделение" required>
                         {(p) => (
-                            <Input
+                            <select
                                 {...p}
-                                type="number"
-                                min={1}
+                                className={styles.select}
                                 required
                                 value={newDepartmentId}
                                 onChange={(e) => setNewDepartmentId(e.target.value)}
                                 disabled={loading}
-                            />
+                            >
+                                <option value="">Выберите подразделение...</option>
+                                {availableDepartments.map((dept) => (
+                                    <option key={dept.id} value={dept.id}>
+                                        {dept.code} — {dept.name}
+                                    </option>
+                                ))}
+                            </select>
                         )}
                     </FormField>
                 ) : (

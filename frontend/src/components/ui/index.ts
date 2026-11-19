@@ -8,3 +8,4 @@ export * from './modal';
 export * from './toast';
 export * from './card';
 export * from './emptyState';
+export * from './dataTable';

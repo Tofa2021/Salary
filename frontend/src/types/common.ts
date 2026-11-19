@@ -10,7 +10,17 @@ export interface PageResult<T> {
     numberOfElements: number;
 }
 
-export type SpringPage<T> = PageResult<T>;
+export interface SpringPage<T> {
+    content: T[];
+    totalElements: number;
+    totalPages: number;
+    number: number;
+    size: number;
+    first: boolean;
+    last: boolean;
+    empty: boolean;
+    numberOfElements: number;
+}
 
 export type Role = 'ADMIN' | 'ACCOUNTANT' | 'HR' | 'ANALYST' | 'VIEWER' | 'TIMEKEEPER';
 

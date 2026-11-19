@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { useAuthStore } from './store/auth';
 import { tokenStorage } from './lib/token';
 import { me } from './api/auth';
+import { PositionsPage } from './pages/positions/PositionsPage';
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -67,7 +68,7 @@ export function App() {
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/employees" element={<EmployeesPage />} />
                         <Route path="/departments" element={<DepartmentsPage />} />
-                        <Route path="/positions" element={<Placeholder title="Должности" />} />
+                        <Route path="/positions" element={<PositionsPage />} />
                         <Route path="/contracts" element={<Placeholder title="Договоры" />} />
                         <Route path="/timesheets" element={<Placeholder title="Табели" />} />
                         <Route path="/payrolls" element={<Placeholder title="Расчёт зарплаты" />} />
