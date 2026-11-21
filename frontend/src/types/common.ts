@@ -41,3 +41,15 @@ export enum Base {
     GROSS = 'GROSS',
     GROSS_MINUS_TAX = 'GROSS_MINUS_TAX',
 }
+
+export enum ContractType {
+    INDEFINITE = 'INDEFINITE',
+    FIXED_TERM = 'FIXED_TERM',
+    CONTRACT = 'CONTRACT',
+}
+
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+    [ContractType.INDEFINITE]: 'Бессрочный',
+    [ContractType.FIXED_TERM]: 'Срочный',
+    [ContractType.CONTRACT]: 'Договор подряда',
+};

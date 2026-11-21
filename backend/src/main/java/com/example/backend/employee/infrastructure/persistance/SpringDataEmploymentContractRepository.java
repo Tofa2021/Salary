@@ -53,7 +53,7 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
               AND c.mainJob = true
               AND (:excludeId IS NULL OR c.id <> :excludeId)
               AND (c.endDate IS NULL OR c.endDate >= :start)
-              AND (:end IS NULL OR c.startDate <= :end)
+              AND (CAST(:end AS date) IS NULL OR c.startDate <= :end)
             """)
     List<EmploymentContractJpaEntity> findOverlappingMainJobs(
             @Param("employeeId") Long employeeId,

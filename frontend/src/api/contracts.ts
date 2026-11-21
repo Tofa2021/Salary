@@ -1,7 +1,5 @@
 import api from './client';
-import { RateType } from '../types/common';
-import { Money } from '../types/moneys';
-import { Percentage } from '../types/percentage';
+import { ContractType, RateType } from '../types/common';
 
 export interface EmploymentContractResult {
     id: number;
@@ -10,31 +8,31 @@ export interface EmploymentContractResult {
     startDate: string;
     endDate: string | null;
     contractType: string;
-    baseSalary: Money;
-    hourlyRate: Money;
-    bonusPercent: Percentage;
+    baseSalary: number;
+    hourlyRate: number;
+    bonusPercent: number;
     workHoursPerWeek: number;
     mainJob: boolean;
-    status?: string;
+    active: boolean;
 }
 
 export interface CreateEmploymentContractCommand {
     employeeId: number;
     contractNumber: string;
     startDate: string;
-    endDate: string;
-    contractType: RateType;
-    baseSalary: Money;
-    hourlyRate: Money;
-    bonusPercent: Percentage;
+    endDate: string | null;
+    contractType: ContractType;
+    baseSalary: number;
+    hourlyRate: number;
+    bonusPercent: number;
     workHoursPerWeek: number;
     mainJob: boolean;
 }
 
 export interface UpdateEmploymentContractCommand {
-    baseSalary?: Money;
-    hourlyRate?: Money;
-    bonusPercent?: Percentage;
+    baseSalary?: number;
+    hourlyRate?: number;
+    bonusPercent?: number;
     workHoursPerWeek?: number;
 }
 
