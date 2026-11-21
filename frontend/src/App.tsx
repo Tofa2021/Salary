@@ -15,6 +15,7 @@ import { me } from './api/auth';
 import { PositionsPage } from './pages/positions/PositionsPage';
 import { ContractsPage } from './pages/contracts/ContractsPage';
 import { TimesheetsPage } from './pages/timesheets/TimesheetsPage';
+import { PayrollPage } from './pages/payroll/PayrollPage';
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -73,25 +74,11 @@ export function App() {
                         <Route path="/positions" element={<PositionsPage />} />
                         <Route path="/contracts" element={<ContractsPage />} />
                         <Route path="/timesheets" element={<TimesheetsPage />} />
-                        <Route path="/payrolls" element={<Placeholder title="Расчёт зарплаты" />} />
+                        <Route path="/payrolls" element={<PayrollPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
                 </Route>
             </Routes>
         </ToastProvider>
-    );
-}
-
-function Placeholder({ title }: { title: string }) {
-    return (
-        <div
-            style={{
-                padding: 'var(--space-8)',
-                textAlign: 'center',
-                color: 'var(--color-text-muted)',
-            }}
-        >
-            Раздел «{title}» в разработке
-        </div>
     );
 }

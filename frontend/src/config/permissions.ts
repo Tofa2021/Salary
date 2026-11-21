@@ -40,7 +40,7 @@ export const PERMISSIONS: Record<string, RoutePermission> = {
     },
     '/payrolls': {
         view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
-        edit: ['ACCOUNTANT'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/settings': {
         view: ['ADMIN', 'HR', 'ACCOUNTANT', 'ANALYST', 'TIMEKEEPER', 'VIEWER'],
