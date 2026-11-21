@@ -121,11 +121,10 @@ public class TimeSheet {
         this.approvedBy = null;
     }
 
-    public WorkHours totalHours() {
-        BigDecimal total = entries.stream()
+    public BigDecimal totalHours() {
+        return entries.stream()
                 .map(e -> e.getHours().value())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new WorkHours(total);
     }
 
     public WorkHours totalHoursByType(TimeSheetEntryType type) {

@@ -3,7 +3,7 @@ import { PageQuery, PageResult } from '../types/common';
 import { HoursSummary } from '../types/hours-summary';
 
 export type TimeSheetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
-export type TimeSheetEntryType = 'WORK' | 'VACATION' | 'SICK';
+export type TimeSheetEntryType = 'REGULAR' | 'VACATION' | 'SICK';
 
 export interface TimeSheetEntry {
     id: number;
@@ -27,6 +27,8 @@ export interface TimeSheetResult {
 
 export interface TimeSheetSummaryResult {
     employeeId: number;
+    periodStart: string;
+    periodEnd: string;
     totalHours: number;
     hoursByType: HoursSummary;
 }

@@ -14,6 +14,7 @@ import { tokenStorage } from './lib/token';
 import { me } from './api/auth';
 import { PositionsPage } from './pages/positions/PositionsPage';
 import { ContractsPage } from './pages/contracts/ContractsPage';
+import { TimesheetsPage } from './pages/timesheets/TimesheetsPage';
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -71,7 +72,7 @@ export function App() {
                         <Route path="/departments" element={<DepartmentsPage />} />
                         <Route path="/positions" element={<PositionsPage />} />
                         <Route path="/contracts" element={<ContractsPage />} />
-                        <Route path="/timesheets" element={<Placeholder title="Табели" />} />
+                        <Route path="/timesheets" element={<TimesheetsPage />} />
                         <Route path="/payrolls" element={<Placeholder title="Расчёт зарплаты" />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
