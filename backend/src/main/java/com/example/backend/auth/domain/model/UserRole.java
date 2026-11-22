@@ -6,4 +6,5 @@ public enum UserRole {
     HR,
     ANALYST,
     VIEWER,
+    TIMEKEEPER,
 }

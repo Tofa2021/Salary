@@ -17,6 +17,7 @@ import com.example.backend.payroll.domain.deduction.service.DeductionCalculator;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
 import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
+import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
@@ -90,7 +91,7 @@ class PayrollCalculatorTest {
         WorkVolumeSummary volume = mock(WorkVolumeSummary.class);
         SalesSummary sales = mock(SalesSummary.class);
         TariffRate rate = mock(TariffRate.class);
-        BonusRule bonusRule = mock(BonusRule.class);
+        List<BonusRule> bonusRules = List.of(mock(BonusRule.class));
         StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
         StatutoryRate socialRate = mock(StatutoryRate.class);
         List<Deduction> deductionsInput = List.of(mock(Deduction.class));
@@ -99,7 +100,7 @@ class PayrollCalculatorTest {
 
         PayrollInput input = new PayrollInput(
                 EMPLOYEE_ID, period, hours, normHours, volume, sales,
-                rate, bonusRule, incomeTaxRate, socialRate,
+                rate, bonusRules, incomeTaxRate, socialRate,
                 deductionsInput, employerContributionsInput, clock
         );
 
@@ -109,8 +110,9 @@ class PayrollCalculatorTest {
         Money expectedGross = money("2500.00");
         Money tax = money("325.00");
         Money socialEmployee = money("25.00");
+        Money totalStatutory = money("350.00");
         List<DeductionResult> deductionResults = List.of(mock(DeductionResult.class));
-        Money net = money("2050.00");
+        NetResult netResult = new NetResult(money("450.00"), money("2050.00"));
         Money totalEmployerContributions = money("850.00");
         Money employerCost = money("3350.00");
 
@@ -127,10 +129,13 @@ class PayrollCalculatorTest {
 
         when(baseCalculator.calculate(rate, hours, volume, sales, normHours)).thenReturn(base);
         when(rate.hourlyRate(normHours)).thenReturn(hourlyRate);
-        when(accrualCalculator.calculate(base, hourlyRate, hours, bonusRule)).thenReturn(accrualResult);
+        when(accrualCalculator.calculate(
+                base, hourlyRate, hours, bonusRules, volume, sales, PERIOD_START, PERIOD_END
+        )).thenReturn(accrualResult);
         when(statutoryCalculator.calculate(expectedGross, incomeTaxRate, socialRate)).thenReturn(statutoryResult);
-        when(deductionCalculator.calculate(expectedGross, tax, deductionsInput, PERIOD_END)).thenReturn(deductionResults);
-        when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionResults)).thenReturn(net);
+        when(deductionCalculator.calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END))
+                .thenReturn(deductionResults);
+        when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionResults)).thenReturn(netResult);
         when(employerCalculator.calculate(expectedGross, employerContributionsInput, PERIOD_END)).thenReturn(employerResult);
 
         Payroll result = payrollCalculator.calculate(input);
@@ -143,13 +148,13 @@ class PayrollCalculatorTest {
         assertThat(result.getTax()).isEqualTo(tax);
         assertThat(result.getSocialEmployee()).isEqualTo(socialEmployee);
         assertThat(result.getDeductions()).containsExactlyElementsOf(deductionResults);
-        assertThat(result.getNet()).isEqualTo(net);
+        assertThat(result.getNet()).isEqualTo(netResult.net());
         assertThat(result.getEmployerContributions()).isEqualTo(totalEmployerContributions);
         assertThat(result.getEmployerCost()).isEqualTo(employerCost);
         assertThat(result.getCalculatedAt()).isEqualTo(LocalDateTime.ofInstant(FIXED_INSTANT, ZoneOffset.UTC));
 
         verify(statutoryCalculator).calculate(expectedGross, incomeTaxRate, socialRate);
-        verify(deductionCalculator).calculate(expectedGross, tax, deductionsInput, PERIOD_END);
+        verify(deductionCalculator).calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END);
         verify(netCalculator).calculate(expectedGross, tax, socialEmployee, deductionResults);
         verify(employerCalculator).calculate(expectedGross, employerContributionsInput, PERIOD_END);
     }

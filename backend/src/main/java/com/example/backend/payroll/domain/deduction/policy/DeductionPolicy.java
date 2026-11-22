@@ -30,7 +30,7 @@ public class DeductionPolicy {
                     ? baseAmount.multiply(deduction.getPercentage())
                     : deduction.getFixedAmount();
 
-            result.add(new DeductionResult(deduction.getType().name(), deduction.getDescription(), amount));
+            result.add(new DeductionResult(deduction.getType().name(), deduction.getDescription(), amount.amount()));
         }
         return result;
     }

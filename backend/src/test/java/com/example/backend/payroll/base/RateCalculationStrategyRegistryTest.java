@@ -3,7 +3,6 @@ package com.example.backend.payroll.base;
 import com.example.backend.payroll.domain.base.exception.UnsupportedRateTypeException;
 import com.example.backend.payroll.domain.base.rate.*;
 import com.example.backend.payroll.domain.shared.model.RateType;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +27,6 @@ class RateCalculationStrategyRegistryTest {
         }
 
         @Test
-        @Disabled
         void each_strategy_reports_matching_supports() {
             for (RateType type : RateType.values()) {
                 assertThat(registry.get(type).supports()).isEqualTo(type);

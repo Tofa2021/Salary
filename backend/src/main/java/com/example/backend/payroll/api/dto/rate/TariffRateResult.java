@@ -1,14 +1,14 @@
 package com.example.backend.payroll.api.dto.rate;
 
-import com.example.backend.payroll.domain.shared.model.DateRange;
-import com.example.backend.payroll.domain.shared.model.Money;
-import com.example.backend.payroll.domain.shared.model.RateType;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record TariffRateResult(
         Long id,
         Long positionId,
-        Money amount,
-        RateType type,
-        DateRange validPeriod
+        BigDecimal amount,
+        String type,
+        LocalDate from,
+        LocalDate to
 ) {
 }

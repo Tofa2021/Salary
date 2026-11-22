@@ -4,4 +4,6 @@ public enum BonusType {
     PERCENT_GROSS,
     PERCENT_SALARY,
     FIXED,
+    VOLUME,
+    SALES,
 }

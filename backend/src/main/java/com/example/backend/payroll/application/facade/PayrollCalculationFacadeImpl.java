@@ -21,13 +21,34 @@ public class PayrollCalculationFacadeImpl implements PayrollCalculationFacade {
     @Transactional
     public PayrollResult calculate(CalculatePayrollCommand command) {
         Payroll payroll = calculatePayroll.execute(command);
-        return PayrollResult.from(payroll);
+        return toResult(payroll);
     }
 
     @Override
     @Transactional
     public PayrollResult recalculate(RecalculatePayrollCommand command) {
         Payroll payroll = recalculatePayroll.execute(command);
-        return PayrollResult.from(payroll);
+        return toResult(payroll);
+    }
+
+    private PayrollResult toResult(Payroll payroll) {
+        return new PayrollResult(
+                payroll.getId(),
+                payroll.getEmployeeId(),
+                payroll.getPeriod().year(),
+                payroll.getPeriod().month(),
+                payroll.getStatus().name(),
+                payroll.getBase().amount(),
+                payroll.getGross().amount(),
+                payroll.getTax().amount(),
+                payroll.getSocialEmployee().amount(),
+                payroll.getDeductions(),
+                payroll.getNet().amount(),
+                payroll.getEmployerContributions().amount(),
+                payroll.getEmployerCost().amount(),
+                payroll.getCalculatedAt(),
+                payroll.getApprovedAt(),
+                payroll.getApprovedBy()
+        );
     }
 }

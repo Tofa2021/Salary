@@ -9,6 +9,8 @@ import com.example.backend.payroll.domain.deduction.exception.DeductionNotFoundE
 import com.example.backend.payroll.domain.deduction.exception.InvalidDeductionException;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
 import com.example.backend.payroll.domain.deduction.port.DeductionRepository;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
@@ -60,16 +62,28 @@ public class DeductionService {
                 .orElseThrow(() -> new DeductionNotFoundException(id));
     }
 
+    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
+        return deductionRepository.findAll(pageRequest).map(this::toResult);
+    }
+
+    public PageResult<DeductionResultDto> getByEmployee(Long employeeId, PageRequest pageRequest) {
+        employeeLookup.findById(employeeId)
+                .orElseThrow(() -> new InvalidDeductionException("employee not found: " + employeeId));
+
+        return deductionRepository.findByEmployee(employeeId, pageRequest).map(this::toResult);
+    }
+
     private DeductionResultDto toResult(Deduction deduction) {
         return new DeductionResultDto(
                 deduction.getId(),
                 deduction.getEmployeeId(),
-                deduction.getType(),
+                deduction.getType() != null ? deduction.getType().name() : null,
                 deduction.getDescription(),
-                deduction.getPercentage(),
-                deduction.getFixedAmount(),
-                deduction.getBase(),
-                deduction.getValidPeriod()
+                deduction.getPercentage() != null ? deduction.getPercentage().value() : null,
+                deduction.getFixedAmount() != null ? deduction.getFixedAmount().amount() : null,
+                deduction.getBase() != null ? deduction.getBase().name() : null,
+                deduction.getValidPeriod().from(),
+                deduction.getValidPeriod().to()
         );
     }
 }

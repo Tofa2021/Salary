@@ -5,15 +5,11 @@ import com.example.backend.payroll.api.dto.deduction.ChangeDeductionPeriodComman
 import com.example.backend.payroll.api.dto.deduction.ChangeDeductionValueCommand;
 import com.example.backend.payroll.api.dto.deduction.CreateDeductionCommand;
 import com.example.backend.payroll.api.dto.deduction.DeductionResultDto;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
-
-import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
 @RestController
 @RequestMapping("/api/v1/deductions")
@@ -33,11 +29,20 @@ public class DeductionController {
     }
 
     @GetMapping
-    public List<DeductionResultDto> getAll(
-            @RequestParam Long employeeId,
-            @RequestParam @DateTimeFormat(iso = DATE) LocalDate date
+    public PageResult<DeductionResultDto> getAll(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
     ) {
-        return facade.getByEmployee(employeeId, date);
+        return facade.getAll(new PageRequest(page, size));
+    }
+
+    @GetMapping("/employee/{employeeId}")
+    public PageResult<DeductionResultDto> getByEmployee(
+            @PathVariable Long employeeId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return facade.getByEmployee(employeeId, new PageRequest(page, size));
     }
 
     @PatchMapping("/{id}/value")

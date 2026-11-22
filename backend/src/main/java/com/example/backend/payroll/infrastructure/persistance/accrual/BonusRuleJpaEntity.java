@@ -1,5 +1,6 @@
 package com.example.backend.payroll.infrastructure.persistance.accrual;
 
+import com.example.backend.payroll.domain.accrual.model.BonusPeriodicity;
 import com.example.backend.payroll.domain.accrual.model.BonusType;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -18,6 +19,16 @@ public class BonusRuleJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "name", nullable = false, length = 150)
+    private String name;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "periodicity", nullable = false, length = 20)
+    private BonusPeriodicity periodicity;
+
+    @Column(name = "rate_per_unit", precision = 19, scale = 4)
+    private BigDecimal ratePerUnit;
 
     @Column(name = "position_id")
     private Long positionId;
@@ -41,6 +52,6 @@ public class BonusRuleJpaEntity {
     @Column(name = "valid_from", nullable = false)
     private LocalDate validFrom;
 
-    @Column(name = "valid_to", nullable = false)
+    @Column(name = "valid_to")
     private LocalDate validTo;
 }

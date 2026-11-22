@@ -5,10 +5,11 @@ import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface BonusRuleRepository {
-    Optional<BonusRule> findActiveByPositionOrEmployeeOnDate(Long positionId, Long employeeId, LocalDate date);
+    List<BonusRule> findAllActiveByPositionOrEmployeeOnDate(Long positionId, Long employeeId, LocalDate date);
 
     BonusRule save(BonusRule rule);
 

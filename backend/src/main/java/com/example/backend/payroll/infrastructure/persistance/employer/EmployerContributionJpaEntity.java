@@ -27,6 +27,6 @@ public class EmployerContributionJpaEntity {
     @Column(name = "valid_from", nullable = false)
     private LocalDate validFrom;
 
-    @Column(name = "valid_to", nullable = false)
+    @Column(name = "valid_to")
     private LocalDate validTo;
 }

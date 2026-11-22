@@ -37,7 +37,7 @@ class DeductionCalculatorTest {
         List<Deduction> deductions = List.of(mock(Deduction.class));
         LocalDate date = LocalDate.of(2026, 10, 31);
         List<DeductionResult> expected = List.of(
-                new DeductionResult("UNION", "Union fee", Money.of(new BigDecimal("30.00"), BYN))
+                new DeductionResult("UNION", "Union fee", new BigDecimal("30.00"))
         );
 
         when(deductionPolicy.calculate(gross, tax, deductions, date)).thenReturn(expected);

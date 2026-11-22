@@ -1,11 +1,11 @@
 package com.example.backend.payroll.domain.deduction.model;
 
-import com.example.backend.payroll.domain.shared.model.Money;
+import java.math.BigDecimal;
 
 public record DeductionResult(
         String code,
         String description,
-        Money amount
+        BigDecimal amount
 ) {
     public DeductionResult {
         if (code == null || code.isBlank()) {

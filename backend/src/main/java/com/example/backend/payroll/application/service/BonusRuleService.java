@@ -14,11 +14,14 @@ public class BonusRuleService {
 
     public BonusRuleResult create(CreateBonusRuleCommand command) {
         BonusRule rule = BonusRule.create(
-                command.positionId(),
-                command.employeeId(),
+                command.name(),
                 command.type(),
+                command.periodicity(),
                 command.percentage(),
                 command.fixedAmount(),
+                command.ratePerUnit(),
+                command.positionId(),
+                command.employeeId(),
                 command.validPeriod()
         );
         return toResult(bonusRuleRepository.save(rule));
@@ -44,7 +47,7 @@ public class BonusRuleService {
 
     public BonusRuleResult changeValue(Long id, ChangeBonusRuleValueCommand command) {
         BonusRule rule = findById(id);
-        rule.changeType(command.type(), command.percentage(), command.fixedAmount());
+        rule.changeValue(command.type(), command.percentage(), command.fixedAmount(), command.ratePerUnit());
         return toResult(bonusRuleRepository.save(rule));
     }
 
@@ -66,12 +69,16 @@ public class BonusRuleService {
     private BonusRuleResult toResult(BonusRule rule) {
         return new BonusRuleResult(
                 rule.getId(),
+                rule.getName(),
                 rule.getPositionId(),
                 rule.getEmployeeId(),
-                rule.getType(),
-                rule.getPercentage(),
-                rule.getFixedAmount(),
-                rule.getValidPeriod()
+                rule.getType().name(),
+                rule.getPeriodicity().name(),
+                rule.getPercentage() != null ? rule.getPercentage().value() : null,
+                rule.getFixedAmount() != null ? rule.getFixedAmount().amount() : null,
+                rule.getRatePerUnit() != null ? rule.getRatePerUnit() : null,
+                rule.getValidPeriod().from(),
+                rule.getValidPeriod().to()
         );
     }
 }

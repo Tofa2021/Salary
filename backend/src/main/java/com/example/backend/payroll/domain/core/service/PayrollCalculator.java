@@ -9,6 +9,7 @@ import com.example.backend.payroll.domain.deduction.model.DeductionResult;
 import com.example.backend.payroll.domain.deduction.service.DeductionCalculator;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
 import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
+import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
@@ -31,15 +32,27 @@ public class PayrollCalculator {
         Money base = baseCalculator.calculate(input.rate(), input.hours(), input.volume(), input.sales(), input.normHours());
 
         Money hourlyRate = input.rate().hourlyRate(input.normHours());
-        AccrualResult accrual = accrualCalculator.calculate(base, hourlyRate, input.hours(), input.bonusRule());
+        AccrualResult accrual = accrualCalculator.calculate(
+                base,
+                hourlyRate,
+                input.hours(),
+                input.bonusRules(),
+                input.volume(),
+                input.sales(),
+                input.period().start(),
+                input.period().end()
+        );
+
         Money gross = base.add(accrual.total());
 
         StatutoryResult statutory = statutoryCalculator.calculate(gross, input.incomeTaxRate(), input.socialRate());
 
+        Money totalStatutory = statutory.tax().add(statutory.socialEmployee());
         List<DeductionResult> deductions = deductionCalculator.calculate(
-                gross, statutory.tax(), input.deductions(), input.period().end());
+                gross, totalStatutory, input.deductions(), input.period().end());
 
-        Money net = netCalculator.calculate(gross, statutory.tax(),
+
+        NetResult net = netCalculator.calculate(gross, statutory.tax(),
                 statutory.socialEmployee(), deductions);
 
         EmployerResult employer = employerCalculator.calculate(gross, input.employerContributions(), input.period().end());
@@ -47,7 +60,7 @@ public class PayrollCalculator {
         Payroll payroll = Payroll.create(input.employeeId(), input.period());
         payroll.applyCalculation(
                 base, gross, statutory.tax(), statutory.socialEmployee(),
-                deductions, net, employer.totalContributions(), employer.employerCost(),
+                deductions, net.net(), employer.totalContributions(), employer.employerCost(),
                 LocalDateTime.now(input.clock())
         );
         return payroll;
