@@ -1,18 +1,29 @@
 export interface Money {
     amount: number;
-    currency: string;
+    currency?: string | null;
 }
 
-export function toMoneyAmount(value: number): number {
-    if (!Number.isFinite(value)) throw new Error('amount must be finite');
-    return Math.round(value * 100) / 100;
-}
+export function formatMoney(
+    money: Money | number | null | undefined,
+    fallbackCurrency = 'BYN'
+): string {
+    if (money === null || money === undefined) {
+        return '—';
+    }
 
-export function formatMoney(m: Money, locale = 'ru-RU'): string {
-    return new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency: m.currency,
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(m.amount);
+    const amount = typeof money === 'number' ? money : Number(money.amount ?? 0);
+    const currency =
+        (typeof money === 'object' && money.currency ? money.currency.trim() : '') ||
+        fallbackCurrency;
+
+    try {
+        return new Intl.NumberFormat('ru-BY', {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(amount);
+    } catch {
+        return `${amount.toFixed(2)} ${currency}`;
+    }
 }

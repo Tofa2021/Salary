@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, DataTable, DataTableColumn, Select, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
 import {
-    CalculatePayrollRequest,
+    CalculatePayrollCommand,
     PayrollResult,
     PayrollStatus,
     payrollsApi,
@@ -33,6 +33,7 @@ const STATUS_LABELS: Record<PayrollStatus, { label: string; className: string }>
     CALCULATED: { label: 'Рассчитан', className: styles.badgeCalculated },
     APPROVED: { label: 'Утверждён', className: styles.badgeApproved },
     CANCELLED: { label: 'Отменён', className: styles.badgeCancelled },
+    DRAFT: { label: 'Черновик', className: styles.badgeCalculated },
 };
 
 export function PayrollPage() {
@@ -65,18 +66,29 @@ export function PayrollPage() {
     }, [employees]);
 
     const {
-        data: payrolls = [],
+        data: rawPayrolls,
         isLoading,
         isError,
     } = useQuery({
         queryKey: ['payrolls', year, month],
-        queryFn: () => payrollsApi.listByPeriod(year, month),
+        queryFn: () => payrollsApi.list({ year, month }),
     });
+
+    const payrolls = useMemo(() => {
+        if (Array.isArray(rawPayrolls)) return rawPayrolls;
+        if (rawPayrolls && Array.isArray((rawPayrolls as { items?: PayrollResult[] }).items)) {
+            return (rawPayrolls as { items: PayrollResult[] }).items;
+        }
+        if (rawPayrolls && Array.isArray((rawPayrolls as { content?: PayrollResult[] }).content)) {
+            return (rawPayrolls as { content: PayrollResult[] }).content;
+        }
+        return [];
+    }, [rawPayrolls]);
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['payrolls'] });
 
     const calculateMutation = useMutation({
-        mutationFn: (payload: CalculatePayrollRequest) => payrollsApi.calculate(payload),
+        mutationFn: (payload: CalculatePayrollCommand) => payrollsApi.calculate(payload),
         onSuccess: (created) => {
             toast.show({ title: 'Зарплата рассчитана', variant: 'success' });
             invalidate();
@@ -128,7 +140,7 @@ export function PayrollPage() {
             render: (p) => (
                 <>
                     <div>
-                        {MONTHS[p.period.month - 1]} {p.period.year}
+                        {MONTHS[p.month - 1]} {p.year}
                     </div>
                     <div className={styles.subText}>Рассчитан: {p.calculatedAt?.slice(0, 10)}</div>
                 </>
@@ -152,7 +164,7 @@ export function PayrollPage() {
                     <div>Налог: −{formatMoney(p.tax)}</div>
                     <div className={styles.subText}>
                         Соц: −{formatMoney(p.socialEmployee)}
-                        {p.deductions.length > 0 && ` • прочее: ${p.deductions.length}`}
+                        {(p.deductions?.length ?? 0) > 0 && ` • прочее: ${p.deductions.length}`}
                     </div>
                 </>
             ),
@@ -178,7 +190,7 @@ export function PayrollPage() {
             header: 'Действия',
             align: 'right',
             render: (p) => {
-                const isCalculated = p.status === 'CALCULATED';
+                const isCalculated = p.status === 'CALCULATED' || p.status === 'DRAFT';
                 const isApproved = p.status === 'APPROVED';
                 return (
                     <div className={styles.actionsCell}>
@@ -222,77 +234,79 @@ export function PayrollPage() {
         },
     ];
 
+    const yearOptions = Array.from({ length: 5 }, (_, i) => {
+        const y = now.getFullYear() - 2 + i;
+        return { value: String(y), label: String(y) };
+    });
+
+    const monthOptions = MONTHS.map((label, idx) => ({
+        value: String(idx + 1),
+        label,
+    }));
+
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
                 <div className={styles.controls}>
-                    <div className={styles.periodPicker}>
-                        <Select
-                            value={String(month)}
-                            onChange={(e) => setMonth(Number(e.target.value))}
-                            aria-label="Месяц"
-                        >
-                            {MONTHS.map((m, i) => (
-                                <option key={m} value={i + 1}>
-                                    {m}
-                                </option>
-                            ))}
-                        </Select>
+                    <div className={styles.controlItem}>
+                        <span className={styles.subText}>Год</span>
                         <Select
                             value={String(year)}
-                            onChange={(e) => setYear(Number(e.target.value))}
-                            aria-label="Год"
-                        >
-                            {Array.from({ length: 7 }, (_, i) => now.getFullYear() - 3 + i).map(
-                                (y) => (
-                                    <option key={y} value={y}>
-                                        {y}
-                                    </option>
-                                )
-                            )}
-                        </Select>
+                            options={yearOptions}
+                            onChange={(v) => setYear(Number(v))}
+                        />
                     </div>
-                    <div className={styles.summary}>
-                        Всего: <strong>{payrolls.length}</strong> расчёт(ов)
+                    <div className={styles.controlItem}>
+                        <span className={styles.subText}>Месяц</span>
+                        <Select
+                            value={String(month)}
+                            options={monthOptions}
+                            onChange={(v) => setMonth(Number(v))}
+                        />
                     </div>
                 </div>
-
-                {canEdit && <Button onClick={() => setCalcModalOpen(true)}>+ Рассчитать</Button>}
+                {canEdit && (
+                    <Button variant="primary" onClick={() => setCalcModalOpen(true)}>
+                        + Рассчитать
+                    </Button>
+                )}
             </div>
 
-            <DataTable
-                columns={columns}
-                data={payrolls}
-                rowKey={(p) => p.id}
-                minWidth={1100}
-                isLoading={isLoading}
-                isError={isError}
-                loadingText="Загрузка расчётов..."
-                emptyText={`За ${MONTHS[month - 1]} ${year} расчётов нет`}
-            />
+            {isError ? (
+                <div className={styles.errorBox}>Не удалось загрузить расчёты</div>
+            ) : (
+                <DataTable columns={columns} data={payrolls} rowKey={(p) => p.id} />
+            )}
 
             <PayrollCalculateModal
-                key={`calc-${calcModalOpen}`}
+                key={`calc-${calcModalOpen}-${year}-${month}`}
                 open={calcModalOpen}
                 employees={employees}
+                defaultYear={year}
+                defaultMonth={month}
                 loading={calculateMutation.isPending}
                 onClose={() => setCalcModalOpen(false)}
                 onConfirm={(payload) => calculateMutation.mutate(payload)}
             />
 
             <PayrollDetailsModal
-                key={detailsFor ? `details-${detailsFor.id}` : 'closed'}
-                open={Boolean(detailsFor)}
                 payroll={detailsFor}
-                loading={
+                employeeName={
+                    detailsFor
+                        ? (employeeMap.get(detailsFor.employeeId) ??
+                          `Сотрудник #${detailsFor.employeeId}`)
+                        : ''
+                }
+                canEdit={canEdit}
+                busy={
                     approveMutation.isPending ||
                     cancelMutation.isPending ||
                     recalculateMutation.isPending
                 }
                 onClose={() => setDetailsFor(null)}
-                onApprove={() => detailsFor && approveMutation.mutate(detailsFor.id)}
-                onCancel={() => detailsFor && cancelMutation.mutate(detailsFor.id)}
-                onRecalculate={() => detailsFor && recalculateMutation.mutate(detailsFor.id)}
+                onApprove={(id) => approveMutation.mutate(id)}
+                onCancel={(id) => cancelMutation.mutate(id)}
+                onRecalculate={(id) => recalculateMutation.mutate(id)}
             />
         </div>
     );

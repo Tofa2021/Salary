@@ -6,6 +6,7 @@ export interface NavItem {
     icon: ReactNode;
     end?: boolean;
     adminOnly?: boolean;
+    children?: NavItem[];
 }
 
 const icon = (path: ReactNode) => (
@@ -23,6 +24,8 @@ const icon = (path: ReactNode) => (
         {path}
     </svg>
 );
+
+const noIcon = icon(<></>);
 
 export const NAV_ITEMS: NavItem[] = [
     {
@@ -100,6 +103,44 @@ export const NAV_ITEMS: NavItem[] = [
                 <path d="M6 12h.01M18 12h.01" />
             </>
         ),
+        children: [
+            {
+                to: '/payrolls',
+                label: 'Расчёты',
+                end: true,
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/bonus-rules',
+                label: 'Бонусные правила',
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/deductions',
+                label: 'Удержания',
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/employer-contributions',
+                label: 'Взносы работодателя',
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/tariff-rates',
+                label: 'Тарифные ставки',
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/work-norms',
+                label: 'Нормы времени',
+                icon: noIcon,
+            },
+            {
+                to: '/payrolls/statutory-rates',
+                label: 'Законодательные ставки',
+                icon: noIcon,
+            },
+        ],
     },
     {
         to: '/settings',
@@ -118,4 +159,11 @@ export function navItemsForRole(role: string | null | undefined): NavItem[] {
         return NAV_ITEMS;
     }
     return NAV_ITEMS.filter((i) => !i.adminOnly);
+}
+
+export function flattenNavItems(items: NavItem[] = NAV_ITEMS): NavItem[] {
+    return items.flatMap((item) => [
+        item,
+        ...(item.children ? flattenNavItems(item.children) : []),
+    ]);
 }

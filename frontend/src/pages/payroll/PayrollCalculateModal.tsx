@@ -1,17 +1,8 @@
-import { FormEvent, useState } from 'react';
-import { Button, FormField, Modal, Select } from '../../components/ui';
-import { CalculatePayrollRequest } from '../../api/payrolls';
+import { useState } from 'react';
+import { Button, Input, Modal, Select } from '../../components/ui';
+import { CalculatePayrollCommand } from '../../api/payrolls';
 import { EmployeeResult } from '../../api/employees';
 import styles from './PayrollPage.module.css';
-
-interface PayrollCalculateModalProps {
-    open: boolean;
-    employees: EmployeeResult[];
-    defaultEmployeeId?: number | null;
-    loading: boolean;
-    onClose: () => void;
-    onConfirm: (data: CalculatePayrollRequest) => void;
-}
 
 const MONTHS = [
     'Январь',
@@ -28,123 +19,100 @@ const MONTHS = [
     'Декабрь',
 ];
 
+interface Props {
+    open: boolean;
+    employees: EmployeeResult[];
+    defaultYear?: number;
+    defaultMonth?: number;
+    loading: boolean;
+    onClose: () => void;
+    onConfirm: (payload: CalculatePayrollCommand) => void;
+}
+
 export function PayrollCalculateModal({
     open,
     employees,
-    defaultEmployeeId,
+    defaultYear,
+    defaultMonth,
     loading,
     onClose,
     onConfirm,
-}: PayrollCalculateModalProps) {
+}: Props) {
     const now = new Date();
-    const [employeeId, setEmployeeId] = useState(
-        defaultEmployeeId ? String(defaultEmployeeId) : ''
-    );
-    const [year, setYear] = useState(now.getFullYear());
-    const [month, setMonth] = useState(now.getMonth() + 1);
-    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [employeeId, setEmployeeId] = useState(employees[0]?.id ? String(employees[0].id) : '');
+    const [year, setYear] = useState(defaultYear ?? now.getFullYear());
+    const [month, setMonth] = useState(defaultMonth ?? now.getMonth() + 1);
 
-    function validate(): boolean {
-        const next: Record<string, string> = {};
-        if (!employeeId) next.employeeId = 'Выберите сотрудника';
-        if (!year || year < 2000 || year > 2100) next.year = 'Укажите корректный год';
-        if (!month || month < 1 || month > 12) next.month = 'Укажите месяц';
-        setErrors(next);
-        return Object.keys(next).length === 0;
-    }
+    const employeeOptions = employees.map((emp) => ({
+        value: String(emp.id),
+        label: `${emp.surname} ${emp.name} ${emp.middleName}`.trim() + ` (${emp.personnelNumber})`,
+    }));
 
-    function handleSubmit(e: FormEvent) {
+    const monthOptions = MONTHS.map((label, idx) => ({
+        value: String(idx + 1),
+        label,
+    }));
+
+    const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!validate()) return;
-        onConfirm({ employeeId: Number(employeeId), year, month });
-    }
+        if (!employeeId) return;
+        onConfirm({
+            employeeId: Number(employeeId),
+            year,
+            month,
+        });
+    };
 
     return (
         <Modal
             open={open}
             onClose={onClose}
-            size="sm"
-            title="Рассчитать зарплату"
+            title="Рассчитать заработную плату"
             footer={
                 <>
                     <Button variant="secondary" onClick={onClose} disabled={loading}>
                         Отмена
                     </Button>
                     <Button
-                        type="submit"
-                        form="payroll-calc-form"
+                        variant="primary"
+                        onClick={handleSubmit}
                         loading={loading}
-                        disabled={loading}
+                        disabled={!employeeId}
                     >
                         Рассчитать
                     </Button>
                 </>
             }
         >
-            <form
-                id="payroll-calc-form"
-                onSubmit={handleSubmit}
-                className={styles.formBody}
-                noValidate
-            >
-                <div className={styles.formGrid}>
-                    <FormField label="Сотрудник" required error={errors.employeeId}>
-                        {(p) => (
-                            <Select
-                                {...p}
-                                value={employeeId}
-                                onChange={(e) => setEmployeeId(e.target.value)}
-                                invalid={Boolean(errors.employeeId)}
-                                disabled={loading}
-                            >
-                                <option value="">Выберите сотрудника...</option>
-                                {employees.map((emp) => (
-                                    <option key={emp.id} value={emp.id}>
-                                        {emp.personnelNumber} — {emp.surname} {emp.name}{' '}
-                                        {emp.middleName}
-                                    </option>
-                                ))}
-                            </Select>
-                        )}
-                    </FormField>
-
-                    <FormField label="Месяц" required error={errors.month}>
-                        {(p) => (
-                            <Select
-                                {...p}
-                                value={String(month)}
-                                onChange={(e) => setMonth(Number(e.target.value))}
-                                invalid={Boolean(errors.month)}
-                                disabled={loading}
-                            >
-                                {MONTHS.map((m, i) => (
-                                    <option key={m} value={i + 1}>
-                                        {m}
-                                    </option>
-                                ))}
-                            </Select>
-                        )}
-                    </FormField>
-
-                    <FormField label="Год" required error={errors.year}>
-                        {(p) => (
-                            <Select
-                                {...p}
-                                value={String(year)}
-                                onChange={(e) => setYear(Number(e.target.value))}
-                                invalid={Boolean(errors.year)}
-                                disabled={loading}
-                            >
-                                {Array.from({ length: 7 }, (_, i) => now.getFullYear() - 3 + i).map(
-                                    (y) => (
-                                        <option key={y} value={y}>
-                                            {y}
-                                        </option>
-                                    )
-                                )}
-                            </Select>
-                        )}
-                    </FormField>
+            <form onSubmit={handleSubmit} className={styles.modalForm}>
+                <label className={styles.modalForm}>
+                    <span className={styles.subText}>Сотрудник</span>
+                    <Select
+                        value={employeeId}
+                        options={employeeOptions}
+                        onChange={(e) => setEmployeeId(e.target.value)}
+                        required
+                    />
+                </label>
+                <div className={styles.row2}>
+                    <label className={styles.modalForm}>
+                        <span className={styles.subText}>Год</span>
+                        <Input
+                            type="number"
+                            value={String(year)}
+                            onChange={(e) => setYear(Number(e.target.value))}
+                            required
+                        />
+                    </label>
+                    <label className={styles.modalForm}>
+                        <span className={styles.subText}>Месяц</span>
+                        <Select
+                            value={String(month)}
+                            options={monthOptions}
+                            onChange={(e) => setMonth(Number(e.target.value))}
+                            required
+                        />
+                    </label>
                 </div>
             </form>
         </Modal>

@@ -1,49 +1,59 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { Percentage } from '../types/percentage';
 import { DateRange } from '../types/date-range';
-import { Money } from '../types/moneys';
 
-export type BonusRuleType = 'PERCENTAGE' | 'FIXED';
+export type BonusType = 'PERCENT_SALARY' | 'PERCENT_GROSS' | 'FIXED' | 'VOLUME' | 'SALES';
+
+export type BonusPeriodicity = 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'ONE_TIME';
 
 export interface BonusRuleResult {
     id: number;
+    name: string;
     positionId: number | null;
     employeeId: number | null;
-    type: BonusRuleType;
-    percentage: Percentage | null;
-    fixedAmount: Money | null;
+    type: BonusType;
+    periodicity: BonusPeriodicity;
+    percentage: number | null;
+    fixedAmount: number | null;
+    currency: string | null;
+    ratePerUnit: number | null;
     validPeriod: DateRange;
 }
 
-export interface CreateBonusRuleCommand {
+export interface CreateBonusRuleRequest {
+    name: string;
+    type: BonusType;
+    periodicity: BonusPeriodicity;
+    percentage?: number | null;
+    fixedAmount?: number | null;
+    currency?: string | null;
+    ratePerUnit?: number | null;
     positionId?: number | null;
     employeeId?: number | null;
-    type: BonusRuleType;
-    percentage?: Percentage | null;
-    fixedAmount?: Money | null;
     validPeriod: DateRange;
 }
 
-export interface ChangeBonusRuleBindingCommand {
+export interface ChangeBonusRuleValueRequest {
+    type: BonusType;
+    percentage?: number | null;
+    fixedAmount?: number | null;
+    currency?: string | null;
+    ratePerUnit?: number | null;
+}
+
+export interface ChangeBonusRuleBindingRequest {
     positionId?: number | null;
     employeeId?: number | null;
 }
 
-export interface ChangeBonusRuleValueCommand {
-    type: BonusRuleType;
-    percentage?: Percentage | null;
-    fixedAmount?: Money | null;
-}
-
-export interface ChangeBonusRulePeriodCommand {
+export interface ChangeBonusRulePeriodRequest {
     validPeriod: DateRange;
 }
 
 const BASE = '/bonus-rules';
 
 export const bonusRulesApi = {
-    create: (body: CreateBonusRuleCommand) =>
+    create: (body: CreateBonusRuleRequest) =>
         api.post<BonusRuleResult>(BASE, body).then((r) => r.data),
 
     get: (id: number) => api.get<BonusRuleResult>(`${BASE}/${id}`).then((r) => r.data),
@@ -51,13 +61,13 @@ export const bonusRulesApi = {
     list: (params?: PageQuery) =>
         api.get<PageResult<BonusRuleResult>>(BASE, { params }).then((r) => r.data),
 
-    changeBinding: (id: number, body: ChangeBonusRuleBindingCommand) =>
-        api.patch<BonusRuleResult>(`${BASE}/${id}/binding`, body).then((r) => r.data),
-
-    changeValue: (id: number, body: ChangeBonusRuleValueCommand) =>
+    changeValue: (id: number, body: ChangeBonusRuleValueRequest) =>
         api.patch<BonusRuleResult>(`${BASE}/${id}/value`, body).then((r) => r.data),
 
-    changePeriod: (id: number, body: ChangeBonusRulePeriodCommand) =>
+    changeBinding: (id: number, body: ChangeBonusRuleBindingRequest) =>
+        api.patch<BonusRuleResult>(`${BASE}/${id}/binding`, body).then((r) => r.data),
+
+    changePeriod: (id: number, body: ChangeBonusRulePeriodRequest) =>
         api.patch<BonusRuleResult>(`${BASE}/${id}/period`, body).then((r) => r.data),
 
     remove: (id: number) => api.delete(`${BASE}/${id}`).then(() => undefined),

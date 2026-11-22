@@ -10,11 +10,15 @@ interface TimesheetEntryModalProps {
     onConfirm: (data: TimeSheetEntryCommand) => void;
 }
 
-const ENTRY_TYPE_LABELS: Record<TimeSheetEntryType, string> = {
-    REGULAR: 'Работа',
-    VACATION: 'Отпуск',
-    SICK: 'Больничный',
-};
+export const ENTRY_TYPE_OPTIONS: { value: TimeSheetEntryType; label: string }[] = [
+    { value: 'REGULAR', label: 'Рабочий день' },
+    { value: 'OVERTIME', label: 'Сверхурочные' },
+    { value: 'NIGHT', label: 'Ночные часы' },
+    { value: 'HOLIDAY', label: 'Праздничные / выходные' },
+    { value: 'VACATION', label: 'Отпуск' },
+    { value: 'SICK', label: 'Больничный' },
+    { value: 'DAY_OFF', label: 'Отгул' },
+];
 
 export function TimesheetEntryModal({
     open,
@@ -107,16 +111,9 @@ export function TimesheetEntryModal({
                                 {...p}
                                 value={type}
                                 onChange={(e) => setType(e.target.value as TimeSheetEntryType)}
+                                options={ENTRY_TYPE_OPTIONS}
                                 disabled={loading}
-                            >
-                                {(Object.keys(ENTRY_TYPE_LABELS) as TimeSheetEntryType[]).map(
-                                    (t) => (
-                                        <option key={t} value={t}>
-                                            {ENTRY_TYPE_LABELS[t]}
-                                        </option>
-                                    )
-                                )}
-                            </Select>
+                            />
                         )}
                     </FormField>
                 </div>

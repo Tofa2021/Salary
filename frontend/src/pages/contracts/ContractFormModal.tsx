@@ -7,7 +7,6 @@ import {
 } from '../../api/contracts';
 import { EmployeeResult } from '../../api/employees';
 import { ContractType, RateType } from '../../types/common';
-import { toMoneyAmount } from '../../types/moneys';
 import { percentage } from '../../types/percentage';
 import styles from './ContractsPage.module.css';
 
@@ -138,8 +137,8 @@ export function ContractFormModal({
         e.preventDefault();
         if (!validate()) return;
 
-        const salaryAmount = payment.salary ? toMoneyAmount(Number(baseSalary) || 0) : 0;
-        const rateAmount = payment.hourly ? toMoneyAmount(Number(hourlyRate) || 0) : 0;
+        const salaryAmount = payment.salary ? Number(baseSalary) || 0 : 0;
+        const rateAmount = payment.hourly ? Number(hourlyRate) || 0 : 0;
         const bonusValue = payment.bonus ? percentage(Number(bonusPercent) || 0).value : 0;
         const hours = Number(workHoursPerWeek);
 

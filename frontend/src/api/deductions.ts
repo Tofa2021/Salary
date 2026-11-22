@@ -1,59 +1,67 @@
 import api from './client';
-import { Base } from '../types/common';
-import { Money } from '../types/moneys';
-import { Percentage } from '../types/percentage';
+import { PageQuery, PageResult } from '../types/common';
 import { DateRange } from '../types/date-range';
 
-export type DeductionType = 'ALIMONY' | 'LOAN';
+export type DeductionType = 'ALIMONY' | 'UNION' | 'COURT' | 'INSURANCE' | 'CHARITY';
+export type DeductionBase = 'GROSS' | 'GROSS_MINUS_TAX';
 
-export interface DeductionResultDto {
+export interface DeductionResult {
     id: number;
     employeeId: number;
     type: DeductionType;
+    percentage: number | null;
+    fixedAmount: number | null;
+    currency: string | null;
+    base: DeductionBase | null;
     description: string;
-    percentage: Percentage | null;
-    fixedAmount: Money | null;
-    base: Base;
     validPeriod: DateRange;
 }
 
-export interface CreateDeductionCommand {
+export interface CreateDeductionRequest {
     employeeId: number;
     type: DeductionType;
+    percentage?: number | null;
+    fixedAmount?: number | null;
+    currency?: string | null;
+    base?: DeductionBase | null;
     description: string;
-    percentage?: Percentage | null;
-    fixedAmount?: Money | null;
-    base: Base;
     validPeriod: DateRange;
 }
 
-export interface ChangeDeductionValueCommand {
-    percentage?: Percentage | null;
-    fixedAmount?: Money | null;
-    base?: Base;
-    description?: string;
+export interface ChangeDeductionValueRequest {
+    type: DeductionType;
+    description: string;
+    percentage?: number | null;
+    fixedAmount?: number | null;
+    currency?: string | null;
+    base?: DeductionBase | null;
 }
 
-export interface ChangeDeductionPeriodCommand {
+export interface ChangeDeductionPeriodRequest {
     validPeriod: DateRange;
 }
 
 const BASE = '/deductions';
 
 export const deductionsApi = {
-    create: (body: CreateDeductionCommand) =>
-        api.post<DeductionResultDto>(BASE, body).then((r) => r.data),
+    create: (body: CreateDeductionRequest) =>
+        api.post<DeductionResult>(BASE, body).then((r) => r.data),
 
-    get: (id: number) => api.get<DeductionResultDto>(`${BASE}/${id}`).then((r) => r.data),
+    get: (id: number) => api.get<DeductionResult>(`${BASE}/${id}`).then((r) => r.data),
 
-    listForEmployee: (employeeId: number, date: string) =>
-        api.get<DeductionResultDto[]>(BASE, { params: { employeeId, date } }).then((r) => r.data),
+    list: (params?: PageQuery) =>
+        api.get<PageResult<DeductionResult>>(BASE, { params }).then((r) => r.data),
 
-    changeValue: (id: number, body: ChangeDeductionValueCommand) =>
-        api.patch<DeductionResultDto>(`${BASE}/${id}/value`, body).then((r) => r.data),
+    listByEmployee: (employeeId: number, params?: PageQuery) =>
+        api
+            .get<PageResult<DeductionResult>>(`${BASE}/employee/${employeeId}`, { params })
+            .then((r) => r.data),
 
-    changePeriod: (id: number, body: ChangeDeductionPeriodCommand) =>
-        api.patch<DeductionResultDto>(`${BASE}/${id}/period`, body).then((r) => r.data),
+    changeValue: (id: number, body: ChangeDeductionValueRequest) =>
+        api.patch<DeductionResult>(`${BASE}/${id}/value`, body).then((r) => r.data),
+
+    changePeriod: (id: number, body: ChangeDeductionPeriodRequest) =>
+        api.patch<DeductionResult>(`${BASE}/${id}/period`, body).then((r) => r.data),
 
     remove: (id: number) => api.delete(`${BASE}/${id}`).then(() => undefined),
 };

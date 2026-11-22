@@ -42,6 +42,30 @@ export const PERMISSIONS: Record<string, RoutePermission> = {
         view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
+    '/payrolls/bonus-rules': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
+    '/payrolls/deductions': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
+    '/payrolls/tariff-rates': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
+    '/payrolls/employer-contributions': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
+    '/payrolls/work-norms': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
+    '/payrolls/statutory-rates': {
+        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        edit: ['ACCOUNTANT', 'ADMIN'],
+    },
     '/settings': {
         view: ['ADMIN', 'HR', 'ACCOUNTANT', 'ANALYST', 'TIMEKEEPER', 'VIEWER'],
         edit: ['ADMIN', 'HR', 'ACCOUNTANT', 'ANALYST', 'TIMEKEEPER', 'VIEWER'],

@@ -40,6 +40,7 @@ export enum RateType {
 export enum Base {
     GROSS = 'GROSS',
     GROSS_MINUS_TAX = 'GROSS_MINUS_TAX',
+    NET = 'NET',
 }
 
 export enum ContractType {

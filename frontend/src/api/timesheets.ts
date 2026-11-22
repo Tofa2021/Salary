@@ -3,7 +3,14 @@ import { PageQuery, PageResult } from '../types/common';
 import { HoursSummary } from '../types/hours-summary';
 
 export type TimeSheetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
-export type TimeSheetEntryType = 'REGULAR' | 'VACATION' | 'SICK';
+export type TimeSheetEntryType =
+    | 'REGULAR'
+    | 'OVERTIME'
+    | 'NIGHT'
+    | 'HOLIDAY'
+    | 'VACATION'
+    | 'SICK'
+    | 'DAY_OFF';
 
 export interface TimeSheetEntry {
     id: number;

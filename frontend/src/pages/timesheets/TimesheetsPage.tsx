@@ -25,9 +25,13 @@ const STATUS_LABELS: Record<TimeSheetStatus, { label: string; className: string 
 };
 
 const ENTRY_TYPE_LABELS: Record<TimeSheetEntryType, string> = {
-    REGULAR: 'Работа',
+    REGULAR: 'Рабочий день',
+    OVERTIME: 'Сверхурочные',
+    NIGHT: 'Ночные часы',
+    HOLIDAY: 'Праздничные / выходные',
     VACATION: 'Отпуск',
     SICK: 'Больничный',
+    DAY_OFF: 'Отгул',
 };
 
 function firstDayOfMonth(): string {

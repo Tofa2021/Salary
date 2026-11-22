@@ -16,6 +16,12 @@ import { PositionsPage } from './pages/positions/PositionsPage';
 import { ContractsPage } from './pages/contracts/ContractsPage';
 import { TimesheetsPage } from './pages/timesheets/TimesheetsPage';
 import { PayrollPage } from './pages/payroll/PayrollPage';
+import { BonusRulesPage } from './pages/payroll/bonus-rules/BonusRulesPage';
+import { DeductionsPage } from './pages/payroll/deductions/DeductionsPage';
+import { EmployerContributionsPage } from './pages/payroll/employer-contributions/EmployerContributionsPage';
+import { TariffRatesPage } from './pages/payroll/tariff-rates/TariffRatesPage';
+import { WorkNormsPage } from './pages/payroll/work-norms/WorkNormsPage';
+import { StatutoryRatesPage } from './pages/payroll/statutory-rates/StatutoryRatesPage';
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -75,6 +81,15 @@ export function App() {
                         <Route path="/contracts" element={<ContractsPage />} />
                         <Route path="/timesheets" element={<TimesheetsPage />} />
                         <Route path="/payrolls" element={<PayrollPage />} />
+                        <Route path="/payrolls/bonus-rules" element={<BonusRulesPage />} />
+                        <Route path="/payrolls/deductions" element={<DeductionsPage />} />
+                        <Route
+                            path="/payrolls/employer-contributions"
+                            element={<EmployerContributionsPage />}
+                        />
+                        <Route path="/payrolls/tariff-rates" element={<TariffRatesPage />} />
+                        <Route path="/payrolls/work-norms" element={<WorkNormsPage />} />
+                        <Route path="/payrolls/statutory-rates" element={<StatutoryRatesPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
                 </Route>

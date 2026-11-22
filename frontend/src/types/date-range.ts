@@ -1,6 +1,6 @@
 export interface DateRange {
     from: string;
-    to: string;
+    to: string | null;
 }
 
 export function dateRange(from: string, to: string): DateRange {

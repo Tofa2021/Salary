@@ -1,36 +1,40 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { Money } from '../types/moneys';
 import { DateRange } from '../types/date-range';
+
+export type StatutoryRateCode = 'INCOME_TAX' | 'SOCIAL_EMPLOYEE';
 
 export interface StatutoryRateResult {
     id: number;
-    code: string;
-    rate: Money;
-    threshold: Money | null;
+    code: StatutoryRateCode | string;
+    rate: number;
+    threshold: number | null;
+    currency: string | null;
     validPeriod: DateRange;
 }
 
-export interface CreateStatutoryRateCommand {
+export interface CreateStatutoryRateRequest {
     code: string;
-    rate: Money;
-    threshold?: Money | null;
+    rate: number;
+    threshold?: number | null;
+    currency?: string | null;
     validPeriod: DateRange;
 }
 
-export interface ChangeStatutoryRateCommand {
-    rate: Money;
-    threshold?: Money | null;
+export interface ChangeStatutoryRateRequest {
+    rate: number;
+    threshold?: number | null;
+    currency?: string | null;
 }
 
-export interface ChangeStatutoryRatePeriodCommand {
+export interface ChangeStatutoryRatePeriodRequest {
     validPeriod: DateRange;
 }
 
 const BASE = '/statutory-rates';
 
 export const statutoryRatesApi = {
-    create: (body: CreateStatutoryRateCommand) =>
+    create: (body: CreateStatutoryRateRequest) =>
         api.post<StatutoryRateResult>(BASE, body).then((r) => r.data),
 
     get: (id: number) => api.get<StatutoryRateResult>(`${BASE}/${id}`).then((r) => r.data),
@@ -45,10 +49,10 @@ export const statutoryRatesApi = {
             .get<PageResult<StatutoryRateResult>>(BASE, { params: { code, ...params } })
             .then((r) => r.data),
 
-    changeRate: (id: number, body: ChangeStatutoryRateCommand) =>
+    changeRate: (id: number, body: ChangeStatutoryRateRequest) =>
         api.patch<StatutoryRateResult>(`${BASE}/${id}/rate`, body).then((r) => r.data),
 
-    changePeriod: (id: number, body: ChangeStatutoryRatePeriodCommand) =>
+    changePeriod: (id: number, body: ChangeStatutoryRatePeriodRequest) =>
         api.patch<StatutoryRateResult>(`${BASE}/${id}/period`, body).then((r) => r.data),
 
     remove: (id: number) => api.delete(`${BASE}/${id}`).then(() => undefined),

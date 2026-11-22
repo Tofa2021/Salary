@@ -1,17 +1,7 @@
 import { Button, Modal } from '../../components/ui';
-import { PayrollResult } from '../../api/payrolls';
+import { PayrollResult, PayrollStatus } from '../../api/payrolls';
 import { formatMoney } from '../../types/moneys';
 import styles from './PayrollPage.module.css';
-
-interface PayrollDetailsModalProps {
-    open: boolean;
-    payroll: PayrollResult | null;
-    loading: boolean;
-    onClose: () => void;
-    onApprove: () => void;
-    onCancel: () => void;
-    onRecalculate: () => void;
-}
 
 const MONTHS = [
     'Январь',
@@ -28,91 +18,137 @@ const MONTHS = [
     'Декабрь',
 ];
 
+const STATUS_LABELS: Record<PayrollStatus, string> = {
+    DRAFT: 'Черновик',
+    CALCULATED: 'Рассчитан',
+    APPROVED: 'Утверждён',
+    CANCELLED: 'Отменён',
+};
+
+interface Props {
+    payroll: PayrollResult | null;
+    employeeName: string;
+    canEdit: boolean;
+    busy: boolean;
+    onClose: () => void;
+    onApprove: (id: number) => void;
+    onCancel: (id: number) => void;
+    onRecalculate: (id: number) => void;
+}
+
 export function PayrollDetailsModal({
-    open,
     payroll,
-    loading,
+    employeeName,
+    canEdit,
+    busy,
     onClose,
     onApprove,
     onCancel,
     onRecalculate,
-}: PayrollDetailsModalProps) {
+}: Props) {
     if (!payroll) return null;
 
-    const isCalculated = payroll.status === 'CALCULATED';
+    const isCalculated = payroll.status === 'CALCULATED' || payroll.status === 'DRAFT';
+    const isApproved = payroll.status === 'APPROVED';
 
     return (
         <Modal
-            open={open}
+            open={!!payroll}
             onClose={onClose}
-            size="lg"
-            title={`Расчёт за ${MONTHS[payroll.period.month - 1]} ${payroll.period.year}`}
+            title={`Расчёт #${payroll.id} — ${employeeName}`}
             footer={
                 <>
-                    <Button variant="secondary" onClick={onClose} disabled={loading}>
+                    <Button variant="secondary" onClick={onClose} disabled={busy}>
                         Закрыть
                     </Button>
-                    {isCalculated && (
+                    {canEdit && isCalculated && (
                         <>
-                            <Button variant="secondary" onClick={onRecalculate} disabled={loading}>
+                            <Button
+                                variant="secondary"
+                                onClick={() => onRecalculate(payroll.id)}
+                                loading={busy}
+                            >
                                 Пересчитать
                             </Button>
-                            <Button onClick={onApprove} disabled={loading} loading={loading}>
+                            <Button
+                                variant="primary"
+                                onClick={() => onApprove(payroll.id)}
+                                loading={busy}
+                            >
                                 Утвердить
                             </Button>
                         </>
                     )}
-                    {payroll.status === 'APPROVED' && (
+                    {canEdit && isApproved && (
                         <Button
                             variant="danger"
-                            onClick={onCancel}
-                            disabled={loading}
-                            loading={loading}
+                            onClick={() => onCancel(payroll.id)}
+                            loading={busy}
                         >
-                            Отменить
+                            Отменить расчёт
                         </Button>
                     )}
                 </>
             }
         >
-            <div className={styles.details}>
-                <div className={styles.detailsGrid}>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>База</span>
-                        <span>{formatMoney(payroll.base)}</span>
+            <div className={styles.detailsGrid}>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Период</span>
+                    <span className={styles.detailValue}>
+                        {MONTHS[payroll.month - 1]} {payroll.year}
+                    </span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Статус</span>
+                    <span className={styles.detailValue}>
+                        {STATUS_LABELS[payroll.status] ?? payroll.status}
+                    </span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Базовый оклад / тариф</span>
+                    <span className={styles.detailValue}>{formatMoney(payroll.base)}</span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Всего начислено (Gross)</span>
+                    <span className={styles.detailValue}>{formatMoney(payroll.gross)}</span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Подоходный налог</span>
+                    <span className={styles.detailValue}>−{formatMoney(payroll.tax)}</span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Страховые взносы сотрудника</span>
+                    <span className={styles.detailValue}>
+                        −{formatMoney(payroll.socialEmployee)}
+                    </span>
+                </div>
+
+                {(payroll.deductions?.length ?? 0) > 0 && (
+                    <div className={styles.deductionsBlock}>
+                        <div className={styles.deductionsTitle}>Детализация удержаний</div>
+                        {payroll.deductions.map((d, idx) => (
+                            <div key={d.id ?? idx} className={styles.deductionItem}>
+                                <span>{d.description || d.type || `Удержание #${idx + 1}`}</span>
+                                <span>−{formatMoney(d.amount)}</span>
+                            </div>
+                        ))}
                     </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Начислено (gross)</span>
-                        <span>{formatMoney(payroll.gross)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Подоходный налог</span>
-                        <span className={styles.negative}>−{formatMoney(payroll.tax)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Соц. взносы (сотрудник)</span>
-                        <span className={styles.negative}>
-                            −{formatMoney(payroll.socialEmployee)}
-                        </span>
-                    </div>
-                    {payroll.deductions.map((d, i) => (
-                        <div key={i} className={styles.detailItem}>
-                            <span className={styles.detailLabel}>Удержание #{i + 1}</span>
-                            <span className={styles.negative}>−{formatMoney(d)}</span>
-                        </div>
-                    ))}
-                    <div className={`${styles.detailItem} ${styles.detailTotal}`}>
-                        <span className={styles.detailLabel}>К выплате (net)</span>
-                        <span>{formatMoney(payroll.net)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Взносы работодателя</span>
-                        <span>{formatMoney(payroll.employerContributions)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Стоимость для работодателя</span>
-                        <span>{formatMoney(payroll.employerCost)}</span>
-                    </div>
+                )}
+
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Взносы работодателя</span>
+                    <span className={styles.detailValue}>
+                        {formatMoney(payroll.employerContributions)}
+                    </span>
+                </div>
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Общие затраты работодателя</span>
+                    <span className={styles.detailValue}>{formatMoney(payroll.employerCost)}</span>
+                </div>
+
+                <div className={`${styles.detailItem} ${styles.detailHighlight}`}>
+                    <span className={styles.detailLabel}>Итого к выплате (Net)</span>
+                    <span className={styles.detailValue}>{formatMoney(payroll.net)}</span>
                 </div>
             </div>
         </Modal>

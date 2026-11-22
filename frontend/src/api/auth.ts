@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { tokenStorage } from '../lib/token';
 import { AuthResponse, CurrentUser, LoginRequest } from '../types/auth';
 import api from './client';
@@ -11,7 +12,11 @@ export async function login(request: LoginRequest): Promise<AuthResponse> {
 
 export async function refresh(): Promise<AuthResponse> {
     const refreshToken = await tokenStorage.getRefresh();
-    const { data } = await api.post<AuthResponse>('auth/refresh', { refreshToken });
+    const { data } = await axios.post<AuthResponse>(
+        'http://localhost:8080/api/v1/auth/refresh',
+        { refreshToken },
+        { headers: { 'Content-Type': 'application/json' } }
+    );
     await tokenStorage.setAccess(data.accessToken);
     await tokenStorage.setRefresh(data.refreshToken);
     return data;
@@ -19,11 +24,14 @@ export async function refresh(): Promise<AuthResponse> {
 
 export async function logout(): Promise<void> {
     const refreshToken = await tokenStorage.getRefresh();
-    await api.post('/auth/logout', { refreshToken });
-    tokenStorage.clear();
+    try {
+        await api.post('/auth/logout', { refreshToken });
+    } finally {
+        await tokenStorage.clear();
+    }
 }
 
 export async function me() {
-    const { data } = await api.get<CurrentUser>('auth/me');
+    const { data } = await api.get<CurrentUser>('/auth/me');
     return data;
 }
