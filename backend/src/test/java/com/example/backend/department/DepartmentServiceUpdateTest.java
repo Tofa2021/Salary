@@ -2,9 +2,7 @@ package com.example.backend.department;
 
 import com.example.backend.department.api.dto.DepartmentResult;
 import com.example.backend.department.api.dto.UpdateDepartmentCommand;
-import com.example.backend.department.exception.DepartmentCycleException;
-import com.example.backend.department.exception.DepartmentNotFoundException;
-import com.example.backend.department.exception.DepartmentSelfParentException;
+import com.example.backend.department.exception.*;
 import org.junit.jupiter.api.Test;
 import org.openapitools.jackson.nullable.JsonNullable;
 
@@ -143,6 +141,34 @@ class DepartmentServiceUpdateTest extends BaseDepartmentServiceTest {
 
         assertThatThrownBy(() -> departmentService.update(1L, request))
                 .isInstanceOf(DepartmentCycleException.class);
+
+        verify(departmentRepository, never()).save(any());
+    }
+
+    @Test
+    void update_DepartmentNameAlreadyExists_Throws() {
+        Department department = department(1L, "A", "D-001", null);
+        UpdateDepartmentCommand command = updateCommand("B", null, JsonNullable.undefined());
+
+        when(departmentRepository.findById(department.getId())).thenReturn(Optional.of(department));
+        when(departmentRepository.existsByName("B")).thenReturn(true);
+
+        assertThatThrownBy(() -> departmentService.update(department.getId(), command))
+                .isInstanceOf(DepartmentNameAlreadyExistsException.class);
+
+        verify(departmentRepository, never()).save(any());
+    }
+
+    @Test
+    void update_DepartmentCodeAlreadyExists_Throws() {
+        Department department = department(1L, "A", "D-001", null);
+        UpdateDepartmentCommand command = updateCommand(null, "D-002", JsonNullable.undefined());
+
+        when(departmentRepository.findById(department.getId())).thenReturn(Optional.of(department));
+        when(departmentRepository.existsByCode("D-002")).thenReturn(true);
+
+        assertThatThrownBy(() -> departmentService.update(department.getId(), command))
+                .isInstanceOf(DepartmentCodeAlreadyExistsException.class);
 
         verify(departmentRepository, never()).save(any());
     }

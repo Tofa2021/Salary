@@ -1,6 +1,5 @@
 package com.example.backend.employee.application.service;
 
-import com.example.backend.department.api.DepartmentLookup;
 import com.example.backend.employee.api.dto.CreateEmployeeCommand;
 import com.example.backend.employee.api.dto.DismissCommand;
 import com.example.backend.employee.api.dto.EmployeeResult;
@@ -11,7 +10,6 @@ import com.example.backend.employee.domain.model.Employee;
 import com.example.backend.employee.domain.model.EmploymentContract;
 import com.example.backend.employee.domain.port.EmployeeRepository;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
-import com.example.backend.position.api.PositionLookup;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
@@ -21,8 +19,6 @@ import java.util.List;
 public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final EmploymentContractRepository employmentContractRepository;
-    private final DepartmentLookup departmentLookup;
-    private final PositionLookup positionLookup;
 
     public EmployeeResult create(CreateEmployeeCommand command) {
         if (employeeRepository.existsByPersonnelNumber(command.personnelNumber())) {

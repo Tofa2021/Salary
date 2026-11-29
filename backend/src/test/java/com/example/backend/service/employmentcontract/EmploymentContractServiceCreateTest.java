@@ -155,7 +155,7 @@ class EmploymentContractServiceCreateTest extends BaseEmploymentContractServiceT
         Employee employee = employee(1L, "T-001");
         stubCreateBase(employee);
 
-        contractService.create(createCommand("C-001", "LABOR_CONTRACT", false));
+        contractService.create(createCommand("C-001", "CONTRACT", false));
 
         verify(contractRepository, never()).findByEmployeeId(any());
     }

@@ -121,7 +121,7 @@ abstract class BaseEmploymentContractServiceTest {
                 number,
                 type,
                 LocalDate.of(2026, 1, 1),
-                "FIXED_TERM".equals(type) || "LABOR_CONTRACT".equals(type) ? LocalDate.of(2026, 12, 31) : null,
+                "FIXED_TERM".equals(type) || "CONTRACT".equals(type) ? LocalDate.of(2026, 12, 31) : null,
                 mainJob
         );
     }
