@@ -15,9 +15,6 @@ public record UpdateEmployeeCommand(
         String phone,
         Gender gender,
         LocalDate birthDate,
-        Long departmentId,
-        Long positionId,
-        String employmentType,
         Boolean disabled,
         Integer childrenCount
 ) {

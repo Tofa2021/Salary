@@ -5,13 +5,15 @@ import java.time.LocalDate;
 
 public record CreateEmploymentContractCommand(
         Long employeeId,
+        Long departmentId,
+        Long positionId,
         String contractNumber,
         LocalDate startDate,
         LocalDate endDate,
         String contractType,
+        String employmentType,
         BigDecimal baseSalary,
         BigDecimal hourlyRate,
-        BigDecimal bonusPercent,
         int workHoursPerWeek,
         boolean mainJob
 ) {

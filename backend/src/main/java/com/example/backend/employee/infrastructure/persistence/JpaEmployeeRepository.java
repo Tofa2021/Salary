@@ -1,8 +1,8 @@
-package com.example.backend.employee.infrastructure.persistance;
+package com.example.backend.employee.infrastructure.persistence;
 
 import com.example.backend.employee.domain.model.Employee;
 import com.example.backend.employee.domain.port.EmployeeRepository;
-import com.example.backend.employee.infrastructure.persistance.model.EmployeeJpaEntity;
+import com.example.backend.employee.infrastructure.persistence.model.EmployeeJpaEntity;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -94,9 +94,6 @@ public class JpaEmployeeRepository implements EmployeeRepository {
                 jpaEntity.getEmail(),
                 jpaEntity.getPhone(),
                 jpaEntity.getGender(),
-                jpaEntity.getPositionId(),
-                jpaEntity.getDepartmentId(),
-                jpaEntity.getEmploymentType(),
                 jpaEntity.getDependentChildrenCount(),
                 jpaEntity.isDisabled()
         );
@@ -118,9 +115,6 @@ public class JpaEmployeeRepository implements EmployeeRepository {
         jpaEntity.setEmail(employee.getEmail());
         jpaEntity.setPhone(employee.getPhone());
         jpaEntity.setGender(employee.getGender());
-        jpaEntity.setPositionId(employee.getPositionId());
-        jpaEntity.setDepartmentId(employee.getDepartmentId());
-        jpaEntity.setEmploymentType(employee.getEmploymentType());
         jpaEntity.setDependentChildrenCount(employee.getDependentChildrenCount());
         jpaEntity.setDisabled(employee.isDisabled());
         return jpaEntity;

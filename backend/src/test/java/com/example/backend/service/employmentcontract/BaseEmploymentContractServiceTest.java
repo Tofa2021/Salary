@@ -1,5 +1,7 @@
 package com.example.backend.service.employmentcontract;
 
+import com.example.backend.department.api.DepartmentLookup;
+import com.example.backend.department.api.dto.DepartmentResult;
 import com.example.backend.employee.api.dto.CreateEmploymentContractCommand;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.employee.application.service.EmploymentContractService;
@@ -7,6 +9,8 @@ import com.example.backend.employee.domain.model.*;
 import com.example.backend.employee.domain.policy.MainJobPolicy;
 import com.example.backend.employee.domain.port.EmployeeRepository;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
+import com.example.backend.position.api.PositionLookup;
+import com.example.backend.position.api.dto.PositionResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -17,6 +21,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,6 +38,12 @@ abstract class BaseEmploymentContractServiceTest {
     @Mock
     protected EmployeeRepository employeeRepository;
 
+    @Mock
+    protected DepartmentLookup departmentLookup;
+
+    @Mock
+    protected PositionLookup positionLookup;
+
     protected MainJobPolicy mainJobPolicy;
     protected Clock clock;
     protected EmploymentContractService contractService;
@@ -41,64 +53,75 @@ abstract class BaseEmploymentContractServiceTest {
         mainJobPolicy = new MainJobPolicy();
         clock = Clock.fixed(Instant.parse("2026-06-01T00:00:00Z"), ZoneOffset.UTC);
         contractService = new EmploymentContractService(
-                contractRepository, employeeRepository, mainJobPolicy, clock);
+                contractRepository,
+                employeeRepository,
+                departmentLookup,
+                positionLookup,
+                mainJobPolicy,
+                clock
+        );
     }
 
     protected Employee employee(Long id, String personnelNumber) {
+        return employee(id, personnelNumber, null);
+    }
+
+    protected Employee employee(Long id, String personnelNumber, LocalDate dismissalDate) {
         return Employee.rehydrate(
-                id, personnelNumber, "Иванов", "Иван", "Иванович",
+                id,
+                personnelNumber,
+                "Иванов", "Иван", "Иванович",
                 null, null, null, null,
-                LocalDate.of(2026, 1, 1), null,
-                "ivan@gmail.com", "+375251231231", Gender.MALE,
-                1L, 1L, EmploymentType.FULL_TIME, 0, false
+                LocalDate.of(2026, 1, 1),
+                dismissalDate,
+                "ivan@gmail.com", "+375251231231",
+                Gender.MALE,
+                0, false
         );
     }
 
     protected EmploymentContract contract(Long id, Employee employee) {
-        EmploymentContract contract = EmploymentContract.create(
-                employee.getId(), "C-" + id,
-                LocalDate.of(2026, 1, 1), null,
-                ContractType.INDEFINITE,
-                BigDecimal.valueOf(1000), null, BigDecimal.valueOf(10),
-                40, true
-        );
-
-
         return EmploymentContract.rehydrate(
-                id, contract.getEmployeeId(), contract.getContractNumber(),
-                contract.getStartDate(), contract.getEndDate(), contract.getContractType(),
-                contract.getBaseSalary(), contract.getHourlyRate(), contract.getBonusPercent(),
-                contract.getWorkHoursPerWeek(), contract.isMainJob()
+                id,
+                employee.getId(),
+                1L,
+                1L,
+                "C-" + id,
+                LocalDate.of(2026, 1, 1),
+                null,
+                ContractType.INDEFINITE,
+                EmploymentType.FULL_TIME,
+                BigDecimal.valueOf(1000),
+                null,
+                40,
+                true
         );
     }
 
     protected EmploymentContract fixedTermContract(Long id, Employee employee, LocalDate endDate) {
-        EmploymentContract contract = EmploymentContract.create(
-                employee.getId(), "C-" + id,
-                LocalDate.of(2026, 1, 1), endDate,
-                ContractType.FIXED_TERM,
-                BigDecimal.valueOf(1000), null, BigDecimal.valueOf(10),
-                40, true
-        );
         return EmploymentContract.rehydrate(
-                id, contract.getEmployeeId(), contract.getContractNumber(),
-                contract.getStartDate(), contract.getEndDate(), contract.getContractType(),
-                contract.getBaseSalary(), contract.getHourlyRate(), contract.getBonusPercent(),
-                contract.getWorkHoursPerWeek(), contract.isMainJob()
+                id,
+                employee.getId(),
+                1L,
+                1L,
+                "C-" + id,
+                LocalDate.of(2026, 1, 1),
+                endDate,
+                ContractType.FIXED_TERM,
+                EmploymentType.FULL_TIME,
+                BigDecimal.valueOf(1000),
+                null,
+                40,
+                true
         );
     }
 
     protected CreateEmploymentContractCommand createCommand(String number, String type, boolean mainJob) {
-        return new CreateEmploymentContractCommand(
-                1L,
+        return createCommand(
                 number,
-                LocalDate.of(2026, 1, 1),
-                null,
                 type,
-                BigDecimal.valueOf(1000),
-                null,
-                BigDecimal.valueOf(10),
-                40,
+                LocalDate.of(2026, 1, 1),
+                "FIXED_TERM".equals(type) || "LABOR_CONTRACT".equals(type) ? LocalDate.of(2026, 12, 31) : null,
                 mainJob
         );
     }
@@ -111,33 +134,52 @@ abstract class BaseEmploymentContractServiceTest {
             boolean mainJob
     ) {
         return new CreateEmploymentContractCommand(
-                1L, number, start, end, type,
-                BigDecimal.valueOf(1000), null, BigDecimal.valueOf(10),
-                40, mainJob
+                1L,
+                1L,
+                1L,
+                number,
+                start,
+                end,
+                type,
+                "FULL_TIME",
+                BigDecimal.valueOf(1000),
+                null,
+                40,
+                mainJob
         );
     }
 
     protected void stubCreateBase(Employee employee) {
-        lenient().when(employeeRepository.existsById(employee.getId())).thenReturn(true);
-        lenient().when(employeeRepository.findById(employee.getId())).thenReturn(java.util.Optional.of(employee));
+        lenient().when(employeeRepository.findById(employee.getId())).thenReturn(Optional.of(employee));
         lenient().when(contractRepository.existsByContractNumber(any())).thenReturn(false);
+        lenient().when(departmentLookup.findById(any())).thenReturn(Optional.of(new DepartmentResult(1L, "IT", "IT", null)));
+        lenient().when(positionLookup.findById(any())).thenReturn(Optional.of(new PositionResult(1L, "", 1, new BigDecimal("1.00"), "")));
         lenient().when(contractRepository.save(any(EmploymentContract.class))).thenAnswer(inv -> {
             EmploymentContract contract = inv.getArgument(0);
             if (contract.getId() != null) {
                 return contract;
             }
             return EmploymentContract.rehydrate(
-                    1L, contract.getEmployeeId(), contract.getContractNumber(),
-                    contract.getStartDate(), contract.getEndDate(), contract.getContractType(),
-                    contract.getBaseSalary(), contract.getHourlyRate(), contract.getBonusPercent(),
-                    contract.getWorkHoursPerWeek(), contract.isMainJob()
+                    1L,
+                    contract.getEmployeeId(),
+                    contract.getDepartmentId(),
+                    contract.getPositionId(),
+                    contract.getContractNumber(),
+                    contract.getStartDate(),
+                    contract.getEndDate(),
+                    contract.getContractType(),
+                    contract.getEmploymentType(),
+                    contract.getBaseSalary(),
+                    contract.getHourlyRate(),
+                    contract.getWorkHoursPerWeek(),
+                    contract.isMainJob()
             );
         });
     }
 
+
     protected void stubMainJobCheck() {
-        lenient().when(contractRepository.findOverlappingMainJob(any(), any(), any(), any()))
-                .thenReturn(java.util.Optional.empty());
+        lenient().when(contractRepository.findByEmployeeId(any())).thenReturn(List.of());
     }
 
     protected void stubCreateSuccess(Employee employee) {
@@ -147,10 +189,13 @@ abstract class BaseEmploymentContractServiceTest {
 
     protected void assertContractResult(EmploymentContractResult result, EmploymentContract expected) {
         assertThat(result.id()).isEqualTo(expected.getId());
+        assertThat(result.departmentId()).isEqualTo(expected.getDepartmentId());
+        assertThat(result.positionId()).isEqualTo(expected.getPositionId());
         assertThat(result.contractNumber()).isEqualTo(expected.getContractNumber());
         assertThat(result.startDate()).isEqualTo(expected.getStartDate());
         assertThat(result.endDate()).isEqualTo(expected.getEndDate());
         assertThat(result.contractType()).isEqualTo(expected.getContractType());
+        assertThat(result.employmentType()).isEqualTo(expected.getEmploymentType());
         assertThat(result.baseSalary()).isEqualByComparingTo(expected.getBaseSalary());
         assertThat(result.workHoursPerWeek()).isEqualTo(expected.getWorkHoursPerWeek());
         assertThat(result.mainJob()).isEqualTo(expected.isMainJob());

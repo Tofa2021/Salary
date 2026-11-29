@@ -6,6 +6,7 @@ public record UpdateEmploymentContractCommand(
         BigDecimal baseSalary,
         BigDecimal hourlyRate,
         BigDecimal bonusPercent,
-        Integer workHoursPerWeek
+        Integer workHoursPerWeek,
+        String employmentType
 ) {
 }

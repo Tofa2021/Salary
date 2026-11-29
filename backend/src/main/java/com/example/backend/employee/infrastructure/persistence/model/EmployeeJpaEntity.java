@@ -1,6 +1,5 @@
-package com.example.backend.employee.infrastructure.persistance.model;
+package com.example.backend.employee.infrastructure.persistence.model;
 
-import com.example.backend.employee.domain.model.EmploymentType;
 import com.example.backend.employee.domain.model.Gender;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -56,16 +55,6 @@ public class EmployeeJpaEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "gender")
     private Gender gender;
-
-    @Column(name = "position_id")
-    private Long positionId;
-
-    @Column(name = "department_id")
-    private Long departmentId;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "employment_type", nullable = false)
-    private EmploymentType employmentType;
 
     @Column(name = "dependent_children_count")
     private int dependentChildrenCount;

@@ -1,7 +1,6 @@
-package com.example.backend.employee.infrastructure.persistance;
+package com.example.backend.employee.infrastructure.persistence;
 
-import com.example.backend.employee.domain.model.ContractType;
-import com.example.backend.employee.infrastructure.persistance.model.EmploymentContractJpaEntity;
+import com.example.backend.employee.infrastructure.persistence.model.EmploymentContractJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,8 +11,6 @@ import java.util.Optional;
 
 public interface SpringDataEmploymentContractRepository extends JpaRepository<EmploymentContractJpaEntity, Long> {
     List<EmploymentContractJpaEntity> findByEmployeeId(Long employeeId);
-
-    Optional<EmploymentContractJpaEntity> findByEmployeeIdAndMainJobTrue(Long employeeId);
 
     boolean existsByContractNumber(String contractNumber);
 
@@ -36,13 +33,11 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
 
     @Query("""
             SELECT c FROM EmploymentContractJpaEntity c
-            WHERE c.contractType = :type
-              AND c.endDate IS NOT NULL
+            WHERE c.endDate IS NOT NULL
               AND c.endDate BETWEEN :from AND :to
             ORDER BY c.endDate
             """)
     List<EmploymentContractJpaEntity> findExpiring(
-            @Param("type") ContractType type,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to
     );

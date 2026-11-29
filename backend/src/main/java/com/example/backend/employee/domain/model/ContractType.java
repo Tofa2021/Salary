@@ -9,12 +9,12 @@ public enum ContractType {
     ;
 
     public static ContractType from(String value) {
-        if (value == null) {
+        if (value == null || value.isBlank()) {
             throw new UnknownEmploymentContractTypeException(null);
         }
 
         try {
-            return valueOf(value);
+            return valueOf(value.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new UnknownEmploymentContractTypeException(value);
         }

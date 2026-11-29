@@ -5,9 +5,7 @@ import com.example.backend.employee.api.dto.CreateEmployeeCommand;
 import com.example.backend.employee.api.dto.DismissCommand;
 import com.example.backend.employee.api.dto.EmployeeResult;
 import com.example.backend.employee.api.dto.UpdateEmployeeCommand;
-import com.example.backend.employee.infrastructure.web.dto.AddToDepartmentRequest;
 import com.example.backend.employee.infrastructure.web.dto.RehireRequest;
-import com.example.backend.employee.infrastructure.web.dto.TransferRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -81,23 +79,5 @@ public class EmployeeController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         employeeFacade.delete(id);
-    }
-
-    @PostMapping("/{id}/transfer")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void transfer(@PathVariable Long id, @RequestBody TransferRequest request) {
-        employeeFacade.transfer(request.newDepartmentId(), id);
-    }
-
-    @DeleteMapping("/{id}/department")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeFromDepartment(@PathVariable Long id) {
-        employeeFacade.removeFromDepartment(id);
-    }
-
-    @PostMapping("/{id}/department")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addToDepartment(@PathVariable Long id, @RequestBody AddToDepartmentRequest request) {
-        employeeFacade.addToDepartment(request.departmentId(), id);
     }
 }

@@ -2,18 +2,18 @@ package com.example.backend.service.employee;
 
 import com.example.backend.employee.api.dto.EmployeeResult;
 import com.example.backend.employee.api.dto.UpdateEmployeeCommand;
-import com.example.backend.employee.domain.exception.employee.EmployeeInvalidDepartmentException;
-import com.example.backend.employee.domain.exception.employee.EmployeeInvalidPositionException;
+import com.example.backend.employee.domain.exception.employee.EmployeeDismissedException;
 import com.example.backend.employee.domain.exception.employee.EmployeeNotFoundException;
-import com.example.backend.employee.domain.exception.employee.UnknownEmploymentTypeException;
 import com.example.backend.employee.domain.model.Employee;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class EmployeeServiceUpdateTest extends BaseEmployeeServiceTest {
 
@@ -21,8 +21,6 @@ class EmployeeServiceUpdateTest extends BaseEmployeeServiceTest {
     void update_AllFields_UpdatesEverything() {
         Employee employee = employee(1L, "T-001");
         when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
-        when(departmentLookup.findById(1L)).thenReturn(Optional.of(departmentResult()));
-        when(positionLookup.findById(1L)).thenReturn(Optional.of(positionResult()));
 
         EmployeeResult result = employeeService.update(1L, updateRequest());
 
@@ -30,6 +28,7 @@ class EmployeeServiceUpdateTest extends BaseEmployeeServiceTest {
         assertThat(result.name()).isEqualTo("B");
         assertThat(result.middleName()).isEqualTo("C");
         assertThat(result.email()).isEqualTo("asd@gmail.com");
+        verify(employeeRepository).save(employee);
     }
 
     @Test
@@ -42,13 +41,13 @@ class EmployeeServiceUpdateTest extends BaseEmployeeServiceTest {
                 null, null, null,
                 null, null,
                 null, null,
-                null, null, null,
                 null, null);
 
         EmployeeResult result = employeeService.update(1L, request);
 
         assertThat(result.surname()).isEqualTo("Иванов");
         assertThat(result.name()).isEqualTo("Иван");
+        verify(employeeRepository).save(employee);
     }
 
     @Test
@@ -61,66 +60,24 @@ class EmployeeServiceUpdateTest extends BaseEmployeeServiceTest {
                 null, null, null,
                 null, null,
                 null, null,
-                null, null, null,
                 null, null);
 
         EmployeeResult result = employeeService.update(1L, request);
 
         assertThat(result.name()).isEqualTo("НовоеИмя");
         assertThat(result.surname()).isEqualTo("Иванов");
+        verify(employeeRepository).save(employee);
     }
 
     @Test
-    void update_DepartmentNotFound_Throws() {
-        Employee employee = employee(1L, "T-001");
-        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
-        when(departmentLookup.findById(99L)).thenReturn(Optional.empty());
-
-        UpdateEmployeeCommand request = new UpdateEmployeeCommand(
-                null, null, null,
-                null, null, null,
-                null, null,
-                null, null,
-                99L, null, null,
-                null, null);
-
-        assertThatThrownBy(() -> employeeService.update(1L, request))
-                .isInstanceOf(EmployeeInvalidDepartmentException.class);
-    }
-
-    @Test
-    void update_PositionNotFound_Throws() {
-        Employee employee = employee(1L, "T-001");
-        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
-        when(positionLookup.findById(99L)).thenReturn(Optional.empty());
-
-        UpdateEmployeeCommand request = new UpdateEmployeeCommand(
-                null, null, null,
-                null, null, null,
-                null, null,
-                null, null,
-                null, 99L, null,
-                null, null);
-
-        assertThatThrownBy(() -> employeeService.update(1L, request))
-                .isInstanceOf(EmployeeInvalidPositionException.class);
-    }
-
-    @Test
-    void update_InvalidEmploymentType_Throws() {
-        Employee employee = employee(1L, "T-001");
+    void update_DismissedEmployee_ThrowsAndDoesNotSave() {
+        Employee employee = employee(1L, "T-001", LocalDate.of(2026, 5, 1));
         when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
 
-        UpdateEmployeeCommand request = new UpdateEmployeeCommand(
-                null, null, null,
-                null, null, null,
-                null, null,
-                null, null,
-                null, null, "INVALID",
-                null, null);
+        assertThatThrownBy(() -> employeeService.update(1L, updateRequest()))
+                .isInstanceOf(EmployeeDismissedException.class);
 
-        assertThatThrownBy(() -> employeeService.update(1L, request))
-                .isInstanceOf(UnknownEmploymentTypeException.class);
+        verify(employeeRepository, never()).save(any());
     }
 
     @Test

@@ -1,25 +1,20 @@
 package com.example.backend.service.employee;
 
-import com.example.backend.department.api.DepartmentLookup;
-import com.example.backend.department.api.dto.DepartmentResult;
 import com.example.backend.employee.api.dto.CreateEmployeeCommand;
 import com.example.backend.employee.api.dto.EmployeeResult;
 import com.example.backend.employee.api.dto.UpdateEmployeeCommand;
 import com.example.backend.employee.application.service.EmployeeQueryService;
 import com.example.backend.employee.application.service.EmployeeService;
-import com.example.backend.employee.domain.model.Employee;
-import com.example.backend.employee.domain.model.EmploymentType;
-import com.example.backend.employee.domain.model.Gender;
+import com.example.backend.employee.domain.model.*;
 import com.example.backend.employee.domain.port.EmployeeRepository;
-import com.example.backend.position.api.PositionLookup;
-import com.example.backend.position.api.dto.PositionResult;
+import com.example.backend.employee.domain.port.EmploymentContractRepository;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,48 +26,47 @@ abstract class BaseEmployeeServiceTest {
     @Mock
     protected EmployeeRepository employeeRepository;
     @Mock
-    protected DepartmentLookup departmentLookup;
-    @Mock
-    protected PositionLookup positionLookup;
+    protected EmploymentContractRepository employmentContractRepository;
     @InjectMocks
     protected EmployeeService employeeService;
     @InjectMocks
     protected EmployeeQueryService employeeQueryService;
 
     protected Employee employee(Long id, String personnelNumber) {
-        return employee(id, personnelNumber, null, 1L);
+        return employee(id, personnelNumber, null);
     }
 
-
-    protected Employee employee(Long id, String personnelNumber,
-                                LocalDate dismissalDate, Long departmentId) {
+    protected Employee employee(Long id, String personnelNumber, LocalDate dismissalDate) {
         return Employee.rehydrate(
                 id,
                 personnelNumber,
                 "Иванов", "Иван", "Иванович",
                 null, null, null,
-                null,
+                LocalDate.of(1990, 1, 1),
                 LocalDate.of(2026, 1, 1),
                 dismissalDate,
                 "ivan@gmail.com", "+375251231231",
                 Gender.MALE,
-                1L,
-                departmentId,
-                EmploymentType.FULL_TIME,
                 0, false
         );
     }
 
-    protected DepartmentResult departmentResult() {
-        return new DepartmentResult(1L, "IT", "it-1", null);
-    }
-
-    protected DepartmentResult departmentResult(Long id, String name) {
-        return new DepartmentResult(id, name, name.toLowerCase() + "-" + id, null);
-    }
-
-    protected PositionResult positionResult() {
-        return new PositionResult(1L, "Developer", 10, java.math.BigDecimal.valueOf(2.48), "");
+    protected EmploymentContract activeContract(Long id, Long employeeId, LocalDate startDate, LocalDate endDate) {
+        return EmploymentContract.rehydrate(
+                id,
+                employeeId,
+                1L,
+                1L,
+                "C-" + id,
+                startDate,
+                endDate,
+                endDate == null ? ContractType.INDEFINITE : ContractType.CONTRACT,
+                EmploymentType.FULL_TIME,
+                BigDecimal.valueOf(2000),
+                null,
+                40,
+                true
+        );
     }
 
     protected CreateEmployeeCommand createRequest(String personnelNumber) {
@@ -82,7 +76,6 @@ abstract class BaseEmployeeServiceTest {
                 "ivan@gmail.com", "+375251231231",
                 Gender.MALE, LocalDate.of(1990, 1, 1),
                 LocalDate.of(2026, 1, 1),
-                1L, 1L, "FULL_TIME",
                 false, 0
         );
     }
@@ -93,37 +86,31 @@ abstract class BaseEmployeeServiceTest {
                 null, null, null,
                 "asd@gmail.com", "+3751231231",
                 null, null,
-                1L, 1L, "FULL_TIME",
                 null, null
         );
     }
 
     protected void stubSuccessCreate(String personnelNumber) {
         when(employeeRepository.existsByPersonnelNumber(personnelNumber)).thenReturn(false);
-        when(departmentLookup.findById(1L)).thenReturn(Optional.of(departmentResult()));
-        when(positionLookup.findById(1L)).thenReturn(Optional.of(positionResult()));
         when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> {
-            Employee employee = inv.getArgument(0);
+            Employee emp = inv.getArgument(0);
             return Employee.rehydrate(
                     1L,
-                    employee.getPersonnelNumber(),
-                    employee.getSurname(),
-                    employee.getName(),
-                    employee.getMiddleName(),
-                    employee.getPassportSeries(),
-                    employee.getPassportNumber(),
-                    employee.getIdentificationNumber(),
-                    employee.getBirthDate(),
-                    employee.getHireDate(),
-                    employee.getDismissalDate(),
-                    employee.getEmail(),
-                    employee.getPhone(),
-                    employee.getGender(),
-                    employee.getPositionId(),
-                    employee.getDepartmentId(),
-                    employee.getEmploymentType(),
-                    employee.getDependentChildrenCount(),
-                    employee.isDisabled()
+                    emp.getPersonnelNumber(),
+                    emp.getSurname(),
+                    emp.getName(),
+                    emp.getMiddleName(),
+                    emp.getPassportSeries(),
+                    emp.getPassportNumber(),
+                    emp.getIdentificationNumber(),
+                    emp.getBirthDate(),
+                    emp.getHireDate(),
+                    emp.getDismissalDate(),
+                    emp.getEmail(),
+                    emp.getPhone(),
+                    emp.getGender(),
+                    emp.getDependentChildrenCount(),
+                    emp.isDisabled()
             );
         });
     }

@@ -17,9 +17,6 @@ public record CreateEmployeeCommand(
         Gender gender,
         LocalDate birthDate,
         LocalDate hireDate,
-        Long departmentId,
-        Long positionId,
-        String employmentType,
         boolean disable,
         int childrenCount
 ) {

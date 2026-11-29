@@ -27,10 +27,4 @@ public interface EmployeeFacade {
     EmployeeResult rehire(Long id, LocalDate newHireDate);
 
     void delete(Long id);
-
-    void transfer(Long newDepartmentId, Long employeeId);
-
-    void removeFromDepartment(Long employeeId);
-
-    void addToDepartment(Long departmentId, Long employeeId);
 }

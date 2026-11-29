@@ -88,7 +88,7 @@ class EmployeeServiceGetTest extends BaseEmployeeServiceTest {
         PageResult<Employee> page = PageResult.of(employees, 0, 2, 2);
         when(employeeRepository.findByDepartmentId(1L, request)).thenReturn(page);
 
-        PageResult<EmployeeResult> result = employeeService.getByDepartment(1L, request);
+        PageResult<EmployeeResult> result = employeeQueryService.getByDepartment(1L, request);
 
         assertThat(result.items()).hasSize(2);
     }

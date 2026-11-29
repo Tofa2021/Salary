@@ -1,9 +1,8 @@
-package com.example.backend.employee.infrastructure.persistance;
+package com.example.backend.employee.infrastructure.persistence;
 
-import com.example.backend.employee.domain.model.ContractType;
 import com.example.backend.employee.domain.model.EmploymentContract;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
-import com.example.backend.employee.infrastructure.persistance.model.EmploymentContractJpaEntity;
+import com.example.backend.employee.infrastructure.persistence.model.EmploymentContractJpaEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -39,12 +38,12 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
 
     @Override
     public void delete(EmploymentContract contract) {
-        springDataRepository.delete(toEntity(contract));
+        springDataRepository.deleteById(contract.getId());
     }
 
     @Override
-    public List<EmploymentContract> findExpiring(ContractType contractType, LocalDate today, LocalDate to) {
-        return springDataRepository.findExpiring(contractType, today, to).stream().map(this::toDomain).toList();
+    public List<EmploymentContract> findExpiring(LocalDate today, LocalDate to) {
+        return springDataRepository.findExpiring(today, to).stream().map(this::toDomain).toList();
     }
 
     @Override
@@ -53,17 +52,27 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
     }
 
     @Override
-    public Optional<EmploymentContract> findOverlappingMainJob(Long employeeId, Long excludeContractId, LocalDate start, LocalDate end) {
+    public List<EmploymentContract> findOverlappingMainJobs(Long employeeId, Long excludeContractId, LocalDate start, LocalDate end) {
         return springDataRepository.findOverlappingMainJobs(employeeId, excludeContractId, start, end).stream()
-                .findFirst().map(this::toDomain);
+                .map(this::toDomain)
+                .toList();
     }
 
     private EmploymentContract toDomain(EmploymentContractJpaEntity entity) {
         return EmploymentContract.rehydrate(
-                entity.getId(), entity.getEmployeeId(), entity.getContractNumber(),
-                entity.getStartDate(), entity.getEndDate(), entity.getContractType(),
-                entity.getBaseSalary(), entity.getHourlyRate(), entity.getBonusPercent(),
-                entity.getWorkHoursPerWeek(), entity.isMainJob()
+                entity.getId(),
+                entity.getEmployeeId(),
+                entity.getDepartmentId(),
+                entity.getPositionId(),
+                entity.getContractNumber(),
+                entity.getStartDate(),
+                entity.getEndDate(),
+                entity.getContractType(),
+                entity.getEmploymentType(),
+                entity.getBaseSalary(),
+                entity.getHourlyRate(),
+                entity.getWorkHoursPerWeek(),
+                entity.isMainJob()
         );
     }
 
@@ -71,13 +80,15 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
         EmploymentContractJpaEntity entity = new EmploymentContractJpaEntity();
         entity.setId(contract.getId());
         entity.setEmployeeId(contract.getEmployeeId());
+        entity.setDepartmentId(contract.getDepartmentId());
+        entity.setPositionId(contract.getPositionId());
         entity.setContractNumber(contract.getContractNumber());
         entity.setStartDate(contract.getStartDate());
         entity.setEndDate(contract.getEndDate());
         entity.setContractType(contract.getContractType());
+        entity.setEmploymentType(contract.getEmploymentType());
         entity.setBaseSalary(contract.getBaseSalary());
         entity.setHourlyRate(contract.getHourlyRate());
-        entity.setBonusPercent(contract.getBonusPercent());
         entity.setWorkHoursPerWeek(contract.getWorkHoursPerWeek());
         entity.setMainJob(contract.isMainJob());
         return entity;

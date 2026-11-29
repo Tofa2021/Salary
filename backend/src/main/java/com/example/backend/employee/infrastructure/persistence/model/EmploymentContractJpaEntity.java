@@ -1,6 +1,7 @@
-package com.example.backend.employee.infrastructure.persistance.model;
+package com.example.backend.employee.infrastructure.persistence.model;
 
 import com.example.backend.employee.domain.model.ContractType;
+import com.example.backend.employee.domain.model.EmploymentType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -24,6 +25,12 @@ public class EmploymentContractJpaEntity {
     @Column(name = "employee_id", nullable = false)
     private Long employeeId;
 
+    @Column(name = "department_id")
+    private Long departmentId;
+
+    @Column(name = "position_id")
+    private Long positionId;
+
     @Column(name = "contract_number", nullable = false, unique = true)
     private String contractNumber;
 
@@ -37,14 +44,15 @@ public class EmploymentContractJpaEntity {
     @Column(name = "contract_type", nullable = false)
     private ContractType contractType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "employment_type", nullable = false)
+    private EmploymentType employmentType;
+
     @Column(name = "base_salary")
     private BigDecimal baseSalary;
 
     @Column(name = "hourly_rate")
     private BigDecimal hourlyRate;
-
-    @Column(name = "bonus_percent")
-    private BigDecimal bonusPercent;
 
     @Column(name = "work_hours_per_week", nullable = false)
     private int workHoursPerWeek;

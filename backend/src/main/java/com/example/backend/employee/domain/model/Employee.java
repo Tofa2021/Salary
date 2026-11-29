@@ -1,6 +1,7 @@
 package com.example.backend.employee.domain.model;
 
-import com.example.backend.employee.domain.exception.employee.*;
+import com.example.backend.employee.domain.exception.employee.DismissalDateBeforeHireDateException;
+import com.example.backend.employee.domain.exception.employee.EmployeeDismissedException;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -29,12 +30,6 @@ public class Employee {
 
     private Gender gender;
 
-    private Long positionId;
-
-    private Long departmentId;
-
-    private EmploymentType employmentType;
-
     private int dependentChildrenCount;
     private boolean disabled;
 
@@ -51,9 +46,6 @@ public class Employee {
             Gender gender,
             LocalDate birthDate,
             LocalDate hireDate,
-            Long departmentId,
-            Long positionId,
-            EmploymentType employmentType,
             int dependentChildrenCount,
             boolean disabled
     ) {
@@ -65,9 +57,6 @@ public class Employee {
         }
         if (hireDate == null) {
             throw new IllegalArgumentException("hireDate is required");
-        }
-        if (employmentType == null) {
-            throw new IllegalArgumentException("employmentType is required");
         }
         if (dependentChildrenCount < 0) {
             throw new IllegalArgumentException("childrenCount >= 0");
@@ -86,9 +75,6 @@ public class Employee {
         employee.birthDate = birthDate;
         employee.gender = gender;
         employee.hireDate = hireDate;
-        employee.departmentId = departmentId;
-        employee.positionId = positionId;
-        employee.employmentType = employmentType;
         employee.disabled = disabled;
         employee.dependentChildrenCount = dependentChildrenCount;
         return employee;
@@ -109,9 +95,6 @@ public class Employee {
             String email,
             String phone,
             Gender gender,
-            Long positionId,
-            Long departmentId,
-            EmploymentType employmentType,
             int dependentChildrenCount,
             boolean disabled
     ) {
@@ -130,69 +113,48 @@ public class Employee {
         employee.email = email;
         employee.phone = phone;
         employee.gender = gender;
-        employee.positionId = positionId;
-        employee.departmentId = departmentId;
-        employee.employmentType = employmentType;
         employee.dependentChildrenCount = dependentChildrenCount;
         employee.disabled = disabled;
         return employee;
     }
 
-
     public void dismiss(LocalDate date) {
+        if (date == null) {
+            throw new IllegalArgumentException("dismissalDate is required");
+        }
+        ensureNotDismissed();
         if (date.isBefore(hireDate)) {
             throw new DismissalDateBeforeHireDateException(hireDate, date);
         }
         this.dismissalDate = date;
     }
 
+    public void rehire(LocalDate newHireDate) {
+        if (newHireDate == null) {
+            throw new IllegalArgumentException("newHireDate is required");
+        }
+        if (this.dismissalDate == null) {
+            throw new IllegalStateException("Employee is already active");
+        }
+        if (newHireDate.isBefore(this.dismissalDate)) {
+            throw new DismissalDateBeforeHireDateException(newHireDate, this.dismissalDate);
+        }
+        this.hireDate = newHireDate;
+        this.dismissalDate = null;
+    }
+
+    public boolean isDismissed() {
+        return dismissalDate != null;
+    }
+
     public void ensureNotDismissed() {
-        if (dismissalDate != null) {
+        if (isDismissed()) {
             throw new EmployeeDismissedException(id);
         }
     }
 
-    public void ensureCanBeTransfer(Long newDepartmentId) {
-        if (departmentId == null) {
-            throw new EmployeeWithoutDepartmentException(id);
-        }
-        if (departmentId.equals(newDepartmentId)) {
-            throw new SameDepartmentException(id, newDepartmentId);
-        }
-    }
-
-    public void transferTo(Long newDepartmentId) {
-        ensureNotDismissed();
-        ensureCanBeTransfer(newDepartmentId);
-        this.departmentId = newDepartmentId;
-    }
-
-    public void removeFromDepartment() {
-        ensureNotDismissed();
-        if (this.departmentId == null) {
-            throw new EmployeeWithoutDepartmentException(id);
-        }
-        this.departmentId = null;
-    }
-
-    public void addToDepartment(Long departmentId) {
-        ensureCanBeAddedToDepartment();
-        this.departmentId = departmentId;
-    }
-
-    public void rehire(LocalDate newHireDate) {
-        hireDate = newHireDate;
-        dismissalDate = null;
-    }
-
-    public void ensureCanBeAddedToDepartment() {
-        ensureNotDismissed();
-        if (this.departmentId != null) {
-            throw new EmployeeAlreadyInDepartmentException(id);
-        }
-    }
-
     public void updatePersonalData(String surname, String name, String middleName) {
+        ensureNotDismissed();
         if (surname != null) {
             if (surname.isBlank()) {
                 throw new IllegalArgumentException("surname cannot be empty");
@@ -208,6 +170,7 @@ public class Employee {
     }
 
     public void updateContacts(String email, String phone) {
+        ensureNotDismissed();
         if (email != null) {
             this.email = email;
         }
@@ -223,6 +186,7 @@ public class Employee {
             LocalDate birthDate,
             Gender gender
     ) {
+        ensureNotDismissed();
         if (passportSeries != null) {
             this.passportSeries = passportSeries;
         }
@@ -241,6 +205,7 @@ public class Employee {
     }
 
     public void updateBenefits(Boolean disabled, Integer dependentChildrenCount) {
+        ensureNotDismissed();
         if (disabled != null) {
             this.disabled = disabled;
         }
@@ -250,20 +215,5 @@ public class Employee {
             }
             this.dependentChildrenCount = dependentChildrenCount;
         }
-    }
-
-    public void changeDepartment(Long newDepartmentId) {
-        this.departmentId = newDepartmentId;
-    }
-
-    public void changePosition(Long newPositionId) {
-        this.positionId = newPositionId;
-    }
-
-    public void changeEmploymentType(EmploymentType type) {
-        if (type == null) {
-            throw new IllegalArgumentException("employmentType is required");
-        }
-        this.employmentType = type;
     }
 }
