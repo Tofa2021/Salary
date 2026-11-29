@@ -1,4 +1,4 @@
-package com.example.backend.position.infrastruture.web;
+package com.example.backend.position.infrastructure.web;
 
 import com.example.backend.position.PositionService;
 import com.example.backend.position.api.dto.PositionCommand;

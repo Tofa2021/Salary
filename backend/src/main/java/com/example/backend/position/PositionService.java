@@ -1,11 +1,9 @@
 package com.example.backend.position;
 
+import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.position.api.dto.PositionCommand;
 import com.example.backend.position.api.dto.PositionResult;
-import com.example.backend.position.exception.InvalidPositionNameException;
-import com.example.backend.position.exception.InvalidTariffCategoryException;
-import com.example.backend.position.exception.InvalidTariffCoefficientException;
-import com.example.backend.position.exception.PositionNotFoundException;
+import com.example.backend.position.exception.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -19,10 +17,27 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class PositionService {
     private final SpringDataPositionRepository springDataPositionRepository;
+    private final EmploymentContractLookup employmentContractLookup;
 
     @Transactional
     public PositionResult create(PositionCommand request) {
+        String name = request.name();
+        if (name == null || name.isBlank()) {
+            throw new InvalidPositionNameException(name);
+        }
+
+        if (springDataPositionRepository.existsByName(name)) {
+            throw new PositionNameAlreadyExistsException(name);
+        }
+
+        if (request.tariffCategory() == null) {
+            throw new IllegalArgumentException("tariffCategory is required");
+        }
         checkTariffCategory(request.tariffCategory());
+
+        if (request.tariffCoefficient() == null) {
+            throw new IllegalArgumentException("tariffCoefficient is required");
+        }
         checkTariffCoefficient(request.tariffCoefficient());
 
         Position position = new Position(
@@ -63,6 +78,12 @@ public class PositionService {
             if (request.name().isBlank()) {
                 throw new InvalidPositionNameException(request.name());
             }
+
+            if (!request.name().equals(position.getName())
+                    && springDataPositionRepository.existsByName(request.name())) {
+                throw new PositionNameAlreadyExistsException(request.name());
+            }
+
             position.setName(request.name());
         }
 
@@ -98,6 +119,9 @@ public class PositionService {
     @Transactional
     public void delete(Long id) {
         Position position = findById(id);
+        if (employmentContractLookup.existsByPositionId(id)) {
+            throw new PositionHasContractsException(id);
+        }
         springDataPositionRepository.delete(position);
     }
 

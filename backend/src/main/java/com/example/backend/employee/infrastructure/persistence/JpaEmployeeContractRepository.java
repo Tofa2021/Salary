@@ -58,6 +58,11 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
                 .toList();
     }
 
+    @Override
+    public boolean existsByPositionId(Long id) {
+        return springDataRepository.existsByPositionId(id);
+    }
+
     private EmploymentContract toDomain(EmploymentContractJpaEntity entity) {
         return EmploymentContract.rehydrate(
                 entity.getId(),

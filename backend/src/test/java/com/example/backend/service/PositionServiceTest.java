@@ -1,14 +1,12 @@
 package com.example.backend.service;
 
+import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.position.Position;
 import com.example.backend.position.PositionService;
 import com.example.backend.position.SpringDataPositionRepository;
 import com.example.backend.position.api.dto.PositionCommand;
 import com.example.backend.position.api.dto.PositionResult;
-import com.example.backend.position.exception.InvalidPositionNameException;
-import com.example.backend.position.exception.InvalidTariffCategoryException;
-import com.example.backend.position.exception.InvalidTariffCoefficientException;
-import com.example.backend.position.exception.PositionNotFoundException;
+import com.example.backend.position.exception.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,6 +33,9 @@ class PositionServiceTest {
     @Mock
     private SpringDataPositionRepository springDataPositionRepository;
 
+    @Mock
+    private EmploymentContractLookup employmentContractLookup;
+
     @InjectMocks
     private PositionService positionService;
 
@@ -46,6 +47,7 @@ class PositionServiceTest {
                 new BigDecimal("1.23"),
                 ""
         );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
         when(springDataPositionRepository.save(any())).thenAnswer(inv -> {
             Position position = inv.getArgument(0);
             position.setId(1L);
@@ -70,6 +72,7 @@ class PositionServiceTest {
                 new BigDecimal("1.23"),
                 ""
         );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
         when(springDataPositionRepository.save(any())).thenAnswer(inv -> {
             Position position = inv.getArgument(0);
             position.setId(1L);
@@ -94,6 +97,7 @@ class PositionServiceTest {
                 new BigDecimal("1.23"),
                 ""
         );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
         when(springDataPositionRepository.save(any())).thenAnswer(inv -> {
             Position position = inv.getArgument(0);
             position.setId(1L);
@@ -119,6 +123,7 @@ class PositionServiceTest {
                 new BigDecimal("1.23"),
                 ""
         );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
 
         assertThatThrownBy(() -> positionService.create(request)).isInstanceOf(InvalidTariffCategoryException.class);
 
@@ -134,9 +139,56 @@ class PositionServiceTest {
                 new BigDecimal(coefficient),
                 ""
         );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
 
         assertThatThrownBy(() -> positionService.create(request)).isInstanceOf(InvalidTariffCoefficientException.class);
 
+        verify(springDataPositionRepository, never()).save(any());
+    }
+
+    @Test
+    void create_NullName_Throws() {
+        PositionCommand command = new PositionCommand(null, 1, new BigDecimal("1.23"), "");
+
+        assertThatThrownBy(() -> positionService.create(command))
+                .isInstanceOf(InvalidPositionNameException.class);
+
+        verify(springDataPositionRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "\t", "\n", "    ", "\t\n"})
+    void create_BlankName_Throws(String name) {
+        PositionCommand command = new PositionCommand(name, 1, new BigDecimal("1.23"), "");
+
+        assertThatThrownBy(() -> positionService.create(command))
+                .isInstanceOf(InvalidPositionNameException.class);
+    }
+
+    @Test
+    void create_NameAlreadyExists_Throws() {
+        PositionCommand command = new PositionCommand("A", 1, new BigDecimal("1.23"), "");
+        when(springDataPositionRepository.existsByName(command.name())).thenReturn(true);
+
+        assertThatThrownBy(() -> positionService.create(command)).isInstanceOf(PositionNameAlreadyExistsException.class);
+        verify(springDataPositionRepository, never()).save(any());
+    }
+
+    @Test
+    void create_NullTariffCategory_Throws() {
+        PositionCommand command = new PositionCommand("A", null, new BigDecimal("1.23"), "");
+        when(springDataPositionRepository.existsByName(command.name())).thenReturn(false);
+
+        assertThatThrownBy(() -> positionService.create(command)).isInstanceOf(IllegalArgumentException.class);
+        verify(springDataPositionRepository, never()).save(any());
+    }
+
+    @Test
+    void create_NullTariffCoefficient_Throws() {
+        PositionCommand command = new PositionCommand("A", 1, null, "");
+        when(springDataPositionRepository.existsByName(command.name())).thenReturn(false);
+
+        assertThatThrownBy(() -> positionService.create(command)).isInstanceOf(IllegalArgumentException.class);
         verify(springDataPositionRepository, never()).save(any());
     }
 
@@ -202,6 +254,7 @@ class PositionServiceTest {
         Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
         PositionCommand positionRequest = new PositionCommand("B", 3, new BigDecimal("1.3"), "new requirements");
         when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.existsByName(positionRequest.name())).thenReturn(false);
         when(springDataPositionRepository.save(position)).thenReturn(position);
 
         PositionResult result = positionService.update(1L, positionRequest);
@@ -236,6 +289,7 @@ class PositionServiceTest {
         Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
         PositionCommand positionRequest = new PositionCommand("B", 3, null, "new requirements");
         when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.existsByName(positionRequest.name())).thenReturn(false);
         when(springDataPositionRepository.save(position)).thenReturn(position);
 
         PositionResult result = positionService.update(1L, positionRequest);
@@ -253,6 +307,7 @@ class PositionServiceTest {
         Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
         PositionCommand positionRequest = new PositionCommand("B", null, new BigDecimal("1.32"), "new requirements");
         when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.existsByName(positionRequest.name())).thenReturn(false);
         when(springDataPositionRepository.save(position)).thenReturn(position);
 
         PositionResult result = positionService.update(1L, positionRequest);
@@ -270,6 +325,7 @@ class PositionServiceTest {
         Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
         PositionCommand positionRequest = new PositionCommand("B", 3, new BigDecimal("1.32"), null);
         when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.existsByName(positionRequest.name())).thenReturn(false);
         when(springDataPositionRepository.save(position)).thenReturn(position);
 
         PositionResult result = positionService.update(1L, positionRequest);
@@ -368,9 +424,23 @@ class PositionServiceTest {
     }
 
     @Test
+    void update_NameAlreadyExists_Throws() {
+        Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
+        PositionCommand command = new PositionCommand("B", null, null, null);
+        when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.existsByName(command.name())).thenReturn(true);
+
+        assertThatThrownBy(() -> positionService.update(1L, command))
+                .isInstanceOf(PositionNameAlreadyExistsException.class);
+
+        verify(springDataPositionRepository, never()).save(any());
+    }
+
+    @Test
     void delete_Success() {
         Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "Requirements");
         when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(employmentContractLookup.existsByPositionId(1L)).thenReturn(false);
 
         positionService.delete(1L);
 
@@ -386,6 +456,18 @@ class PositionServiceTest {
                 .hasMessageContaining("1");
 
         verify(springDataPositionRepository, never()).delete(any());
+    }
+
+    @Test
+    void delete_HasEmploymentContracts_Throws() {
+        Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "Requirements");
+        when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(employmentContractLookup.existsByPositionId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> positionService.delete(1L))
+                .isInstanceOf(PositionHasContractsException.class);
+
+        verify(springDataPositionRepository, never()).delete(position);
     }
 
     @Test

@@ -56,4 +56,6 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
             @Param("start") LocalDate start,
             @Param("end") LocalDate end
     );
+
+    boolean existsByPositionId(Long id);
 }

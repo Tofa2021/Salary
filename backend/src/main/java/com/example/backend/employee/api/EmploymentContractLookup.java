@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface EmploymentContractLookup {
     Optional<EmploymentContractResult> findById(Long id);
+
+    boolean existsByPositionId(Long id);
 }

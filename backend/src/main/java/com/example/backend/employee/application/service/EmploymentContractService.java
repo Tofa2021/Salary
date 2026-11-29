@@ -199,4 +199,8 @@ public class EmploymentContractService {
     private LocalDate today() {
         return LocalDate.now(clock);
     }
+
+    public boolean existsByPositionId(Long id) {
+        return employmentContractRepository.existsByPositionId(id);
+    }
 }
