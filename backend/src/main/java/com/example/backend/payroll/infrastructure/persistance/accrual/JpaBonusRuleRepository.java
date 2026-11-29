@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.Currency;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -22,11 +23,11 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
     private final BonusRuleSpringDataRepository bonusRuleSpringDataRepository;
 
     @Override
-    public Optional<BonusRule> findActiveByPositionOrEmployeeOnDate(
-            Long positionId, Long employeeId, LocalDate date) {
-        return bonusRuleSpringDataRepository.findActiveByPositionOrEmployeeOnDate(positionId, employeeId, date)
-                .stream().findFirst()
-                .map(this::toDomain);
+    public List<BonusRule> findAllActiveByPositionOrEmployeeOnDate(Long positionId, Long employeeId, LocalDate date) {
+        return bonusRuleSpringDataRepository.findAllActiveByPositionOrEmployeeOnDate(positionId, employeeId, date)
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     @Override
@@ -64,12 +65,17 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
 
     private BonusRule toDomain(BonusRuleJpaEntity entity) {
         return BonusRule.rehydrate(
-                entity.getId(), entity.getPositionId(), entity.getEmployeeId(),
+                entity.getId(),
+                entity.getName(),
                 entity.getType(),
+                entity.getPeriodicity(),
                 entity.getPercentage() != null ? Percentage.of(entity.getPercentage()) : null,
                 entity.getFixedAmount() != null && entity.getCurrency() != null
                         ? Money.of(entity.getFixedAmount(), Currency.getInstance(entity.getCurrency()))
                         : null,
+                entity.getRatePerUnit() != null ? entity.getRatePerUnit() : null,
+                entity.getPositionId(),
+                entity.getEmployeeId(),
                 DateRange.of(entity.getValidFrom(), entity.getValidTo())
         );
     }
@@ -77,14 +83,17 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
     private BonusRuleJpaEntity toEntity(BonusRule rule) {
         BonusRuleJpaEntity entity = new BonusRuleJpaEntity();
         entity.setId(rule.getId());
-        entity.setPositionId(rule.getPositionId());
-        entity.setEmployeeId(rule.getEmployeeId());
+        entity.setName(rule.getName());
         entity.setType(rule.getType());
+        entity.setPeriodicity(rule.getPeriodicity());
         entity.setPercentage(rule.getPercentage() != null ? rule.getPercentage().value() : null);
         if (rule.getFixedAmount() != null) {
             entity.setFixedAmount(rule.getFixedAmount().amount());
             entity.setCurrency(rule.getFixedAmount().currency().getCurrencyCode());
         }
+        entity.setRatePerUnit(rule.getRatePerUnit());
+        entity.setPositionId(rule.getPositionId());
+        entity.setEmployeeId(rule.getEmployeeId());
         entity.setValidFrom(rule.getValidPeriod().from());
         entity.setValidTo(rule.getValidPeriod().to());
         return entity;

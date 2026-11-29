@@ -1,6 +1,8 @@
 package com.example.backend.payroll.domain.deduction.port;
 
 import com.example.backend.payroll.domain.deduction.model.Deduction;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -14,4 +16,8 @@ public interface DeductionRepository {
     void delete(Deduction deduction);
 
     Optional<Deduction> findById(Long id);
+
+    PageResult<Deduction> findByEmployee(Long employeeId, PageRequest pageRequest);
+
+    PageResult<Deduction> findAll(PageRequest pageRequest);
 }

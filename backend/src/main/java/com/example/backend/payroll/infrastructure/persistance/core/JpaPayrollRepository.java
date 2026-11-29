@@ -94,8 +94,7 @@ class JpaPayrollRepository implements PayrollRepository {
     }
 
     private DeductionResult toDeductionResult(PayrollDeductionJpaEntity entity) {
-        return new DeductionResult(entity.getCode(), entity.getDescription(),
-                Money.of(entity.getAmount(), Currency.getInstance(entity.getCurrency())));
+        return new DeductionResult(entity.getCode(), entity.getDescription(), entity.getAmount());
     }
 
     private PayrollDeductionJpaEntity toDeductionEntity(DeductionResult deductionResult, PayrollJpaEntity payroll) {
@@ -103,8 +102,8 @@ class JpaPayrollRepository implements PayrollRepository {
         entity.setPayroll(payroll);
         entity.setCode(deductionResult.code());
         entity.setDescription(deductionResult.description());
-        entity.setAmount(deductionResult.amount().amount());
-        entity.setCurrency(deductionResult.amount().currency().getCurrencyCode());
+        entity.setAmount(deductionResult.amount());
+        entity.setCurrency(payroll.getBaseCurrency());
         return entity;
     }
 

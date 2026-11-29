@@ -24,7 +24,8 @@ public class RateCalculationStrategyRegistry {
                 new MonthlyRateStrategy(),
                 new HourlyRateStrategy(),
                 new DailyRateStrategy(),
-                new PieceworkRateStrategy()
+                new PieceworkRateStrategy(),
+                new CommissionRateStrategy()
         ));
     }
 

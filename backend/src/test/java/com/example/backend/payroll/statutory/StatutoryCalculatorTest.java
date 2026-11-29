@@ -1,6 +1,7 @@
 package com.example.backend.payroll.statutory;
 
 import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
@@ -44,6 +45,8 @@ class StatutoryCalculatorTest {
         StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
         StatutoryRate socialRate = mock(StatutoryRate.class);
 
+        when(incomeTaxRate.getRate()).thenReturn(Percentage.of(13));
+        when(socialRate.getRate()).thenReturn(Percentage.of(1));
         when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("325.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("25.00"));
 
@@ -60,7 +63,7 @@ class StatutoryCalculatorTest {
                 );
         assertThat(result.lines())
                 .extracting(StatutoryLine::description)
-                .allMatch(desc -> desc != null && !desc.isBlank());
+                .containsExactly("Подоходный налог (13%)", "ФСЗН (1%)");
     }
 
     @Test
@@ -69,6 +72,7 @@ class StatutoryCalculatorTest {
         StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
         StatutoryRate socialRate = mock(StatutoryRate.class);
 
+        when(socialRate.getRate()).thenReturn(Percentage.of(1));
         when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("0.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("5.00"));
 

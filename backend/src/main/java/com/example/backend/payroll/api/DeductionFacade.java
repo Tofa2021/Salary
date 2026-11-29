@@ -4,6 +4,8 @@ import com.example.backend.payroll.api.dto.deduction.ChangeDeductionPeriodComman
 import com.example.backend.payroll.api.dto.deduction.ChangeDeductionValueCommand;
 import com.example.backend.payroll.api.dto.deduction.CreateDeductionCommand;
 import com.example.backend.payroll.api.dto.deduction.DeductionResultDto;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,4 +22,8 @@ public interface DeductionFacade {
     DeductionResultDto changePeriod(Long id, ChangeDeductionPeriodCommand command);
 
     void delete(Long id);
+
+    PageResult<DeductionResultDto> getByEmployee(Long employeeId, PageRequest pageRequest);
+
+    PageResult<DeductionResultDto> getAll(PageRequest pageRequest);
 }

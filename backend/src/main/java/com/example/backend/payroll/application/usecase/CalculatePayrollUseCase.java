@@ -67,9 +67,8 @@ public class CalculatePayrollUseCase {
 //                .findByEmployeeAndPeriod(command.employeeId(), command.period())
 //                .orElse(null);
 
-        BonusRule bonusRule = bonusRuleRepository
-                .findActiveByPositionOrEmployeeOnDate(employee.positionId(), command.employeeId(), command.period().end())
-                .orElse(null);
+        List<BonusRule> bonusRules = bonusRuleRepository
+                .findAllActiveByPositionOrEmployeeOnDate(employee.positionId(), command.employeeId(), command.period().end());
 
         StatutoryRate incomeTaxRate = statutoryRateRepository
                 .findActiveByCodeOnDate("INCOME_TAX", command.period().end())
@@ -86,7 +85,7 @@ public class CalculatePayrollUseCase {
 
         PayrollInput input = new PayrollInput(
                 command.employeeId(), command.period(), hours, normHours, null, null,
-                rate, bonusRule, incomeTaxRate, socialRate, deductions, employerContributions, clock
+                rate, bonusRules, incomeTaxRate, socialRate, deductions, employerContributions, clock
         );
 
         Payroll payroll = payrollCalculator.calculate(input);

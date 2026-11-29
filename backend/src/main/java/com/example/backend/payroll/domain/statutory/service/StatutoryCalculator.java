@@ -21,12 +21,14 @@ public class StatutoryCalculator {
 
         Money tax = incomeTaxPolicy.calculate(gross, incomeTaxRate);
         if (!tax.isZero()) {
-            lines.add(new StatutoryLine("INCOME_TAX", "Подоходный налог (13%)", tax));
+            String taxPercents = incomeTaxRate.getRate().value().stripTrailingZeros().toPlainString() + "%";
+            lines.add(new StatutoryLine("INCOME_TAX", "Подоходный налог (" + taxPercents + ")", tax));
         }
 
         Money social = socialPolicy.calculate(gross, socialRate);
         if (!social.isZero()) {
-            lines.add(new StatutoryLine("SOCIAL_EMPLOYEE", "ФСЗН (1%)", social));
+            String socialPercents = socialRate.getRate().value().stripTrailingZeros().toPlainString() + "%";
+            lines.add(new StatutoryLine("SOCIAL_EMPLOYEE", "ФСЗН (" + socialPercents + ")", social));
         }
 
         return new StatutoryResult(tax, social, lines);

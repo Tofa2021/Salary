@@ -5,6 +5,9 @@ import com.example.backend.payroll.api.dto.employer.ChangeEmployerContributionPe
 import com.example.backend.payroll.api.dto.employer.ChangeEmployerContributionRateCommand;
 import com.example.backend.payroll.api.dto.employer.CreateEmployerContributionCommand;
 import com.example.backend.payroll.api.dto.employer.EmployerContributionResult;
+import com.example.backend.payroll.domain.shared.model.Percentage;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeContributionRateRequest;
+import com.example.backend.payroll.infrastructure.web.dto.CreateContributionRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +28,8 @@ public class EmployerContributionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public EmployerContributionResult create(@RequestBody CreateEmployerContributionCommand command) {
-        return facade.create(command);
+    public EmployerContributionResult create(@RequestBody CreateContributionRequest request) {
+        return facade.create(new CreateEmployerContributionCommand(request.code(), Percentage.of(request.rate()), request.validPeriod()));
     }
 
     @GetMapping("/{id}")
@@ -50,9 +53,9 @@ public class EmployerContributionController {
     @PatchMapping("/{id}/rate")
     public EmployerContributionResult changeRate(
             @PathVariable Long id,
-            @RequestBody ChangeEmployerContributionRateCommand cmd
+            @RequestBody ChangeContributionRateRequest request
     ) {
-        return facade.changeRate(id, cmd);
+        return facade.changeRate(id, new ChangeEmployerContributionRateCommand(Percentage.of(request.rate())));
     }
 
     @PatchMapping("/{id}/period")

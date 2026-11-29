@@ -27,7 +27,7 @@ public class EmployerContributionPolicy {
             }
 
             Money amount = gross.multiply(contribution.getRate());
-            lines.add(new EmployerLine(contribution.getCode(), description(contribution.getCode()), amount));
+            lines.add(new EmployerLine(contribution.getCode(), description(contribution), amount));
             total = total.add(amount);
         }
 
@@ -35,11 +35,13 @@ public class EmployerContributionPolicy {
         return new EmployerResult(lines, total, cost);
     }
 
-    private String description(String code) {
-        return switch (code) {
-            case "FSZN_EMPLOYER" -> "ФСЗН (34%, работодатель)";
-            case "BELGOSSTRAKH" -> "Белгосстрах (0.6%)";
-            default -> code;
+    private String description(EmployerContribution contribution) {
+        String pct = contribution.getRate().value().stripTrailingZeros().toPlainString() + "%";
+        return switch (contribution.getCode()) {
+            case "FSZN_EMPLOYER" -> "ФСЗН (" + pct + ", работодатель)";
+            case "BELGOSSTRAKH" -> "Белгосстрах (" + pct + ")";
+            default -> contribution.getCode() + " (" + pct + ")";
         };
     }
+
 }

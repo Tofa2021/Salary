@@ -1,46 +1,99 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import LoginPage from './pages/LoginPage';
-import EmployeesPage from './pages/EmployeesPage';
+import { Outlet, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from './components/ui';
+import { AppLayout } from './components/layout';
+import { LoginPage } from './pages/login';
+import { DashboardPage } from './pages/dashboard';
+import { SettingsPage } from './pages/settings';
+import { NotFoundPage } from './pages/notFound';
 import ProtectedRoute from './components/ProtectedRoute';
-import { tokenStorage } from './lib/token';
+import { EmployeesPage } from './pages/employees/EmployeesPage';
+import { DepartmentsPage } from './pages/departments/DepartmentsPage';
 import { useEffect } from 'react';
-import api from './api/client';
 import { useAuthStore } from './store/auth';
+import { tokenStorage } from './lib/token';
+import { me } from './api/auth';
+import { PositionsPage } from './pages/positions/PositionsPage';
+import { ContractsPage } from './pages/contracts/ContractsPage';
+import { TimesheetsPage } from './pages/timesheets/TimesheetsPage';
+import { PayrollPage } from './pages/payroll/PayrollPage';
+import { BonusRulesPage } from './pages/payroll/bonus-rules/BonusRulesPage';
+import { DeductionsPage } from './pages/payroll/deductions/DeductionsPage';
+import { EmployerContributionsPage } from './pages/payroll/employer-contributions/EmployerContributionsPage';
+import { TariffRatesPage } from './pages/payroll/tariff-rates/TariffRatesPage';
+import { WorkNormsPage } from './pages/payroll/work-norms/WorkNormsPage';
+import { StatutoryRatesPage } from './pages/payroll/statutory-rates/StatutoryRatesPage';
 
-export default function App() {
-    const setInitialized = useAuthStore((s) => s.setInitialized);
+export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
+    const setInitialized = useAuthStore((s) => s.setInitialized);
     const clear = useAuthStore((s) => s.clear);
-    const initialized = useAuthStore((s) => s.initialized);
 
     useEffect(() => {
-        (async () => {
+        let cancelled = false;
+
+        async function restoreSession() {
             const token = await tokenStorage.getAccess();
-            if (token) {
-                try {
-                    const { data } = await api.get('/auth/me');
-                    setAuth(data.username, data.role);
-                } catch {
-                    await tokenStorage.clear();
+            if (!token) {
+                if (!cancelled) setInitialized();
+                return;
+            }
+
+            try {
+                const user = await me();
+                if (!cancelled) {
+                    setAuth(user.username, user.role);
+                }
+            } catch {
+                if (!cancelled) {
                     clear();
                 }
+            } finally {
+                if (!cancelled) {
+                    setInitialized();
+                }
             }
-            setInitialized();
-        })();
+        }
+
+        restoreSession();
+
+        return () => {
+            cancelled = true;
+        };
     }, [setAuth, setInitialized, clear]);
 
-    if (!initialized) {
-        return <div className="min-h-screen flex items-center justify-center">Загрузка...</div>;
-    }
-
     return (
-        <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<ProtectedRoute />}>
-                <Route path="/employees" element={<EmployeesPage />} />
-                <Route path="/" element={<Navigate to="/employees" replace />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/employees" replace />} />
-        </Routes>
+        <ToastProvider>
+            <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route element={<ProtectedRoute />}>
+                    <Route
+                        element={
+                            <AppLayout>
+                                <Outlet />
+                            </AppLayout>
+                        }
+                    >
+                        <Route path="/" element={<DashboardPage />} />
+                        <Route path="/settings" element={<SettingsPage />} />
+                        <Route path="/employees" element={<EmployeesPage />} />
+                        <Route path="/departments" element={<DepartmentsPage />} />
+                        <Route path="/positions" element={<PositionsPage />} />
+                        <Route path="/contracts" element={<ContractsPage />} />
+                        <Route path="/timesheets" element={<TimesheetsPage />} />
+                        <Route path="/payrolls" element={<PayrollPage />} />
+                        <Route path="/payrolls/bonus-rules" element={<BonusRulesPage />} />
+                        <Route path="/payrolls/deductions" element={<DeductionsPage />} />
+                        <Route
+                            path="/payrolls/employer-contributions"
+                            element={<EmployerContributionsPage />}
+                        />
+                        <Route path="/payrolls/tariff-rates" element={<TariffRatesPage />} />
+                        <Route path="/payrolls/work-norms" element={<WorkNormsPage />} />
+                        <Route path="/payrolls/statutory-rates" element={<StatutoryRatesPage />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                    </Route>
+                </Route>
+            </Routes>
+        </ToastProvider>
     );
 }

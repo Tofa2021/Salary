@@ -112,7 +112,7 @@ class DeductionServiceTest {
             List<DeductionResultDto> result = service.getByEmployee(42L, LocalDate.of(2024, 6, 1));
 
             assertThat(result).hasSize(1);
-            assertThat(result.getFirst().type()).isEqualTo(DeductionType.ALIMONY);
+            assertThat(result.getFirst().type()).isEqualTo(DeductionType.ALIMONY.name());
         }
 
         @Test

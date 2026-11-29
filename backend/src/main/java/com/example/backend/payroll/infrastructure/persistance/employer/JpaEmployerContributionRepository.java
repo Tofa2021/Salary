@@ -18,7 +18,7 @@ import java.util.Optional;
 @Repository
 @RequiredArgsConstructor
 public class JpaEmployerContributionRepository implements EmployerContributionRepository {
-    private SpringDataEmployerContributionRepository springDataRepository;
+    private final SpringDataEmployerContributionRepository springDataRepository;
 
     @Override
     public List<EmployerContribution> findActiveOnDate(LocalDate date) {

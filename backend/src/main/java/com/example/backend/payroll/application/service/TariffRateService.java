@@ -77,8 +77,14 @@ public class TariffRateService {
         return repository.findById(id).orElseThrow(() -> new TariffRateNotFoundException(id));
     }
 
-    private TariffRateResult toResult(TariffRate r) {
-        return new TariffRateResult(r.getId(), r.getPositionId(), r.getAmount(),
-                r.getType(), r.getValidPeriod());
+    private TariffRateResult toResult(TariffRate rate) {
+        return new TariffRateResult(
+                rate.getId(),
+                rate.getPositionId(),
+                rate.getAmount().amount(),
+                rate.getType().name(),
+                rate.getValidPeriod().from(),
+                rate.getValidPeriod().to()
+        );
     }
 }

@@ -12,12 +12,12 @@ public interface BonusRuleSpringDataRepository extends JpaRepository<BonusRuleJp
             SELECT b FROM BonusRuleJpaEntity b
             WHERE (b.positionId = :positionId OR b.employeeId = :employeeId)
               AND b.validFrom <= :date
-              AND b.validTo >= :date
-            ORDER BY b.employeeId DESC NULLS LAST
+              AND (b.validTo IS NULL OR b.validTo >= :date)
             """)
-    List<BonusRuleJpaEntity> findActiveByPositionOrEmployeeOnDate(
+    List<BonusRuleJpaEntity> findAllActiveByPositionOrEmployeeOnDate(
             @Param("positionId") Long positionId,
             @Param("employeeId") Long employeeId,
             @Param("date") LocalDate date
     );
+
 }

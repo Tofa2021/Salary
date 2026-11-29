@@ -5,6 +5,9 @@ import com.example.backend.payroll.api.dto.statutory.ChangeStatutoryRateCommand;
 import com.example.backend.payroll.api.dto.statutory.ChangeStatutoryRatePeriodCommand;
 import com.example.backend.payroll.api.dto.statutory.CreateStatutoryRateCommand;
 import com.example.backend.payroll.api.dto.statutory.StatutoryRateResult;
+import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.Percentage;
+import com.example.backend.payroll.infrastructure.web.dto.CreateStatutoryRateRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.Currency;
 
 import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
@@ -24,8 +28,13 @@ public class StatutoryRateController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StatutoryRateResult create(@RequestBody CreateStatutoryRateCommand command) {
-        return facade.create(command);
+    public StatutoryRateResult create(@RequestBody CreateStatutoryRateRequest request) {
+        return facade.create(new CreateStatutoryRateCommand(
+                request.code(),
+                Percentage.of(request.rate()),
+                request.threshold() != null ? Money.of(request.threshold(), Currency.getInstance(request.currency())) : null,
+                request.validPeriod()
+        ));
     }
 
     @GetMapping("/{id}")

@@ -15,7 +15,7 @@ public class DailyRateStrategy implements RateCalculationStrategy {
 
     @Override
     public Money baseAmount(Money amount, RateCalculationContext ctx) {
-        return amount.multiply(ctx.hours().regular().divide(BigDecimal.valueOf(8), 2, RoundingMode.HALF_UP));
+        return amount.multiply(ctx.hours().regular().divide(BigDecimal.valueOf(8), 4, RoundingMode.HALF_UP));
     }
 
     @Override

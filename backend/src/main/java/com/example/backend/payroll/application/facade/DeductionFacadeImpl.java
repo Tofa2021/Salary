@@ -6,6 +6,8 @@ import com.example.backend.payroll.api.dto.deduction.ChangeDeductionValueCommand
 import com.example.backend.payroll.api.dto.deduction.CreateDeductionCommand;
 import com.example.backend.payroll.api.dto.deduction.DeductionResultDto;
 import com.example.backend.payroll.application.service.DeductionService;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,5 +54,17 @@ public class DeductionFacadeImpl implements DeductionFacade {
     @Transactional
     public void delete(Long id) {
         deductionService.delete(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<DeductionResultDto> getByEmployee(Long employeeId, PageRequest pageRequest) {
+        return deductionService.getByEmployee(employeeId, pageRequest);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
+        return deductionService.getAll(pageRequest);
     }
 }

@@ -109,7 +109,7 @@ public class TimeSheetService {
                 timeSheet.getPeriodEnd(),
                 timeSheet.getStatus(),
                 timeSheet.getEntries().stream().map(this::toResult).toList(),
-                timeSheet.totalHours().value(),
+                timeSheet.totalHours(),
                 byType,
                 timeSheet.getApprovedAt(),
                 timeSheet.getApprovedBy()
@@ -135,7 +135,7 @@ public class TimeSheetService {
                 timeSheet.getEmployeeId(),
                 timeSheet.getPeriodStart(),
                 timeSheet.getPeriodEnd(),
-                timeSheet.totalHours().value(),
+                timeSheet.totalHours(),
                 byType
         );
     }

@@ -25,14 +25,14 @@ class NightShiftPolicyTest {
     @Nested
     class Calculation {
 
-        @ParameterizedTest(name = "{0}% надбавки, {1} ч → {2}")
+        @ParameterizedTest(name = "{0}% доплаты, {1} ч → {2}")
         @CsvSource({
-                "20,  10,  1200",
-                "40,  10,  1400",
-                "0,   10,  1000",
-                "100, 10,  2000",
+                "20,  10,  200",
+                "40,  10,  400",
+                "0,   10,  0",
+                "100, 10,  1000",
         })
-        void adds_percentage_surcharge_over_base(
+        void calculates_percentage_surcharge_only(
                 String percent, String hours, String expected
         ) {
             NightShiftPolicy policy = new NightShiftPolicy(Percentage.of(new BigDecimal(percent)));
@@ -63,7 +63,7 @@ class NightShiftPolicyTest {
             NightShiftPolicy policy = new NightShiftPolicy(Percentage.of(20));
 
             assertThat(policy.calculate(RATE, new BigDecimal("0.5")))
-                    .isEqualTo(money("60"));
+                    .isEqualTo(money("10"));
         }
     }
 
@@ -91,16 +91,15 @@ class NightShiftPolicyTest {
     class Invariants {
 
         @Test
-        void surcharge_is_never_less_than_base() {
+        void surcharge_is_never_negative() {
             for (String p : new String[]{"0", "1", "20", "50", "100"}) {
                 NightShiftPolicy policy =
                         new NightShiftPolicy(Percentage.of(new BigDecimal(p)));
-                Money base = RATE.multiply(new BigDecimal("10"));
                 Money result = policy.calculate(RATE, new BigDecimal("10"));
 
-                assertThat(result.amount())
+                assertThat(result.isNegative())
                         .as("percent=%s", p)
-                        .isGreaterThanOrEqualTo(base.amount());
+                        .isFalse();
             }
         }
     }

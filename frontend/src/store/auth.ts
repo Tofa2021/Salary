@@ -1,12 +1,12 @@
 import { create } from 'zustand';
-import type { UserRole } from '../types/api';
+import type { Role } from '../types/common';
 
 interface AuthState {
     username: string | null;
-    role: UserRole | null;
+    role: Role | null;
     isAuthenticated: boolean;
     initialized: boolean;
-    setAuth: (username: string, role: UserRole) => void;
+    setAuth: (username: string, role: Role) => void;
     setInitialized: () => void;
     clear: () => void;
 }

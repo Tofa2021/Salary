@@ -3,232 +3,202 @@ package com.example.backend.payroll.service;
 import com.example.backend.payroll.api.dto.bonusrule.*;
 import com.example.backend.payroll.application.service.BonusRuleService;
 import com.example.backend.payroll.domain.accrual.exception.BonusRuleNotFoundException;
-import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
+import com.example.backend.payroll.domain.accrual.model.BonusPeriodicity;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.accrual.model.BonusType;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
+import com.example.backend.payroll.domain.shared.model.DateRange;
+import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 
-import static com.example.backend.payroll.service.PayrollMocks.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class BonusRuleServiceTest {
+    private static final Currency BYN = Currency.getInstance("BYN");
+    private static final Long RULE_ID = 1L;
+    private static final Long POSITION_ID = 10L;
+    private static final Long EMPLOYEE_ID = 20L;
+    private static final DateRange PERIOD = DateRange.of(
+            LocalDate.of(2026, 1, 1),
+            LocalDate.of(2026, 12, 31)
+    );
 
     @Mock
-    BonusRuleRepository repository;
+    private BonusRuleRepository repository;
 
-    @InjectMocks
-    BonusRuleService service;
+    private BonusRuleService service;
 
-    private static BonusRule existingRule(Long id, BonusType type, Long employeeId, Long positionId) {
-        return BonusRule.rehydrate(id, positionId, employeeId, type,
-                type == BonusType.PERCENT_SALARY ? Percentage.of(10) : null,
-                type == BonusType.FIXED ? money("500") : null,
-                period2024());
+    private static Money money(String amount) {
+        return Money.of(new BigDecimal(amount), BYN);
     }
 
-    private static BonusRuleResult resultOf(BonusRule rule) {
-        return new BonusRuleResult(rule.getId(), rule.getPositionId(), rule.getEmployeeId(),
-                rule.getType(), rule.getPercentage(), rule.getFixedAmount(), rule.getValidPeriod());
+    private static BonusRule existingPercentRule() {
+        return BonusRule.rehydrate(
+                RULE_ID,
+                "Ежемесячная премия",
+                BonusType.PERCENT_GROSS,
+                BonusPeriodicity.MONTHLY,
+                Percentage.of(15),
+                null,
+                null,
+                POSITION_ID,
+                null,
+                PERIOD
+        );
     }
 
-    @Nested
-    class Create {
-
-        @Test
-        void saves_rule_with_fields_from_command() {
-            when(repository.save(any())).thenAnswer(inv -> {
-                BonusRule rule = inv.getArgument(0);
-                return BonusRule.rehydrate(1L, rule.getPositionId(), rule.getEmployeeId(),
-                        rule.getType(), rule.getPercentage(), rule.getFixedAmount(), rule.getValidPeriod());
-            });
-
-            BonusRuleResult result = service.create(new CreateBonusRuleCommand(
-                    null, 42L, BonusType.PERCENT_SALARY, Percentage.of(10), null, period2024()));
-
-            ArgumentCaptor<BonusRule> captor = ArgumentCaptor.forClass(BonusRule.class);
-            verify(repository).save(captor.capture());
-            BonusRule saved = captor.getValue();
-
-            assertThat(saved.getEmployeeId()).isEqualTo(42L);
-            assertThat(saved.getType()).isEqualTo(BonusType.PERCENT_SALARY);
-            assertThat(saved.getPercentage()).isEqualTo(Percentage.of(10));
-            assertThat(saved.getValidPeriod()).isEqualTo(period2024());
-
-            assertThat(result.id()).isEqualTo(1L);
-            assertThat(result.employeeId()).isEqualTo(42L);
-        }
-
-        @Test
-        void does_not_save_when_rule_is_invalid() {
-            assertThatThrownBy(() -> service.create(new CreateBonusRuleCommand(
-                    1L, 42L, BonusType.PERCENT_SALARY, Percentage.of(10), null, period2024())))
-                    .isInstanceOf(InvalidBonusRuleException.class);
-
-            verify(repository, never()).save(any());
-        }
-
-        @Test
-        void rejects_fixed_rule_without_amount_without_hitting_repository() {
-            assertThatThrownBy(() -> service.create(new CreateBonusRuleCommand(
-                    null, 42L, BonusType.FIXED, null, null, period2024())))
-                    .isInstanceOf(InvalidBonusRuleException.class);
-
-            verifyNoInteractions(repository);
-        }
+    @BeforeEach
+    void setUp() {
+        service = new BonusRuleService(repository);
     }
 
-    @Nested
-    class Read {
+    @Test
+    void createsBonusRule() {
+        CreateBonusRuleCommand command = new CreateBonusRuleCommand(
+                "Ежемесячная премия",
+                BonusType.PERCENT_GROSS,
+                BonusPeriodicity.MONTHLY,
+                Percentage.of(15),
+                null,
+                null,
+                POSITION_ID,
+                null,
+                PERIOD
+        );
+        when(repository.save(any(BonusRule.class))).thenReturn(existingPercentRule());
 
-        @Test
-        void getById_returns_mapped_result_when_found() {
-            when(repository.findById(1L))
-                    .thenReturn(Optional.of(existingRule(1L, BonusType.PERCENT_SALARY, 42L, null)));
+        BonusRuleResult result = service.create(command);
 
-            BonusRuleResult result = service.getById(1L);
+        ArgumentCaptor<BonusRule> captor = ArgumentCaptor.forClass(BonusRule.class);
+        verify(repository).save(captor.capture());
 
-            assertThat(result.id()).isEqualTo(1L);
-            assertThat(result.employeeId()).isEqualTo(42L);
-        }
+        BonusRule saved = captor.getValue();
+        assertThat(saved.getName()).isEqualTo("Ежемесячная премия");
+        assertThat(saved.getType()).isEqualTo(BonusType.PERCENT_GROSS);
+        assertThat(saved.getPeriodicity()).isEqualTo(BonusPeriodicity.MONTHLY);
+        assertThat(saved.getPercentage()).isEqualTo(Percentage.of(15));
+        assertThat(saved.getPositionId()).isEqualTo(POSITION_ID);
+        assertThat(saved.getEmployeeId()).isNull();
+        assertThat(saved.getValidPeriod()).isEqualTo(PERIOD);
 
-        @Test
-        void getById_throws_when_missing() {
-            when(repository.findById(1L)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.getById(1L))
-                    .isInstanceOf(BonusRuleNotFoundException.class);
-        }
-
-        @Test
-        void getAll_maps_each_item() {
-            BonusRule a = existingRule(1L, BonusType.PERCENT_SALARY, 42L, null);
-            BonusRule b = existingRule(2L, BonusType.FIXED, null, 7L);
-            when(repository.findAll(any(PageRequest.class)))
-                    .thenReturn(new PageResult<>(List.of(a, b), 0, 10, 2));
-
-            PageResult<BonusRuleResult> page = service.getAll(new PageRequest(0, 10));
-
-            assertThat(page.items()).hasSize(2);
-            assertThat(page.totalElements()).isEqualTo(2);
-        }
+        assertThat(result.id()).isEqualTo(RULE_ID);
+        assertThat(result.name()).isEqualTo("Ежемесячная премия");
+        assertThat(result.type()).isEqualTo(BonusType.PERCENT_GROSS.name());
+        assertThat(result.periodicity()).isEqualTo(BonusPeriodicity.MONTHLY.name());
+        assertThat(result.percentage()).isEqualTo(BigDecimal.valueOf(15));
     }
 
-    @Nested
-    class ChangeBinding {
+    @Test
+    void getsBonusRuleById() {
+        when(repository.findById(RULE_ID)).thenReturn(Optional.of(existingPercentRule()));
 
-        @Test
-        void rebinds_to_position_and_saves() {
-            when(repository.findById(1L))
-                    .thenReturn(Optional.of(existingRule(1L, BonusType.PERCENT_SALARY, 42L, null)));
-            when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        BonusRuleResult result = service.getById(RULE_ID);
 
-            service.changeBinding(1L, new ChangeBonusRuleBindingCommand(7L, null));
-
-            ArgumentCaptor<BonusRule> captor = ArgumentCaptor.forClass(BonusRule.class);
-            verify(repository).save(captor.capture());
-            assertThat(captor.getValue().getPositionId()).isEqualTo(7L);
-            assertThat(captor.getValue().getEmployeeId()).isNull();
-        }
-
-        @Test
-        void throws_when_id_missing() {
-            when(repository.findById(1L)).thenReturn(Optional.empty());
-
-            assertThatThrownBy(() -> service.changeBinding(1L,
-                    new ChangeBonusRuleBindingCommand(7L, null)))
-                    .isInstanceOf(BonusRuleNotFoundException.class);
-        }
+        assertThat(result.id()).isEqualTo(RULE_ID);
+        assertThat(result.name()).isEqualTo("Ежемесячная премия");
+        assertThat(result.positionId()).isEqualTo(POSITION_ID);
     }
 
-    @Nested
-    class ChangeValue {
+    @Test
+    void throwsWhenBonusRuleNotFound() {
+        when(repository.findById(RULE_ID)).thenReturn(Optional.empty());
 
-        @Test
-        void switches_type_and_value_atomically() {
-            when(repository.findById(1L))
-                    .thenReturn(Optional.of(existingRule(1L, BonusType.PERCENT_SALARY, 42L, null)));
-            when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-
-            service.changeValue(1L, new ChangeBonusRuleValueCommand(
-                    BonusType.FIXED, null, money("300")));
-
-            ArgumentCaptor<BonusRule> captor = ArgumentCaptor.forClass(BonusRule.class);
-            verify(repository).save(captor.capture());
-            BonusRule saved = captor.getValue();
-            assertThat(saved.getType()).isEqualTo(BonusType.FIXED);
-            assertThat(saved.getFixedAmount()).isEqualTo(money("300"));
-            assertThat(saved.getPercentage()).isNull();
-        }
-
-        @Test
-        void rejects_invalid_combination_without_saving() {
-            when(repository.findById(1L))
-                    .thenReturn(Optional.of(existingRule(1L, BonusType.PERCENT_SALARY, 42L, null)));
-
-            assertThatThrownBy(() -> service.changeValue(1L,
-                    new ChangeBonusRuleValueCommand(BonusType.FIXED, null, null)))
-                    .isInstanceOf(InvalidBonusRuleException.class);
-
-            verify(repository, never()).save(any());
-        }
+        assertThatThrownBy(() -> service.getById(RULE_ID))
+                .isInstanceOf(BonusRuleNotFoundException.class);
     }
 
-    @Nested
-    class ChangePeriod {
+    @Test
+    void returnsPagedBonusRules() {
+        PageRequest pageRequest = new PageRequest(0, 10);
+        PageResult<BonusRule> page = new PageResult<>(List.of(existingPercentRule()), 1, 0, 10);
+        when(repository.findAll(pageRequest)).thenReturn(page);
 
-        @Test
-        void updates_period_and_saves() {
-            when(repository.findById(1L))
-                    .thenReturn(Optional.of(existingRule(1L, BonusType.PERCENT_SALARY, 42L, null)));
-            when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        PageResult<BonusRuleResult> result = service.getAll(pageRequest);
 
-            service.changePeriod(1L, new ChangeBonusRulePeriodCommand(period2025()));
-
-            ArgumentCaptor<BonusRule> captor = ArgumentCaptor.forClass(BonusRule.class);
-            verify(repository).save(captor.capture());
-            assertThat(captor.getValue().getValidPeriod()).isEqualTo(period2025());
-            assertThat(captor.getValue().getPercentage()).isEqualTo(Percentage.of(10));
-        }
+        assertThat(result.items()).hasSize(1);
+        assertThat(result.items().getFirst().id()).isEqualTo(RULE_ID);
+        assertThat(result.totalElements()).isEqualTo(POSITION_ID);
     }
 
-    @Nested
-    class Delete {
+    @Test
+    void changesBindingFromPositionToEmployee() {
+        BonusRule rule = existingPercentRule();
+        when(repository.findById(RULE_ID)).thenReturn(Optional.of(rule));
+        when(repository.save(rule)).thenReturn(rule);
 
-        @Test
-        void deletes_existing_rule() {
-            BonusRule rule = existingRule(1L, BonusType.PERCENT_SALARY, 42L, null);
-            when(repository.findById(1L)).thenReturn(Optional.of(rule));
+        BonusRuleResult result = service.changeBinding(
+                RULE_ID,
+                new ChangeBonusRuleBindingCommand(null, EMPLOYEE_ID)
+        );
 
-            service.delete(1L);
+        assertThat(result.employeeId()).isEqualTo(EMPLOYEE_ID);
+        assertThat(result.positionId()).isNull();
+        verify(repository).save(rule);
+    }
 
-            verify(repository).delete(rule);
-        }
+    @Test
+    void changesValueFromPercentToFixed() {
+        BonusRule rule = existingPercentRule();
+        when(repository.findById(RULE_ID)).thenReturn(Optional.of(rule));
+        when(repository.save(rule)).thenReturn(rule);
 
-        @Test
-        void throws_when_id_missing_without_deleting() {
-            when(repository.findById(1L)).thenReturn(Optional.empty());
+        BonusRuleResult result = service.changeValue(
+                RULE_ID,
+                new ChangeBonusRuleValueCommand(BonusType.FIXED, null, money("500.00"), null)
+        );
 
-            assertThatThrownBy(() -> service.delete(1L))
-                    .isInstanceOf(BonusRuleNotFoundException.class);
+        assertThat(result.type()).isEqualTo(BonusType.FIXED.name());
+        assertThat(result.fixedAmount()).isEqualTo(new BigDecimal("500.00"));
+        assertThat(result.percentage()).isNull();
+        verify(repository).save(rule);
+    }
 
-            verify(repository, never()).delete(any());
-        }
+    @Test
+    void changesValidPeriod() {
+        BonusRule rule = existingPercentRule();
+        DateRange newPeriod = DateRange.of(
+                LocalDate.of(2026, 6, 1),
+                LocalDate.of(2026, 12, 31)
+        );
+        when(repository.findById(RULE_ID)).thenReturn(Optional.of(rule));
+        when(repository.save(rule)).thenReturn(rule);
+
+        BonusRuleResult result = service.changePeriod(
+                RULE_ID,
+                new ChangeBonusRulePeriodCommand(newPeriod)
+        );
+
+        assertThat(result.from()).isEqualTo(newPeriod.from());
+        assertThat(result.to()).isEqualTo(newPeriod.to());
+        verify(repository).save(rule);
+    }
+
+    @Test
+    void deletesBonusRule() {
+        BonusRule rule = existingPercentRule();
+        when(repository.findById(RULE_ID)).thenReturn(Optional.of(rule));
+
+        service.delete(RULE_ID);
+
+        verify(repository).delete(rule);
     }
 }

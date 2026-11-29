@@ -1,17 +1,19 @@
 package com.example.backend.payroll.api.dto.bonusrule;
 
-import com.example.backend.payroll.domain.accrual.model.BonusType;
-import com.example.backend.payroll.domain.shared.model.DateRange;
-import com.example.backend.payroll.domain.shared.model.Money;
-import com.example.backend.payroll.domain.shared.model.Percentage;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record BonusRuleResult(
         Long id,
+        String name,
         Long positionId,
         Long employeeId,
-        BonusType type,
-        Percentage percentage,
-        Money fixedAmount,
-        DateRange validPeriod
+        String type,
+        String periodicity,
+        BigDecimal percentage,
+        BigDecimal fixedAmount,
+        BigDecimal ratePerUnit,
+        LocalDate from,
+        LocalDate to
 ) {
 }

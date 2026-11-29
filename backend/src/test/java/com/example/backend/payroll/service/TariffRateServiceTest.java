@@ -71,7 +71,7 @@ class TariffRateServiceTest {
                     7L, money("1000").amount(), "BYN", RateType.MONTHLY, period2024()));
 
             assertThat(result.id()).isEqualTo(1L);
-            assertThat(result.type()).isEqualTo(RateType.MONTHLY);
+            assertThat(result.type()).isEqualTo(RateType.MONTHLY.name());
 
             ArgumentCaptor<TariffRate> captor = ArgumentCaptor.forClass(TariffRate.class);
             verify(repository).save(captor.capture());

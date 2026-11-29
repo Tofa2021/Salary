@@ -57,7 +57,7 @@ class StatutoryRateServiceTest {
                     new CreateStatutoryRateCommand("INCOME_TAX", Percentage.of(13), null, period2024()));
 
             assertThat(result.id()).isEqualTo(1L);
-            assertThat(result.rate()).isEqualTo(Percentage.of(13));
+            assertThat(result.rate()).isEqualByComparingTo("13");
         }
 
         @Test

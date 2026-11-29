@@ -22,7 +22,7 @@ public record PayrollInput(
         WorkVolumeSummary volume,
         SalesSummary sales,
         TariffRate rate,
-        BonusRule bonusRule,
+        List<BonusRule> bonusRules,
         StatutoryRate incomeTaxRate,
         StatutoryRate socialRate,
         List<Deduction> deductions,

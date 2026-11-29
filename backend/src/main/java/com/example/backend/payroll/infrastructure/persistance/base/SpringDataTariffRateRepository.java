@@ -15,18 +15,19 @@ interface SpringDataTariffRateRepository extends JpaRepository<TariffRateJpaEnti
             SELECT t FROM TariffRateJpaEntity t
             WHERE t.positionId = :positionId
               AND t.validFrom <= :date
-              AND t.validTo >= :date
+              AND (t.validTo IS NULL OR t.validTo >= :date)
             """)
-    Optional<TariffRateJpaEntity> findActiveByPositionOnDate(@Param("positionId") Long positionId, @Param("date") LocalDate date);
-
-    Page<TariffRateJpaEntity> findByPositionId(Long positionId, Pageable pageable);
+    Optional<TariffRateJpaEntity> findActiveByPositionOnDate(
+            @Param("positionId") Long positionId,
+            @Param("date") LocalDate date
+    );
 
     @Query("""
             SELECT COUNT(t) > 0 FROM TariffRateJpaEntity t
             WHERE t.positionId = :positionId
-              AND t.validFrom <= :to
-              AND t.validTo >= :from
               AND (:excludeId IS NULL OR t.id <> :excludeId)
+              AND (:to IS NULL OR t.validFrom <= :to)
+              AND (t.validTo IS NULL OR t.validTo >= :from)
             """)
     boolean existsOverlapping(
             @Param("positionId") Long positionId,
@@ -34,4 +35,6 @@ interface SpringDataTariffRateRepository extends JpaRepository<TariffRateJpaEnti
             @Param("to") LocalDate to,
             @Param("excludeId") Long excludeId
     );
+
+    Page<TariffRateJpaEntity> findByPositionId(Long positionId, Pageable pageable);
 }

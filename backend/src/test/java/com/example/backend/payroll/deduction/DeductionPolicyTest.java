@@ -71,7 +71,7 @@ class DeductionPolicyTest {
         );
 
         assertThat(results).containsExactly(
-                new DeductionResult("UNION", "Union 1%", money("25.00"))
+                new DeductionResult("UNION", "Union 1%", new BigDecimal("25.00"))
         );
     }
 
@@ -95,7 +95,7 @@ class DeductionPolicyTest {
         );
 
         assertThat(results).containsExactly(
-                new DeductionResult("ALIMONY", "Alimony 25%", money("543.75"))
+                new DeductionResult("ALIMONY", "Alimony 25%", new BigDecimal("543.75"))
         );
     }
 
@@ -119,7 +119,7 @@ class DeductionPolicyTest {
         );
 
         assertThat(results).containsExactly(
-                new DeductionResult("INSURANCE", "Medical insurance", money("120.00"))
+                new DeductionResult("INSURANCE", "Medical insurance", new BigDecimal("120.00"))
         );
     }
 
@@ -170,8 +170,8 @@ class DeductionPolicyTest {
         );
 
         assertThat(results).containsExactly(
-                new DeductionResult("ALIMONY", "Alimony", money("435.00")),
-                new DeductionResult("UNION", "Union", money("20.00"))
+                new DeductionResult("ALIMONY", "Alimony", new BigDecimal("435.00")),
+                new DeductionResult("UNION", "Union", new BigDecimal("20.00"))
         );
     }
 
@@ -195,7 +195,7 @@ class DeductionPolicyTest {
         );
 
         assertThat(results).containsExactly(
-                new DeductionResult("COURT", "Court 33.33%", money("289.97"))
+                new DeductionResult("COURT", "Court 33.33%", new BigDecimal("289.97"))
         );
     }
 }

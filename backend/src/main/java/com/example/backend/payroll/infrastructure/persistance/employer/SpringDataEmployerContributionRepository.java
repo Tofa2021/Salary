@@ -14,7 +14,7 @@ public interface SpringDataEmployerContributionRepository extends JpaRepository<
     @Query("""
             SELECT e FROM EmployerContributionJpaEntity e
             WHERE e.validFrom <= :date
-              AND e.validTo >= :date
+              AND (e.validTo IS NULL OR e.validTo >= :date)
             """)
     List<EmployerContributionJpaEntity> findActiveOnDate(@Param("date") LocalDate date);
 
@@ -31,9 +31,9 @@ public interface SpringDataEmployerContributionRepository extends JpaRepository<
     @Query("""
             SELECT COUNT(e) > 0 FROM EmployerContributionJpaEntity e
             WHERE e.code = :code
-              AND e.validFrom <= :to
-              AND e.validTo >= :from
               AND (:excludeId IS NULL OR e.id <> :excludeId)
+              AND (:to IS NULL OR e.validFrom <= :to)
+              AND (e.validTo IS NULL OR e.validTo >= :from)
             """)
     boolean existsOverlapping(
             @Param("code") String code,

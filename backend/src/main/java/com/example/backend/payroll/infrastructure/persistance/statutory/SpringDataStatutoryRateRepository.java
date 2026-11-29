@@ -15,18 +15,21 @@ public interface SpringDataStatutoryRateRepository extends JpaRepository<Statuto
             SELECT s FROM StatutoryRateJpaEntity s
             WHERE s.code = :code
               AND s.validFrom <= :date
-              AND s.validTo >= :date
+              AND (s.validTo IS NULL OR s.validTo >= :date)
             """)
-    Optional<StatutoryRateJpaEntity> findActiveByCodeOnDate(@Param("code") String code, @Param("date") LocalDate date);
+    Optional<StatutoryRateJpaEntity> findActiveByCodeOnDate(
+            @Param("code") String code,
+            @Param("date") LocalDate date
+    );
 
     Page<StatutoryRateJpaEntity> findByCode(String code, Pageable pageable);
 
     @Query("""
             SELECT COUNT(s) > 0 FROM StatutoryRateJpaEntity s
             WHERE s.code = :code
-              AND s.validFrom <= :to
-              AND s.validTo >= :from
               AND (:excludeId IS NULL OR s.id <> :excludeId)
+              AND (:to IS NULL OR s.validFrom <= :to)
+              AND (s.validTo IS NULL OR s.validTo >= :from)
             """)
     boolean existsOverlapping(
             @Param("code") String code,
