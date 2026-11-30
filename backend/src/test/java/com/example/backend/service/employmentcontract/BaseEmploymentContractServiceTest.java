@@ -11,6 +11,7 @@ import com.example.backend.employee.domain.port.EmployeeRepository;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
 import com.example.backend.position.api.PositionLookup;
 import com.example.backend.position.api.dto.PositionResult;
+import com.example.backend.shared.model.PaymentSystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -60,6 +61,29 @@ abstract class BaseEmploymentContractServiceTest {
                 mainJobPolicy,
                 clock
         );
+        lenient().when(contractRepository.save(any(EmploymentContract.class)))
+                .thenAnswer(inv -> {
+                    EmploymentContract savedContract = inv.getArgument(0);
+                    if (savedContract.getId() != null) {
+                        return savedContract;
+                    }
+                    return EmploymentContract.rehydrate(
+                            1L,
+                            savedContract.getEmployeeId(),
+                            savedContract.getDepartmentId(),
+                            savedContract.getPositionId(),
+                            savedContract.getContractNumber(),
+                            savedContract.getStartDate(),
+                            savedContract.getEndDate(),
+                            savedContract.getTerminationDate(),
+                            savedContract.getContractType(),
+                            savedContract.getEmploymentType(),
+                            savedContract.getPaymentSystem(),
+                            savedContract.getRateAmount(),
+                            savedContract.getWorkHoursPerWeek(),
+                            savedContract.isMainJob()
+                    );
+                });
     }
 
     protected Employee employee(Long id, String personnelNumber) {
@@ -71,7 +95,8 @@ abstract class BaseEmploymentContractServiceTest {
                 id,
                 personnelNumber,
                 "Иванов", "Иван", "Иванович",
-                null, null, null, null,
+                null, null, null,
+                LocalDate.of(1990, 1, 1),
                 LocalDate.of(2026, 1, 1),
                 dismissalDate,
                 "ivan@gmail.com", "+375251231231",
@@ -89,10 +114,11 @@ abstract class BaseEmploymentContractServiceTest {
                 "C-" + id,
                 LocalDate.of(2026, 1, 1),
                 null,
+                null,
                 ContractType.INDEFINITE,
                 EmploymentType.FULL_TIME,
+                PaymentSystem.MONTHLY_SALARY,
                 BigDecimal.valueOf(1000),
-                null,
                 40,
                 true
         );
@@ -107,10 +133,11 @@ abstract class BaseEmploymentContractServiceTest {
                 "C-" + id,
                 LocalDate.of(2026, 1, 1),
                 endDate,
+                null,
                 ContractType.FIXED_TERM,
                 EmploymentType.FULL_TIME,
+                PaymentSystem.MONTHLY_SALARY,
                 BigDecimal.valueOf(1000),
-                null,
                 40,
                 true
         );
@@ -142,8 +169,8 @@ abstract class BaseEmploymentContractServiceTest {
                 end,
                 type,
                 "FULL_TIME",
+                PaymentSystem.MONTHLY_SALARY,
                 BigDecimal.valueOf(1000),
-                null,
                 40,
                 mainJob
         );
@@ -154,32 +181,10 @@ abstract class BaseEmploymentContractServiceTest {
         lenient().when(contractRepository.existsByContractNumber(any())).thenReturn(false);
         lenient().when(departmentLookup.findById(any())).thenReturn(Optional.of(new DepartmentResult(1L, "IT", "IT", null)));
         lenient().when(positionLookup.findById(any())).thenReturn(Optional.of(new PositionResult(1L, "", 1, new BigDecimal("1.00"), "")));
-        lenient().when(contractRepository.save(any(EmploymentContract.class))).thenAnswer(inv -> {
-            EmploymentContract contract = inv.getArgument(0);
-            if (contract.getId() != null) {
-                return contract;
-            }
-            return EmploymentContract.rehydrate(
-                    1L,
-                    contract.getEmployeeId(),
-                    contract.getDepartmentId(),
-                    contract.getPositionId(),
-                    contract.getContractNumber(),
-                    contract.getStartDate(),
-                    contract.getEndDate(),
-                    contract.getContractType(),
-                    contract.getEmploymentType(),
-                    contract.getBaseSalary(),
-                    contract.getHourlyRate(),
-                    contract.getWorkHoursPerWeek(),
-                    contract.isMainJob()
-            );
-        });
     }
 
-
     protected void stubMainJobCheck() {
-        lenient().when(contractRepository.findByEmployeeId(any())).thenReturn(List.of());
+        lenient().when(contractRepository.findOverlappingMainJobs(any(), any(), any(), any())).thenReturn(List.of());
     }
 
     protected void stubCreateSuccess(Employee employee) {
@@ -194,9 +199,10 @@ abstract class BaseEmploymentContractServiceTest {
         assertThat(result.contractNumber()).isEqualTo(expected.getContractNumber());
         assertThat(result.startDate()).isEqualTo(expected.getStartDate());
         assertThat(result.endDate()).isEqualTo(expected.getEndDate());
+        assertThat(result.terminationDate()).isEqualTo(expected.getTerminationDate());
         assertThat(result.contractType()).isEqualTo(expected.getContractType());
         assertThat(result.employmentType()).isEqualTo(expected.getEmploymentType());
-        assertThat(result.baseSalary()).isEqualByComparingTo(expected.getBaseSalary());
+        assertThat(result.rateAmount()).isEqualByComparingTo(expected.getRateAmount());
         assertThat(result.workHoursPerWeek()).isEqualTo(expected.getWorkHoursPerWeek());
         assertThat(result.mainJob()).isEqualTo(expected.isMainJob());
     }

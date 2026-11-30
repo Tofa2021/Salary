@@ -18,7 +18,7 @@ import static org.mockito.Mockito.when;
 class EmploymentContractServiceTerminateTest extends BaseEmploymentContractServiceTest {
 
     @Test
-    void terminate_success_setsEndDate() {
+    void terminate_success_setsTerminationDate() {
         Employee employee = employee(1L, "T-001");
         EmploymentContract contract = contract(10L, employee);
         when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
@@ -26,7 +26,9 @@ class EmploymentContractServiceTerminateTest extends BaseEmploymentContractServi
         LocalDate termination = LocalDate.of(2026, 6, 1);
         EmploymentContractResult result = contractService.terminate(10L, termination);
 
-        assertThat(result.endDate()).isEqualTo(termination);
+        assertThat(result.terminationDate()).isEqualTo(termination);
+        assertThat(contract.isActiveOnDate(termination)).isTrue();
+        assertThat(contract.isActiveOnDate(termination.plusDays(1))).isFalse();
     }
 
     @Test

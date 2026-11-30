@@ -8,6 +8,8 @@ import com.example.backend.employee.application.service.EmployeeService;
 import com.example.backend.employee.domain.model.*;
 import com.example.backend.employee.domain.port.EmployeeRepository;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
+import com.example.backend.shared.model.PaymentSystem;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,18 +35,30 @@ abstract class BaseEmployeeServiceTest {
     @InjectMocks
     protected EmployeeQueryService employeeQueryService;
 
+    @BeforeEach
+    void setUpDefaultStubs() {
+        lenient().when(employeeRepository.save(any(Employee.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(employmentContractRepository.save(any(EmploymentContract.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+    }
+
     protected Employee employee(Long id, String personnelNumber) {
-        return employee(id, personnelNumber, null);
+        return employee(id, personnelNumber, LocalDate.of(2026, 1, 1), null);
     }
 
     protected Employee employee(Long id, String personnelNumber, LocalDate dismissalDate) {
+        return employee(id, personnelNumber, LocalDate.of(2025, 1, 1), dismissalDate);
+    }
+
+    protected Employee employee(Long id, String personnelNumber, LocalDate hireDate, LocalDate dismissalDate) {
         return Employee.rehydrate(
                 id,
                 personnelNumber,
                 "Иванов", "Иван", "Иванович",
                 null, null, null,
                 LocalDate.of(1990, 1, 1),
-                LocalDate.of(2026, 1, 1),
+                hireDate,
                 dismissalDate,
                 "ivan@gmail.com", "+375251231231",
                 Gender.MALE,
@@ -52,6 +67,17 @@ abstract class BaseEmployeeServiceTest {
     }
 
     protected EmploymentContract activeContract(Long id, Long employeeId, LocalDate startDate, LocalDate endDate) {
+        return contract(id, employeeId, startDate, endDate, null, true);
+    }
+
+    protected EmploymentContract contract(
+            Long id,
+            Long employeeId,
+            LocalDate startDate,
+            LocalDate endDate,
+            LocalDate terminationDate,
+            boolean mainJob
+    ) {
         return EmploymentContract.rehydrate(
                 id,
                 employeeId,
@@ -60,12 +86,13 @@ abstract class BaseEmployeeServiceTest {
                 "C-" + id,
                 startDate,
                 endDate,
+                terminationDate,
                 endDate == null ? ContractType.INDEFINITE : ContractType.CONTRACT,
                 EmploymentType.FULL_TIME,
+                PaymentSystem.MONTHLY_SALARY,
                 BigDecimal.valueOf(2000),
-                null,
                 40,
-                true
+                mainJob
         );
     }
 

@@ -9,6 +9,7 @@ import com.example.backend.employee.domain.model.ContractType;
 import com.example.backend.employee.domain.model.Employee;
 import com.example.backend.employee.domain.model.EmploymentContract;
 import com.example.backend.employee.domain.model.EmploymentType;
+import com.example.backend.shared.model.PaymentSystem;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -18,8 +19,8 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceTest {
 
@@ -27,10 +28,11 @@ class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceT
     void extend_fixedTerm_success_setsNewEndDate() {
         Employee employee = employee(1L, "T-001");
         EmploymentContract contract = fixedTermContract(10L, employee, LocalDate.of(2026, 6, 1));
-        when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(contract));
-
         LocalDate newEnd = LocalDate.of(2026, 12, 31);
+        when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
+        when(contractRepository.findOverlappingMainJobs(1L, 10L, LocalDate.of(2026, 1, 1), newEnd))
+                .thenReturn(List.of());
+
         EmploymentContractResult result = contractService.extend(10L, newEnd);
 
         assertThat(result.endDate()).isEqualTo(newEnd);
@@ -42,10 +44,11 @@ class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceT
         Employee employee = employee(1L, "T-001");
         EmploymentContract contract = contract(10L, employee);
         when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(contract));
 
         assertThatThrownBy(() -> contractService.extend(10L, LocalDate.of(2026, 12, 31)))
                 .isInstanceOf(ExtendEmploymentContractException.class);
+
+        verify(contractRepository, never()).save(any());
     }
 
     @Test
@@ -53,10 +56,11 @@ class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceT
         Employee employee = employee(1L, "T-001");
         EmploymentContract contract = fixedTermContract(10L, employee, LocalDate.of(2026, 6, 1));
         when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(contract));
 
         assertThatThrownBy(() -> contractService.extend(10L, LocalDate.of(2025, 12, 31)))
                 .isInstanceOf(InvalidEmploymentContractPeriodException.class);
+
+        verify(contractRepository, never()).save(any());
     }
 
     @Test
@@ -64,10 +68,11 @@ class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceT
         Employee employee = employee(1L, "T-001");
         EmploymentContract contract = fixedTermContract(10L, employee, LocalDate.of(2026, 6, 1));
         when(contractRepository.findById(10L)).thenReturn(Optional.of(contract));
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(contract));
 
         assertThatThrownBy(() -> contractService.extend(10L, LocalDate.of(2026, 5, 1)))
                 .isInstanceOf(ExtendEmploymentContractException.class);
+
+        verify(contractRepository, never()).save(any());
     }
 
     @Test
@@ -76,23 +81,28 @@ class EmploymentContractServiceExtendTest extends BaseEmploymentContractServiceT
         EmploymentContract currentMain = fixedTermContract(10L, employee, LocalDate.of(2026, 6, 1));
         EmploymentContract plannedMain = EmploymentContract.rehydrate(
                 11L, 1L, 1L, 1L, "C-11",
-                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31),
+                LocalDate.of(2026, 7, 1), LocalDate.of(2026, 12, 31), null,
                 ContractType.CONTRACT, EmploymentType.FULL_TIME,
-                BigDecimal.valueOf(1500), null, 40, true
+                PaymentSystem.MONTHLY_SALARY, BigDecimal.valueOf(1500), 40, true
         );
 
         when(contractRepository.findById(10L)).thenReturn(Optional.of(currentMain));
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(currentMain, plannedMain));
+        when(contractRepository.findOverlappingMainJobs(1L, 10L, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 9, 1)))
+                .thenReturn(List.of(plannedMain));
 
         assertThatThrownBy(() -> contractService.extend(10L, LocalDate.of(2026, 9, 1)))
                 .isInstanceOf(MainJobAlreadyExistsException.class);
+
+        verify(contractRepository, never()).save(any());
     }
 
     @Test
     void extend_notFound_throws() {
         when(contractRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> contractService.extend(99L, LocalDate.now()))
+        assertThatThrownBy(() -> contractService.extend(99L, LocalDate.of(2026, 12, 31)))
                 .isInstanceOf(EmploymentContractNotFoundException.class);
+
+        verify(contractRepository, never()).save(any());
     }
 }

@@ -142,7 +142,8 @@ class EmploymentContractServiceCreateTest extends BaseEmploymentContractServiceT
         Employee employee = employee(1L, "T-001");
         EmploymentContract existing = contract(10L, employee);
         stubCreateBase(employee);
-        when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of(existing));
+        when(contractRepository.findOverlappingMainJobs(1L, null, LocalDate.of(2026, 1, 1), null))
+                .thenReturn(List.of(existing));
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
                 .isInstanceOf(MainJobAlreadyExistsException.class);

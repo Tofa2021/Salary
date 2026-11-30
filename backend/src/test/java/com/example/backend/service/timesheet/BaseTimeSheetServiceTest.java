@@ -10,7 +10,6 @@ import com.example.backend.timesheet.domain.model.*;
 import com.example.backend.timesheet.domain.port.TimeSheetRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -22,12 +21,16 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+
 @ExtendWith(MockitoExtension.class)
 abstract class BaseTimeSheetServiceTest {
     protected final Clock clock = Clock.fixed(
             LocalDateTime.of(2026, 1, 15, 12, 0)
                     .toInstant(ZoneOffset.UTC),
             ZoneOffset.UTC);
+
     @Mock
     protected TimeSheetRepository timeSheetRepository;
 
@@ -37,12 +40,13 @@ abstract class BaseTimeSheetServiceTest {
     @Mock
     protected EmploymentContractLookup employmentContractLookup;
 
-    @InjectMocks
     protected TimeSheetService timeSheetService;
 
     @BeforeEach
     void setUp() {
         timeSheetService = new TimeSheetService(timeSheetRepository, employmentContractLookup, employeeLookup, clock);
+        lenient().when(timeSheetRepository.save(any(TimeSheet.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
     }
 
     protected TimeSheet timeSheet(Long id, LocalDate start, LocalDate end) {
@@ -96,7 +100,7 @@ abstract class BaseTimeSheetServiceTest {
                 end,
                 TimeSheetStatus.APPROVED,
                 new ArrayList<>(),
-                LocalDate.now().atStartOfDay(),
+                LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC),
                 approvedBy
         );
     }
@@ -109,7 +113,7 @@ abstract class BaseTimeSheetServiceTest {
                 end,
                 TimeSheetStatus.APPROVED,
                 entries,
-                LocalDate.now().atStartOfDay(),
+                LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC),
                 approvedBy
         );
     }
@@ -135,6 +139,7 @@ abstract class BaseTimeSheetServiceTest {
                 null,
                 start,
                 end,
+                null,
                 null,
                 null,
                 null,

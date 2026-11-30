@@ -36,8 +36,9 @@ class EmployeeServiceDismissTest extends BaseEmployeeServiceTest {
         EmployeeResult result = employeeService.dismiss(1L, new DismissCommand(dismissalDate));
 
         assertThat(result.dismissalDate()).isEqualTo(dismissalDate);
-        assertThat(indefiniteContract.getEndDate()).isEqualTo(dismissalDate);
-        assertThat(futureEndingContract.getEndDate()).isEqualTo(dismissalDate);
+        assertThat(indefiniteContract.getTerminationDate()).isEqualTo(dismissalDate);
+        assertThat(futureEndingContract.getTerminationDate()).isEqualTo(dismissalDate);
+        assertThat(pastClosedContract.getTerminationDate()).isNull();
         assertThat(pastClosedContract.getEndDate()).isEqualTo(LocalDate.of(2026, 3, 1));
 
         verify(employmentContractRepository).save(indefiniteContract);
