@@ -6,5 +6,5 @@ import java.time.LocalDate;
 import java.util.Optional;
 
 public interface TimeSheetLookup {
-    Optional<TimeSheetSummaryResult> findByEmployeeAndPeriod(Long employeeId, LocalDate start, LocalDate end);
+    Optional<TimeSheetSummaryResult> findByContractAndPeriod(Long contractId, LocalDate start, LocalDate end);
 }

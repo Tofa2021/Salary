@@ -100,16 +100,19 @@ public class TimeSheetFacadeImpl implements TimeSheetFacade {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResult<TimeSheetResult> getByContract(Long contractId, PageRequest pageRequest) {
         return timeSheetService.getByContract(contractId, pageRequest);
     }
 
     @Override
+    @Transactional
     public TimeSheetResult reopen(Long id) {
         return timeSheetService.reopen(id);
     }
 
     @Override
+    @Transactional
     public TimeSheetResult updateEntry(Long id, Long entryId, TimeSheetEntryCommand command) {
         return timeSheetService.updateEntry(id, entryId, command);
     }

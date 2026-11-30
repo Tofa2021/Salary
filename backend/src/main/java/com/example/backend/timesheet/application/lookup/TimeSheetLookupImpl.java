@@ -17,7 +17,7 @@ public class TimeSheetLookupImpl implements TimeSheetLookup {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<TimeSheetSummaryResult> findByEmployeeAndPeriod(Long employeeId, LocalDate start, LocalDate end) {
-        return timeSheetService.findHoursSummaryOptional(employeeId, start, end);
+    public Optional<TimeSheetSummaryResult> findByContractAndPeriod(Long contractId, LocalDate start, LocalDate end) {
+        return timeSheetService.findHoursSummaryOptional(contractId, start, end);
     }
 }

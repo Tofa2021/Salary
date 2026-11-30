@@ -77,7 +77,7 @@ public class TimeSheetController {
 
     @PostMapping("/{id}/approve")
     public ResponseEntity<TimeSheetResult> approve(@PathVariable Long id, Authentication authentication) {
-        if (!(authentication.getPrincipal() instanceof CurrentUser user)) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
