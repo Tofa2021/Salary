@@ -55,6 +55,9 @@ public class Employee {
         if (surname == null || surname.isBlank()) {
             throw new IllegalArgumentException("surname is required");
         }
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name is required");
+        }
         if (hireDate == null) {
             throw new IllegalArgumentException("hireDate is required");
         }
@@ -129,7 +132,7 @@ public class Employee {
         this.dismissalDate = date;
     }
 
-    public void rehire(LocalDate newHireDate) {
+    public void rehire(LocalDate newHireDate, LocalDate latestContractEndDate) {
         if (newHireDate == null) {
             throw new IllegalArgumentException("newHireDate is required");
         }
@@ -138,6 +141,9 @@ public class Employee {
         }
         if (newHireDate.isBefore(this.dismissalDate)) {
             throw new DismissalDateBeforeHireDateException(newHireDate, this.dismissalDate);
+        }
+        if (latestContractEndDate != null && newHireDate.isBefore(latestContractEndDate)) {
+            throw new DismissalDateBeforeHireDateException(newHireDate, latestContractEndDate);
         }
         this.hireDate = newHireDate;
         this.dismissalDate = null;
@@ -162,6 +168,9 @@ public class Employee {
             this.surname = surname;
         }
         if (name != null) {
+            if (name.isBlank()) {
+                throw new IllegalArgumentException("name cannot be empty");
+            }
             this.name = name;
         }
         if (middleName != null) {

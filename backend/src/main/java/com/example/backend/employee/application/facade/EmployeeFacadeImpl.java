@@ -46,6 +46,7 @@ public class EmployeeFacadeImpl implements EmployeeFacade {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResult<EmployeeResult> getByDepartment(Long departmentId, PageRequest pageRequest) {
         return employeeQueryService.getByDepartment(departmentId, pageRequest);
     }

@@ -41,7 +41,9 @@ public class JpaEmployeeRepository implements EmployeeRepository {
 
     @Override
     public void delete(Employee employee) {
-        springDataEmployeeRepository.delete(toEntity(employee));
+        if (employee != null && employee.getId() != null) {
+            springDataEmployeeRepository.deleteById(employee.getId());
+        }
     }
 
     @Override

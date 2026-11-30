@@ -17,7 +17,7 @@ public record CreateEmployeeCommand(
         Gender gender,
         LocalDate birthDate,
         LocalDate hireDate,
-        boolean disable,
+        boolean disabled,
         int childrenCount
 ) {
 }

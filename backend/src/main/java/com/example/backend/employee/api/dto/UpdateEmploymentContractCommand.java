@@ -1,10 +1,12 @@
 package com.example.backend.employee.api.dto;
 
+import com.example.backend.shared.model.PaymentSystem;
+
 import java.math.BigDecimal;
 
 public record UpdateEmploymentContractCommand(
-        BigDecimal baseSalary,
-        BigDecimal hourlyRate,
+        PaymentSystem paymentSystem,
+        BigDecimal rateAmount,
         Integer workHoursPerWeek,
         String employmentType
 ) {

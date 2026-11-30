@@ -24,7 +24,7 @@ public class MainJobPolicy {
             if (candidate.getId() != null && Objects.equals(candidate.getId(), existing.getId())) {
                 continue;
             }
-            if (isOverlapping(newStartDate, newEndDate, existing.getStartDate(), existing.getEndDate())) {
+            if (isOverlapping(newStartDate, newEndDate, existing.getStartDate(), existing.getEffectiveEndDate())) {
                 throw new MainJobAlreadyExistsException(existing.getEmployeeId(), existing.getId());
             }
         }

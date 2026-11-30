@@ -71,6 +71,12 @@ public class EmploymentContractFacadeImpl implements EmploymentContractFacade {
 
     @Override
     @Transactional
+    public EmploymentContractResult promoteToMainJob(Long contractId, LocalDate effectiveDate) {
+        return employmentContractService.promoteToMainJob(contractId, effectiveDate);
+    }
+
+    @Override
+    @Transactional
     public void delete(Long id) {
         employmentContractService.delete(id);
     }

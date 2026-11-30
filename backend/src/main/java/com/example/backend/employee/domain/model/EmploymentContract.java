@@ -4,6 +4,7 @@ import com.example.backend.employee.domain.exception.employee.SameDepartmentExce
 import com.example.backend.employee.domain.exception.employmentcontract.EmploymentContractAlreadyTerminatedException;
 import com.example.backend.employee.domain.exception.employmentcontract.ExtendEmploymentContractException;
 import com.example.backend.employee.domain.exception.employmentcontract.InvalidEmploymentContractPeriodException;
+import com.example.backend.shared.model.PaymentSystem;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -22,12 +23,13 @@ public class EmploymentContract {
     private String contractNumber;
     private LocalDate startDate;
     private LocalDate endDate;
+    private LocalDate terminationDate;
 
     private ContractType contractType;
     private EmploymentType employmentType;
 
-    private BigDecimal baseSalary;
-    private BigDecimal hourlyRate;
+    private PaymentSystem paymentSystem;
+    private BigDecimal rateAmount;
 
     private int workHoursPerWeek;
     private boolean mainJob;
@@ -41,8 +43,8 @@ public class EmploymentContract {
             LocalDate endDate,
             ContractType contractType,
             EmploymentType employmentType,
-            BigDecimal baseSalary,
-            BigDecimal hourlyRate,
+            PaymentSystem paymentSystem,
+            BigDecimal rateAmount,
             int workHoursPerWeek,
             boolean mainJob
     ) {
@@ -73,7 +75,7 @@ public class EmploymentContract {
         contract.mainJob = mainJob;
 
         contract.changePeriod(endDate);
-        contract.changeSalary(baseSalary, hourlyRate);
+        contract.changeRate(paymentSystem, rateAmount);
         contract.changeWorkHours(workHoursPerWeek);
         return contract;
     }
@@ -86,10 +88,11 @@ public class EmploymentContract {
             String contractNumber,
             LocalDate startDate,
             LocalDate endDate,
+            LocalDate terminationDate,
             ContractType contractType,
             EmploymentType employmentType,
-            BigDecimal baseSalary,
-            BigDecimal hourlyRate,
+            PaymentSystem paymentSystem,
+            BigDecimal rateAmount,
             int workHoursPerWeek,
             boolean mainJob
     ) {
@@ -101,16 +104,18 @@ public class EmploymentContract {
         contract.contractNumber = contractNumber;
         contract.startDate = startDate;
         contract.endDate = endDate;
+        contract.terminationDate = terminationDate;
         contract.contractType = contractType;
         contract.employmentType = employmentType;
-        contract.baseSalary = baseSalary;
-        contract.hourlyRate = hourlyRate;
+        contract.paymentSystem = paymentSystem;
+        contract.rateAmount = rateAmount;
         contract.workHoursPerWeek = workHoursPerWeek;
         contract.mainJob = mainJob;
         return contract;
     }
 
     public void changePeriod(LocalDate newEnd) {
+        ensureNotTerminated();
         if (contractType == ContractType.INDEFINITE && newEnd != null) {
             throw new InvalidEmploymentContractPeriodException(startDate, newEnd);
         }
@@ -127,16 +132,20 @@ public class EmploymentContract {
         if (date == null) {
             throw new IllegalArgumentException("terminationDate is required");
         }
+        if (this.terminationDate != null) {
+            throw new EmploymentContractAlreadyTerminatedException(id);
+        }
         if (endDate != null && !endDate.isAfter(date)) {
             throw new EmploymentContractAlreadyTerminatedException(id);
         }
         if (date.isBefore(startDate)) {
             throw new InvalidEmploymentContractPeriodException(startDate, date);
         }
-        this.endDate = date;
+        this.terminationDate = date;
     }
 
     public void extend(LocalDate newEnd) {
+        ensureNotTerminated();
         if (contractType == ContractType.INDEFINITE) {
             throw new ExtendEmploymentContractException("Cannot extend indefinite contract");
         }
@@ -146,7 +155,7 @@ public class EmploymentContract {
         if (newEnd.isBefore(startDate)) {
             throw new InvalidEmploymentContractPeriodException(startDate, newEnd);
         }
-        if (this.endDate != null && !newEnd.isAfter(this.endDate)) {
+        if (this.endDate == null || !newEnd.isAfter(this.endDate)) {
             throw new ExtendEmploymentContractException("New end date must be after current end date");
         }
         this.endDate = newEnd;
@@ -180,32 +189,45 @@ public class EmploymentContract {
         this.mainJob = true;
     }
 
-    public void changeSalary(BigDecimal base, BigDecimal hourly) {
-        if (base == null && hourly == null) {
-            throw new IllegalArgumentException("baseSalary or hourlyRate is required");
+    public void changeRate(PaymentSystem paymentSystem, BigDecimal rateAmount) {
+        ensureNotTerminated();
+        if (paymentSystem == null) {
+            throw new IllegalArgumentException("paymentSystem is required");
         }
-        if (base != null && hourly != null) {
-            throw new IllegalArgumentException("Only one of hourlyRate and baseSalary must be set");
+        if (rateAmount == null || rateAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("rateAmount must be > 0");
         }
-        if (base != null && base.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("baseSalary cannot be negative");
+        if (paymentSystem == PaymentSystem.COMMISSION && rateAmount.compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("commission percent cannot exceed 100");
         }
-        if (hourly != null && hourly.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("hourlyRate cannot be negative");
-        }
-        this.baseSalary = base;
-        this.hourlyRate = hourly;
+        this.paymentSystem = paymentSystem;
+        this.rateAmount = rateAmount;
     }
 
     public void changeWorkHours(int hours) {
+        ensureNotTerminated();
         if (hours <= 0 || hours > 168) {
             throw new IllegalArgumentException("workHoursPerWeek must be between 1 and 168");
         }
         this.workHoursPerWeek = hours;
     }
 
+    public LocalDate getEffectiveEndDate() {
+        if (terminationDate != null && (endDate == null || terminationDate.isBefore(endDate))) {
+            return terminationDate;
+        }
+        return endDate;
+    }
+
     public boolean isActiveOnDate(LocalDate date) {
-        return !startDate.isAfter(date) && (endDate == null || !endDate.isBefore(date));
+        LocalDate effectiveEnd = getEffectiveEndDate();
+        return !startDate.isAfter(date) && (effectiveEnd == null || !effectiveEnd.isBefore(date));
+    }
+
+    private void ensureNotTerminated() {
+        if (terminationDate != null) {
+            throw new EmploymentContractAlreadyTerminatedException(id);
+        }
     }
 
     private void ensureActiveOn(LocalDate date) {

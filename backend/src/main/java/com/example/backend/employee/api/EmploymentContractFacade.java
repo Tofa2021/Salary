@@ -25,6 +25,8 @@ public interface EmploymentContractFacade {
 
     EmploymentContractResult extend(Long id, LocalDate newEndDate);
 
+    EmploymentContractResult promoteToMainJob(Long contractId, LocalDate effectiveDate);
+
     void delete(Long id);
 
     EmploymentContractResult transfer(Long contractId, Long newDepartmentId, Long newPositionId);

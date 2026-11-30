@@ -2,6 +2,7 @@ package com.example.backend.employee.infrastructure.persistence.model;
 
 import com.example.backend.employee.domain.model.ContractType;
 import com.example.backend.employee.domain.model.EmploymentType;
+import com.example.backend.shared.model.PaymentSystem;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,7 +17,15 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "employment_contracts")
+@Table(
+        name = "employment_contracts",
+        indexes = {
+                @Index(name = "idx_contracts_employee_id", columnList = "employee_id"),
+                @Index(name = "idx_contracts_department_id", columnList = "department_id"),
+                @Index(name = "idx_contracts_position_id", columnList = "position_id"),
+                @Index(name = "idx_contracts_employee_main_job", columnList = "employee_id, is_main_job")
+        }
+)
 public class EmploymentContractJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +49,9 @@ public class EmploymentContractJpaEntity {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    @Column(name = "termination_date")
+    private LocalDate terminationDate;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "contract_type", nullable = false)
     private ContractType contractType;
@@ -48,11 +60,12 @@ public class EmploymentContractJpaEntity {
     @Column(name = "employment_type", nullable = false)
     private EmploymentType employmentType;
 
-    @Column(name = "base_salary")
-    private BigDecimal baseSalary;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_system", nullable = false)
+    private PaymentSystem paymentSystem;
 
-    @Column(name = "hourly_rate")
-    private BigDecimal hourlyRate;
+    @Column(name = "rate_amount", nullable = false)
+    private BigDecimal rateAmount;
 
     @Column(name = "work_hours_per_week", nullable = false)
     private int workHoursPerWeek;

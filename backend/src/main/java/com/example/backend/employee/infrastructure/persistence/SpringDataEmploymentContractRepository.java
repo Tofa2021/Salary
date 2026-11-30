@@ -18,7 +18,7 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
             SELECT c FROM EmploymentContractJpaEntity c
             WHERE c.employeeId = :employeeId
               AND c.startDate <= :date
-              AND (c.endDate IS NULL OR c.endDate >= :date)
+              AND (COALESCE(c.terminationDate, c.endDate) IS NULL OR COALESCE(c.terminationDate, c.endDate) >= :date)
               AND c.mainJob = true
             """)
     Optional<EmploymentContractJpaEntity> findActiveMainOnDate(@Param("employeeId") Long employeeId, @Param("date") LocalDate date);
@@ -27,13 +27,14 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
             SELECT c FROM EmploymentContractJpaEntity c
             WHERE c.employeeId = :employeeId
               AND c.startDate <= :date
-              AND (c.endDate IS NULL OR c.endDate >= :date)
+              AND (COALESCE(c.terminationDate, c.endDate) IS NULL OR COALESCE(c.terminationDate, c.endDate) >= :date)
             """)
     List<EmploymentContractJpaEntity> findAllActiveOnDate(@Param("employeeId") Long employeeId, @Param("date") LocalDate date);
 
     @Query("""
             SELECT c FROM EmploymentContractJpaEntity c
-            WHERE c.endDate IS NOT NULL
+            WHERE c.terminationDate IS NULL
+              AND c.endDate IS NOT NULL
               AND c.endDate BETWEEN :from AND :to
             ORDER BY c.endDate
             """)
@@ -47,13 +48,14 @@ public interface SpringDataEmploymentContractRepository extends JpaRepository<Em
             WHERE c.employeeId = :employeeId
               AND c.mainJob = true
               AND (:excludeId IS NULL OR c.id <> :excludeId)
-              AND (c.endDate IS NULL OR c.endDate >= :start)
-              AND (CAST(:end AS date) IS NULL OR c.startDate <= :end)
+              AND (COALESCE(c.terminationDate, c.endDate) IS NULL OR COALESCE(c.terminationDate, c.endDate) >= :start)
+              AND (:hasEndDate = false OR c.startDate <= :end)
             """)
     List<EmploymentContractJpaEntity> findOverlappingMainJobs(
             @Param("employeeId") Long employeeId,
             @Param("excludeId") Long excludeId,
             @Param("start") LocalDate start,
+            @Param("hasEndDate") boolean hasEndDate,
             @Param("end") LocalDate end
     );
 

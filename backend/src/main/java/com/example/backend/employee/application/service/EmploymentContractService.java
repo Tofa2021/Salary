@@ -18,6 +18,7 @@ import com.example.backend.employee.domain.policy.MainJobPolicy;
 import com.example.backend.employee.domain.port.EmployeeRepository;
 import com.example.backend.employee.domain.port.EmploymentContractRepository;
 import com.example.backend.position.api.PositionLookup;
+import com.example.backend.shared.model.PaymentSystem;
 import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
@@ -36,23 +37,8 @@ public class EmploymentContractService {
     private final Clock clock;
 
     public EmploymentContractResult create(CreateEmploymentContractCommand command) {
-        Long employeeId = command.employeeId();
-        Employee employee = employeeRepository.findById(employeeId)
-                .orElseThrow(() -> new EmployeeNotFoundException(employeeId));
-        employee.ensureNotDismissed();
-
-        if (command.startDate().isBefore(employee.getHireDate())) {
-            throw new InvalidEmploymentContractPeriodException(employee.getHireDate(), command.startDate());
-        }
-
-        if (employmentContractRepository.existsByContractNumber(command.contractNumber())) {
-            throw new EmploymentContractNumberAlreadyExistsException(command.contractNumber());
-        }
-
-        validateDepartmentAndPosition(command.departmentId(), command.positionId());
-
         EmploymentContract contract = EmploymentContract.create(
-                employeeId,
+                command.employeeId(),
                 command.departmentId(),
                 command.positionId(),
                 command.contractNumber(),
@@ -60,22 +46,38 @@ public class EmploymentContractService {
                 command.endDate(),
                 ContractType.from(command.contractType()),
                 EmploymentType.from(command.employmentType()),
-                command.baseSalary(),
-                command.hourlyRate(),
+                command.paymentSystem(),
+                command.rateAmount(),
                 command.workHoursPerWeek(),
                 command.mainJob()
         );
 
-        if (command.mainJob()) {
-            List<EmploymentContract> existingMainContracts = employmentContractRepository.findByEmployeeId(employeeId).stream()
-                    .filter(EmploymentContract::isMainJob)
-                    .toList();
+        Long employeeId = command.employeeId();
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new EmployeeNotFoundException(employeeId));
+        employee.ensureNotDismissed();
+
+        if (contract.getStartDate().isBefore(employee.getHireDate())) {
+            throw new InvalidEmploymentContractPeriodException(employee.getHireDate(), contract.getStartDate());
+        }
+
+        if (employmentContractRepository.existsByContractNumber(contract.getContractNumber())) {
+            throw new EmploymentContractNumberAlreadyExistsException(contract.getContractNumber());
+        }
+
+        validateDepartmentAndPosition(contract.getDepartmentId(), contract.getPositionId());
+
+        if (contract.isMainJob()) {
+            List<EmploymentContract> overlappingMainContracts = employmentContractRepository.findOverlappingMainJobs(
+                    employeeId, null, contract.getStartDate(), contract.getEffectiveEndDate()
+            );
             mainJobPolicy.ensureNoOverlappingMainJob(
-                    contract, contract.getStartDate(), contract.getEndDate(), true, existingMainContracts
+                    contract, contract.getStartDate(), contract.getEffectiveEndDate(), true, overlappingMainContracts
             );
         }
 
-        return toResult(employmentContractRepository.save(contract), today());
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     public EmploymentContractResult getById(Long id) {
@@ -106,9 +108,9 @@ public class EmploymentContractService {
     public EmploymentContractResult update(Long id, UpdateEmploymentContractCommand command) {
         EmploymentContract contract = findById(id);
 
-        BigDecimal base = command.baseSalary() != null ? command.baseSalary() : contract.getBaseSalary();
-        BigDecimal hourly = command.hourlyRate() != null ? command.hourlyRate() : contract.getHourlyRate();
-        contract.changeSalary(base, hourly);
+        BigDecimal rateAmount = command.rateAmount() != null ? command.rateAmount() : contract.getRateAmount();
+        PaymentSystem paymentSystem = command.paymentSystem() != null ? command.paymentSystem() : contract.getPaymentSystem();
+        contract.changeRate(paymentSystem, rateAmount);
 
         if (command.workHoursPerWeek() != null) {
             contract.changeWorkHours(command.workHoursPerWeek());
@@ -117,38 +119,40 @@ public class EmploymentContractService {
             contract.changeEmploymentType(EmploymentType.from(command.employmentType()), today());
         }
 
-        employmentContractRepository.save(contract);
-        return toResult(contract, today());
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     public EmploymentContractResult transfer(Long contractId, Long newDepartmentId, Long newPositionId) {
         EmploymentContract contract = findById(contractId);
         validateDepartmentAndPosition(newDepartmentId, newPositionId);
         contract.transferTo(newDepartmentId, newPositionId, today());
-        employmentContractRepository.save(contract);
-        return toResult(contract, today());
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     public EmploymentContractResult terminate(Long id, LocalDate terminationDate) {
         EmploymentContract contract = findById(id);
         contract.terminate(terminationDate);
-        employmentContractRepository.save(contract);
-        return toResult(contract, today());
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     public EmploymentContractResult extend(Long id, LocalDate newEndDate) {
         EmploymentContract contract = findById(id);
+        contract.extend(newEndDate);
+
         if (contract.isMainJob()) {
-            List<EmploymentContract> existingMainContracts = employmentContractRepository.findByEmployeeId(contract.getEmployeeId()).stream()
-                    .filter(EmploymentContract::isMainJob)
-                    .toList();
+            List<EmploymentContract> overlappingMainContracts = employmentContractRepository.findOverlappingMainJobs(
+                    contract.getEmployeeId(), contract.getId(), contract.getStartDate(), contract.getEffectiveEndDate()
+            );
             mainJobPolicy.ensureNoOverlappingMainJob(
-                    contract, contract.getStartDate(), newEndDate, true, existingMainContracts
+                    contract, contract.getStartDate(), contract.getEffectiveEndDate(), true, overlappingMainContracts
             );
         }
-        contract.extend(newEndDate);
-        employmentContractRepository.save(contract);
-        return toResult(contract, today());
+
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     public void delete(Long id) {
@@ -156,11 +160,30 @@ public class EmploymentContractService {
     }
 
     public List<EmploymentContractResult> findExpiring(int days) {
+        if (days < 0) {
+            throw new IllegalArgumentException("days must be >= 0");
+        }
         LocalDate today = today();
         LocalDate to = today.plusDays(days);
         return employmentContractRepository.findExpiring(today, to).stream()
                 .map(c -> toResult(c, today))
                 .toList();
+    }
+
+    public EmploymentContractResult promoteToMainJob(Long contractId, LocalDate effectiveDate) {
+        EmploymentContract contract = findById(contractId);
+        LocalDate targetDate = effectiveDate != null ? effectiveDate : today();
+        contract.promoteToMainJob(targetDate);
+
+        List<EmploymentContract> overlappingMainContracts = employmentContractRepository.findOverlappingMainJobs(
+                contract.getEmployeeId(), contract.getId(), contract.getStartDate(), contract.getEffectiveEndDate()
+        );
+        mainJobPolicy.ensureNoOverlappingMainJob(
+                contract, contract.getStartDate(), contract.getEffectiveEndDate(), true, overlappingMainContracts
+        );
+
+        EmploymentContract saved = employmentContractRepository.save(contract);
+        return toResult(saved, today());
     }
 
     private void validateDepartmentAndPosition(Long departmentId, Long positionId) {
@@ -186,10 +209,11 @@ public class EmploymentContractService {
                 contract.getContractNumber(),
                 contract.getStartDate(),
                 contract.getEndDate(),
+                contract.getTerminationDate(),
                 contract.getContractType(),
                 contract.getEmploymentType(),
-                contract.getBaseSalary(),
-                contract.getHourlyRate(),
+                contract.getPaymentSystem(),
+                contract.getRateAmount(),
                 contract.getWorkHoursPerWeek(),
                 contract.isMainJob(),
                 contract.isActiveOnDate(today)

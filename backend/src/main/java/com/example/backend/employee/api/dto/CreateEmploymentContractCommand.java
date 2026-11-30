@@ -1,5 +1,7 @@
 package com.example.backend.employee.api.dto;
 
+import com.example.backend.shared.model.PaymentSystem;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -12,8 +14,8 @@ public record CreateEmploymentContractCommand(
         LocalDate endDate,
         String contractType,
         String employmentType,
-        BigDecimal baseSalary,
-        BigDecimal hourlyRate,
+        PaymentSystem paymentSystem,
+        BigDecimal rateAmount,
         int workHoursPerWeek,
         boolean mainJob
 ) {

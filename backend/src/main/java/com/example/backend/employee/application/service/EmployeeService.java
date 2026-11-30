@@ -13,7 +13,9 @@ import com.example.backend.employee.domain.port.EmploymentContractRepository;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @RequiredArgsConstructor
 public class EmployeeService {
@@ -39,7 +41,7 @@ public class EmployeeService {
                 command.birthDate(),
                 command.hireDate(),
                 command.childrenCount(),
-                command.disable()
+                command.disabled()
         );
 
         return toResult(employeeRepository.save(employee));
@@ -59,8 +61,8 @@ public class EmployeeService {
         );
         employee.updateBenefits(command.disabled(), command.childrenCount());
 
-        employeeRepository.save(employee);
-        return toResult(employee);
+        Employee saved = employeeRepository.save(employee);
+        return toResult(saved);
     }
 
     public EmployeeResult dismiss(Long id, DismissCommand request) {
@@ -70,21 +72,29 @@ public class EmployeeService {
 
         List<EmploymentContract> contracts = employmentContractRepository.findByEmployeeId(id);
         for (EmploymentContract contract : contracts) {
-            if (contract.getEndDate() == null || contract.getEndDate().isAfter(dismissalDate)) {
+            boolean alreadyEnded = contract.getTerminationDate() != null
+                    || (contract.getEndDate() != null && !contract.getEndDate().isAfter(dismissalDate));
+            if (!alreadyEnded) {
                 contract.terminate(dismissalDate);
                 employmentContractRepository.save(contract);
             }
         }
 
-        employeeRepository.save(employee);
-        return toResult(employee);
+        Employee saved = employeeRepository.save(employee);
+        return toResult(saved);
     }
 
     public EmployeeResult rehire(Long id, LocalDate newHireDate) {
         Employee employee = findEmployee(id);
-        employee.rehire(newHireDate);
-        employeeRepository.save(employee);
-        return toResult(employee);
+        LocalDate latestContractEndDate = employmentContractRepository.findByEmployeeId(id).stream()
+                .map(EmploymentContract::getEffectiveEndDate)
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(null);
+
+        employee.rehire(newHireDate, latestContractEndDate);
+        Employee saved = employeeRepository.save(employee);
+        return toResult(saved);
     }
 
     public void delete(Long id) {

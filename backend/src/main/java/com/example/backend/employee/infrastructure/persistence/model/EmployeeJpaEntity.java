@@ -56,9 +56,9 @@ public class EmployeeJpaEntity {
     @Column(name = "gender")
     private Gender gender;
 
-    @Column(name = "dependent_children_count")
+    @Column(name = "dependent_children_count", nullable = false)
     private int dependentChildrenCount;
 
-    @Column(name = "disabled")
+    @Column(name = "disabled", nullable = false)
     private boolean disabled;
 }

@@ -38,7 +38,9 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
 
     @Override
     public void delete(EmploymentContract contract) {
-        springDataRepository.deleteById(contract.getId());
+        if (contract != null && contract.getId() != null) {
+            springDataRepository.deleteById(contract.getId());
+        }
     }
 
     @Override
@@ -53,7 +55,13 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
 
     @Override
     public List<EmploymentContract> findOverlappingMainJobs(Long employeeId, Long excludeContractId, LocalDate start, LocalDate end) {
-        return springDataRepository.findOverlappingMainJobs(employeeId, excludeContractId, start, end).stream()
+        return springDataRepository.findOverlappingMainJobs(
+                        employeeId,
+                        excludeContractId,
+                        start,
+                        end != null,
+                        end
+                ).stream()
                 .map(this::toDomain)
                 .toList();
     }
@@ -72,10 +80,11 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
                 entity.getContractNumber(),
                 entity.getStartDate(),
                 entity.getEndDate(),
+                entity.getTerminationDate(),
                 entity.getContractType(),
                 entity.getEmploymentType(),
-                entity.getBaseSalary(),
-                entity.getHourlyRate(),
+                entity.getPaymentSystem(),
+                entity.getRateAmount(),
                 entity.getWorkHoursPerWeek(),
                 entity.isMainJob()
         );
@@ -90,10 +99,11 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
         entity.setContractNumber(contract.getContractNumber());
         entity.setStartDate(contract.getStartDate());
         entity.setEndDate(contract.getEndDate());
+        entity.setTerminationDate(contract.getTerminationDate());
         entity.setContractType(contract.getContractType());
         entity.setEmploymentType(contract.getEmploymentType());
-        entity.setBaseSalary(contract.getBaseSalary());
-        entity.setHourlyRate(contract.getHourlyRate());
+        entity.setPaymentSystem(contract.getPaymentSystem());
+        entity.setRateAmount(contract.getRateAmount());
         entity.setWorkHoursPerWeek(contract.getWorkHoursPerWeek());
         entity.setMainJob(contract.isMainJob());
         return entity;

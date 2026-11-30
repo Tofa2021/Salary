@@ -5,10 +5,12 @@ import com.example.backend.employee.api.dto.CreateEmploymentContractCommand;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.employee.api.dto.UpdateEmploymentContractCommand;
 import com.example.backend.employee.infrastructure.web.dto.ExtendContractRequest;
+import com.example.backend.employee.infrastructure.web.dto.PromoteToMainJobRequest;
 import com.example.backend.employee.infrastructure.web.dto.TerminateContractRequest;
 import com.example.backend.employee.infrastructure.web.dto.TransferRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/employee-contracts")
 @RequiredArgsConstructor
+@Validated
 public class EmploymentContractController {
     private final EmploymentContractFacade employmentContractFacade;
 
@@ -54,6 +57,16 @@ public class EmploymentContractController {
     @ResponseStatus(HttpStatus.OK)
     public EmploymentContractResult terminate(@PathVariable Long id, @RequestBody TerminateContractRequest request) {
         return employmentContractFacade.terminate(id, request.terminationDate());
+    }
+
+    @PostMapping("/{id}/promote-to-main-job")
+    @ResponseStatus(HttpStatus.OK)
+    public EmploymentContractResult promoteToMainJob(
+            @PathVariable Long id,
+            @RequestBody(required = false) PromoteToMainJobRequest request
+    ) {
+        LocalDate effectiveDate = request != null ? request.effectiveDate() : null;
+        return employmentContractFacade.promoteToMainJob(id, effectiveDate);
     }
 
     @GetMapping("/expiring")
