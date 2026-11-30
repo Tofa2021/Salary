@@ -9,6 +9,7 @@ import com.example.backend.timesheet.domain.model.TimeSheetStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,8 +23,7 @@ class TimeSheetServiceSubmitTest extends BaseTimeSheetServiceTest {
 
     @Test
     void submit_WithEntries_SetsSubmitted() {
-        TimeSheet timeSheet = timeSheet(1L, START, END);
-        timeSheet.getEntries().add(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR));
+        TimeSheet timeSheet = timeSheet(1L, START, END, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR)));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

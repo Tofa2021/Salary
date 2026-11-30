@@ -6,6 +6,7 @@ import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.*;
+import com.example.backend.timesheet.domain.exception.InvalidTimeSheetPeriodException;
 import com.example.backend.timesheet.domain.exception.TimeSheetAlreadyApprovedException;
 import com.example.backend.timesheet.domain.exception.TimeSheetNotFoundException;
 import com.example.backend.timesheet.domain.model.*;
@@ -34,10 +35,10 @@ public class TimeSheetService {
                 .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + command.contractId()));
 
         if (contract.endDate() != null && contract.endDate().isBefore(command.periodStart())) {
-            throw new IllegalArgumentException("Contract is already terminated before timesheet period");
+            throw new InvalidTimeSheetPeriodException("Contract is already terminated before timesheet period");
         }
         if (contract.startDate().isAfter(command.periodEnd())) {
-            throw new IllegalArgumentException("Contract starts after timesheet period");
+            throw new InvalidTimeSheetPeriodException("Contract starts after timesheet period");
         }
 
         if (timeSheetRepository.existsOverlapping(command.contractId(), command.periodStart(), command.periodEnd())) {

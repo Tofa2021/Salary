@@ -6,6 +6,7 @@ import com.example.backend.timesheet.api.dto.TimeSheetResult;
 import com.example.backend.timesheet.api.dto.TimeSheetSummaryResult;
 import com.example.backend.timesheet.domain.exception.TimeSheetNotFoundException;
 import com.example.backend.timesheet.domain.model.TimeSheet;
+import com.example.backend.timesheet.domain.model.TimeSheetEntry;
 import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import org.junit.jupiter.api.Test;
 
@@ -23,9 +24,11 @@ class TimeSheetServiceGetTest extends BaseTimeSheetServiceTest {
 
     @Test
     void getById_Exists_ReturnsResult() {
-        TimeSheet timeSheet = timeSheet(1L, START, END);
-        timeSheet.getEntries().add(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR));
-        timeSheet.getEntries().add(entry(11L, LocalDate.of(2026, 1, 16), 2, TimeSheetEntryType.OVERTIME));
+        List<TimeSheetEntry> entries = List.of(
+                entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR),
+                entry(11L, LocalDate.of(2026, 1, 16), 2, TimeSheetEntryType.OVERTIME)
+        );
+        TimeSheet timeSheet = timeSheet(1L, START, END, entries);
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         TimeSheetResult result = timeSheetService.getById(1L);
@@ -83,10 +86,9 @@ class TimeSheetServiceGetTest extends BaseTimeSheetServiceTest {
     }
 
     @Test
-    void findHoursSummaryOptional_Present() {
-        TimeSheet timeSheet = timeSheet(1L, START, END);
-        timeSheet.getEntries().add(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR));
-        when(timeSheetRepository.findByEmployeeIdAndPeriod(1L, START, END)).thenReturn(Optional.of(timeSheet));
+    void findHoursSummaryOptional_Approved_Present() {
+        TimeSheet timeSheet = approved(1L, START, END, 1L, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR)));
+        when(timeSheetRepository.findByContractIdAndPeriod(1L, START, END)).thenReturn(Optional.of(timeSheet));
 
         Optional<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaryOptional(1L, START, END);
 
@@ -95,12 +97,22 @@ class TimeSheetServiceGetTest extends BaseTimeSheetServiceTest {
     }
 
     @Test
-    void findHoursSummaries_ReturnsList() {
-        TimeSheet timeSheet = timeSheet(1L, START, END);
+    void findHoursSummaries_Approved_ReturnsList() {
+        TimeSheet timeSheet = approved(1L, START, END, 1L);
         when(timeSheetRepository.findAllByPeriod(START, END)).thenReturn(List.of(timeSheet));
 
         List<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaries(START, END);
 
         assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void findHoursSummaries_Submitted_ReturnsEmptyList() {
+        TimeSheet timeSheet = submitted(1L, START, END);
+        when(timeSheetRepository.findAllByPeriod(START, END)).thenReturn(List.of(timeSheet));
+
+        List<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaries(START, END);
+
+        assertThat(result).hasSize(0);
     }
 }

@@ -1,5 +1,8 @@
 package com.example.backend.service.timesheet;
 
+import com.example.backend.employee.api.EmployeeLookup;
+import com.example.backend.employee.api.EmploymentContractLookup;
+import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.timesheet.api.dto.CreateTimeSheetCommand;
 import com.example.backend.timesheet.api.dto.TimeSheetEntryCommand;
 import com.example.backend.timesheet.application.service.TimeSheetService;
@@ -11,11 +14,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 abstract class BaseTimeSheetServiceTest {
@@ -26,12 +31,18 @@ abstract class BaseTimeSheetServiceTest {
     @Mock
     protected TimeSheetRepository timeSheetRepository;
 
+    @Mock
+    protected EmployeeLookup employeeLookup;
+
+    @Mock
+    protected EmploymentContractLookup employmentContractLookup;
+
     @InjectMocks
     protected TimeSheetService timeSheetService;
 
     @BeforeEach
     void setUp() {
-        timeSheetService = new TimeSheetService(timeSheetRepository, clock);
+        timeSheetService = new TimeSheetService(timeSheetRepository, employmentContractLookup, employeeLookup, clock);
     }
 
     protected TimeSheet timeSheet(Long id, LocalDate start, LocalDate end) {
@@ -42,9 +53,19 @@ abstract class BaseTimeSheetServiceTest {
                 null, null);
     }
 
+    protected TimeSheet timeSheet(Long id, LocalDate start, LocalDate end, List<TimeSheetEntry> entries) {
+        return TimeSheet.rehydrate(
+                id,
+                1L, start, end,
+                TimeSheetStatus.DRAFT,
+                entries,
+                null, null);
+    }
+
     protected TimeSheet submitted(Long id, LocalDate start, LocalDate end) {
         return TimeSheet.rehydrate(
-                id, 1L,
+                id,
+                1L,
                 start,
                 end,
                 TimeSheetStatus.SUBMITTED,
@@ -54,9 +75,23 @@ abstract class BaseTimeSheetServiceTest {
         );
     }
 
+    protected TimeSheet submitted(Long id, LocalDate start, LocalDate end, List<TimeSheetEntry> entries) {
+        return TimeSheet.rehydrate(
+                id,
+                1L,
+                start,
+                end,
+                TimeSheetStatus.SUBMITTED,
+                entries,
+                null,
+                null
+        );
+    }
+
     protected TimeSheet approved(Long id, LocalDate start, LocalDate end, Long approvedBy) {
         return TimeSheet.rehydrate(
-                id, 1L,
+                id,
+                1L,
                 start,
                 end,
                 TimeSheetStatus.APPROVED,
@@ -66,15 +101,47 @@ abstract class BaseTimeSheetServiceTest {
         );
     }
 
+    protected TimeSheet approved(Long id, LocalDate start, LocalDate end, Long approvedBy, List<TimeSheetEntry> entries) {
+        return TimeSheet.rehydrate(
+                id,
+                1L,
+                start,
+                end,
+                TimeSheetStatus.APPROVED,
+                entries,
+                LocalDate.now().atStartOfDay(),
+                approvedBy
+        );
+    }
+
     protected TimeSheetEntry entry(Long id, LocalDate date, double hours, TimeSheetEntryType type) {
         return TimeSheetEntry.rehydrate(id, date, WorkHours.of(hours), type);
     }
 
-    protected CreateTimeSheetCommand createRequest(LocalDate start, LocalDate end, Long employeeId) {
-        return new CreateTimeSheetCommand(start, end, employeeId);
+    protected CreateTimeSheetCommand createRequest(LocalDate start, LocalDate end, Long contractId) {
+        return new CreateTimeSheetCommand(start, end, contractId);
     }
 
     protected TimeSheetEntryCommand addEntryCommand(LocalDate date, double hours, TimeSheetEntryType type) {
-        return new TimeSheetEntryCommand(date, hours, type);
+        return new TimeSheetEntryCommand(date, BigDecimal.valueOf(hours), type.name());
+    }
+
+    protected EmploymentContractResult contractResult(LocalDate start, LocalDate end) {
+        return new EmploymentContractResult(
+                1L,
+                1L,
+                1L,
+                1L,
+                null,
+                start,
+                end,
+                null,
+                null,
+                null,
+                null,
+                0,
+                false,
+                false
+        );
     }
 }

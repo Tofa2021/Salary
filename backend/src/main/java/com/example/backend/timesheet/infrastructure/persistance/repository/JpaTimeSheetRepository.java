@@ -43,11 +43,6 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
     }
 
     @Override
-    public Optional<TimeSheet> findByEmployeeIdAndPeriod(Long employeeId, LocalDate start, LocalDate end) {
-        return springDataTimeSheetRepository.findByEmployeeIdAndPeriod(employeeId, start, end).map(this::toDomain);
-    }
-
-    @Override
     public List<TimeSheet> findAllByPeriod(LocalDate start, LocalDate end) {
         return springDataTimeSheetRepository.findAllByPeriod(start, end).stream().map(this::toDomain).toList();
     }

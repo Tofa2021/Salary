@@ -22,6 +22,7 @@ class TimeSheetServiceAddEntryTest extends BaseTimeSheetServiceTest {
     @Test
     void addEntry_Valid_AddsEntry() {
         TimeSheet timeSheet = timeSheet(1L, START, END);
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -36,6 +37,7 @@ class TimeSheetServiceAddEntryTest extends BaseTimeSheetServiceTest {
     @Test
     void addEntry_OutsidePeriod_Throws() {
         TimeSheet timeSheet = timeSheet(1L, START, END);
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.addEntry(1L,
@@ -48,6 +50,7 @@ class TimeSheetServiceAddEntryTest extends BaseTimeSheetServiceTest {
     @Test
     void addEntry_DayHoursExceeded_Throws() {
         TimeSheet timeSheet = timeSheet(1L, START, END);
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
