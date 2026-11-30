@@ -44,13 +44,18 @@ class DepartmentServiceGetTest extends BaseDepartmentServiceTest {
     void getAll_Success() {
         Department d1 = department(1L, "Department1", "D-001", null);
         Department d2 = department(2L, "Department2", "D-002", d1);
-        when(departmentRepository.findAll(any(org.springframework.data.domain.PageRequest.class))).thenReturn(new PageImpl<>(List.of(d1, d2)));
+        when(departmentRepository.findAll(any(org.springframework.data.domain.PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(d1, d2), org.springframework.data.domain.PageRequest.of(0, 2), 5));
 
         PageResult<DepartmentResult> pageResult = departmentService.getAll(PageRequest.of(0, 2));
 
         assertThat(pageResult.items()).hasSize(2);
+        assertThat(pageResult.page()).isZero();
+        assertThat(pageResult.size()).isEqualTo(2);
+        assertThat(pageResult.totalElements()).isEqualTo(5);
+        assertThat(pageResult.totalPages()).isEqualTo(3);
         assertThat(pageResult.items().getFirst().id()).isEqualTo(1L);
-        assertThat(pageResult.items().get(0).parentId()).isNull();
+        assertThat(pageResult.items().getFirst().parentId()).isNull();
         assertThat(pageResult.items().get(1).id()).isEqualTo(2L);
         assertThat(pageResult.items().get(1).parentId()).isEqualTo(1L);
     }

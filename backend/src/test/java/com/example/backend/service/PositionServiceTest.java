@@ -494,4 +494,40 @@ class PositionServiceTest {
 
         assertThat(resultOptional).isEmpty();
     }
+
+    @Test
+    void create_CoefficientOne_Success() {
+        PositionCommand request = new PositionCommand(
+                "Инженер",
+                1,
+                new BigDecimal("1.00"),
+                ""
+        );
+        when(springDataPositionRepository.existsByName(request.name())).thenReturn(false);
+        when(springDataPositionRepository.save(any())).thenAnswer(inv -> {
+            Position position = inv.getArgument(0);
+            position.setId(1L);
+            return position;
+        });
+
+        PositionResult result = positionService.create(request);
+
+        assertThat(result.tariffCoefficient()).isEqualByComparingTo("1.00");
+        verify(springDataPositionRepository).save(any());
+    }
+
+    @Test
+    void update_SameName_DoesNotCheckDuplicateAndUpdates() {
+        Position position = new Position(1L, "A", 2, new BigDecimal("1.23"), "");
+        PositionCommand command = new PositionCommand("A", null, null, "Updated");
+        when(springDataPositionRepository.findById(1L)).thenReturn(Optional.of(position));
+        when(springDataPositionRepository.save(position)).thenReturn(position);
+
+        PositionResult result = positionService.update(1L, command);
+
+        assertThat(result.name()).isEqualTo("A");
+        assertThat(result.qualificationRequirements()).isEqualTo("Updated");
+        verify(springDataPositionRepository, never()).existsByName(any());
+        verify(springDataPositionRepository).save(position);
+    }
 }

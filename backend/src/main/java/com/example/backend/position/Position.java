@@ -19,11 +19,16 @@ public class Position {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "name", nullable = false, unique = true)
     private String name;
+
+    @Column(name = "tariff_category", nullable = false)
     private int tariffCategory;
+
+    @Column(name = "tariff_coefficient", nullable = false, precision = 10, scale = 4)
     private BigDecimal tariffCoefficient;
 
+    @Column(name = "qualification_requirements")
     private String qualificationRequirements;
 
     public Position(String name, int tariffCategory, BigDecimal tariffCoefficient, String qualificationRequirements) {
