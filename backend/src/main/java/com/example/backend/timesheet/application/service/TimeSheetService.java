@@ -1,13 +1,14 @@
 package com.example.backend.timesheet.application.service;
 
+import com.example.backend.employee.api.EmployeeLookup;
+import com.example.backend.employee.api.EmploymentContractLookup;
+import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.*;
+import com.example.backend.timesheet.domain.exception.TimeSheetAlreadyApprovedException;
 import com.example.backend.timesheet.domain.exception.TimeSheetNotFoundException;
-import com.example.backend.timesheet.domain.model.TimeSheet;
-import com.example.backend.timesheet.domain.model.TimeSheetEntry;
-import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
-import com.example.backend.timesheet.domain.model.WorkHours;
+import com.example.backend.timesheet.domain.model.*;
 import com.example.backend.timesheet.domain.port.TimeSheetRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -17,22 +18,65 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public class TimeSheetService {
     private final TimeSheetRepository timeSheetRepository;
+    private final EmploymentContractLookup employmentContractLookup;
+    private final EmployeeLookup employeeLookup;
     private final Clock clock;
 
     public TimeSheetResult create(CreateTimeSheetCommand command) {
-        TimeSheet timeSheet = TimeSheet.create(command.employeeId(), command.periodStart(), command.periodEnd());
+        EmploymentContractResult contract = employmentContractLookup.findById(command.contractId())
+                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + command.contractId()));
+
+        if (contract.endDate() != null && contract.endDate().isBefore(command.periodStart())) {
+            throw new IllegalArgumentException("Contract is already terminated before timesheet period");
+        }
+        if (contract.startDate().isAfter(command.periodEnd())) {
+            throw new IllegalArgumentException("Contract starts after timesheet period");
+        }
+
+        if (timeSheetRepository.existsOverlapping(command.contractId(), command.periodStart(), command.periodEnd())) {
+            throw new IllegalStateException(
+                    "Timesheet already exists for contract " + command.contractId() + " in this period");
+        }
+
+        TimeSheet timeSheet = TimeSheet.create(
+                command.contractId(),
+                command.periodStart(),
+                command.periodEnd()
+        );
         return toResult(timeSheetRepository.save(timeSheet));
     }
 
-    public TimeSheetResult addEntry(Long timesheetId, TimeSheetEntryCommand command) {
-        TimeSheet timeSheet = findById(timesheetId);
-        timeSheet.addEntry(TimeSheetEntry.create(command.date(), WorkHours.of(command.hours()), command.type()));
+    public TimeSheetResult addEntry(Long timeSheetId, TimeSheetEntryCommand command) {
+        TimeSheet timeSheet = findById(timeSheetId);
+        EmploymentContractResult contract = employmentContractLookup.findById(timeSheet.getContractId())
+                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + timeSheet.getContractId()));
+
+        if (command.date().isBefore(contract.startDate())
+                || (contract.endDate() != null && command.date().isAfter(contract.endDate()))) {
+            throw new IllegalArgumentException("Entry date " + command.date() + " is outside contract active period");
+        }
+
+        TimeSheetEntry entry = TimeSheetEntry.create(
+                command.date(),
+                WorkHours.of(command.hours()),
+                TimeSheetEntryType.from(command.type())
+        );
+        timeSheet.addEntry(entry);
+        return toResult(timeSheetRepository.save(timeSheet));
+    }
+
+    public TimeSheetResult updateEntry(Long timeSheetId, Long entryId, TimeSheetEntryCommand command) {
+        TimeSheet timeSheet = findById(timeSheetId);
+        WorkHours newHours = command.hours() != null ? WorkHours.of(command.hours()) : null;
+        TimeSheetEntryType newType = command.type() != null ? TimeSheetEntryType.from(command.type()) : null;
+        timeSheet.updateEntry(entryId, newHours, newType);
         return toResult(timeSheetRepository.save(timeSheet));
     }
 
@@ -50,6 +94,13 @@ public class TimeSheetService {
 
     public TimeSheetResult approve(Long timeSheetId, Long approvedBy) {
         TimeSheet timeSheet = findById(timeSheetId);
+        EmploymentContractResult contract = employmentContractLookup.findById(timeSheet.getContractId())
+                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + timeSheet.getContractId()));
+
+        if (Objects.equals(approvedBy, contract.employeeId())) {
+            throw new IllegalArgumentException("Employee cannot approve own timesheet");
+        }
+
         timeSheet.approve(approvedBy, LocalDateTime.now(clock));
         return toResult(timeSheetRepository.save(timeSheet));
     }
@@ -60,8 +111,17 @@ public class TimeSheetService {
         return toResult(timeSheetRepository.save(timeSheet));
     }
 
+    public TimeSheetResult reopen(Long timeSheetId) {
+        TimeSheet timeSheet = findById(timeSheetId);
+        timeSheet.reopen();
+        return toResult(timeSheetRepository.save(timeSheet));
+    }
+
     public void delete(Long timeSheetId) {
         TimeSheet timeSheet = findById(timeSheetId);
+        if (timeSheet.getStatus() == TimeSheetStatus.APPROVED) {
+            throw new TimeSheetAlreadyApprovedException(timeSheetId);
+        }
         timeSheetRepository.delete(timeSheet);
     }
 
@@ -73,6 +133,10 @@ public class TimeSheetService {
         return timeSheetRepository.findById(id).map(this::toResult);
     }
 
+    public PageResult<TimeSheetResult> getByContract(Long contractId, PageRequest pageRequest) {
+        return timeSheetRepository.findByContractId(contractId, pageRequest).map(this::toResult);
+    }
+
     public PageResult<TimeSheetResult> getByEmployee(Long employeeId, PageRequest pageRequest) {
         return timeSheetRepository.findByEmployeeId(employeeId, pageRequest).map(this::toResult);
     }
@@ -81,36 +145,34 @@ public class TimeSheetService {
         return timeSheetRepository.findByPeriod(start, end, pageRequest).map(this::toResult);
     }
 
-    public Optional<TimeSheetSummaryResult> findHoursSummaryOptional(Long employeeId, LocalDate start, LocalDate end) {
-        return timeSheetRepository.findByEmployeeIdAndPeriod(employeeId, start, end)
+    public Optional<TimeSheetSummaryResult> findHoursSummaryOptional(Long contractId, LocalDate start, LocalDate end) {
+        return timeSheetRepository.findByContractIdAndPeriod(contractId, start, end)
+                .filter(ts -> ts.getStatus() == TimeSheetStatus.APPROVED)
                 .map(this::toHoursSummary);
     }
 
     public List<TimeSheetSummaryResult> findHoursSummaries(LocalDate start, LocalDate end) {
         return timeSheetRepository.findAllByPeriod(start, end).stream()
+                .filter(ts -> ts.getStatus() == TimeSheetStatus.APPROVED)
                 .map(this::toHoursSummary)
                 .toList();
     }
 
     private TimeSheet findById(Long id) {
-        return timeSheetRepository.findById(id).orElseThrow(() -> new TimeSheetNotFoundException(id));
+        return timeSheetRepository.findById(id)
+                .orElseThrow(() -> new TimeSheetNotFoundException(id));
     }
 
     private TimeSheetResult toResult(TimeSheet timeSheet) {
-        Map<TimeSheetEntryType, BigDecimal> byType = timeSheet.getEntries().stream()
-                .collect(Collectors.groupingBy(
-                        TimeSheetEntry::getType,
-                        Collectors.reducing(BigDecimal.ZERO, e -> e.getHours().value(), BigDecimal::add)
-                ));
         return new TimeSheetResult(
                 timeSheet.getId(),
-                timeSheet.getEmployeeId(),
+                timeSheet.getContractId(),
                 timeSheet.getPeriodStart(),
                 timeSheet.getPeriodEnd(),
                 timeSheet.getStatus(),
                 timeSheet.getEntries().stream().map(this::toResult).toList(),
                 timeSheet.totalHours(),
-                byType,
+                groupHoursByType(timeSheet),
                 timeSheet.getApprovedAt(),
                 timeSheet.getApprovedBy()
         );
@@ -121,22 +183,29 @@ public class TimeSheetService {
                 entry.getId(),
                 entry.getDate(),
                 entry.getHours().value(),
-                entry.getType()
+                entry.getType().name()
         );
     }
 
     private TimeSheetSummaryResult toHoursSummary(TimeSheet timeSheet) {
-        Map<TimeSheetEntryType, BigDecimal> byType = timeSheet.getEntries().stream()
+        return new TimeSheetSummaryResult(
+                timeSheet.getContractId(),
+                timeSheet.getPeriodStart(),
+                timeSheet.getPeriodEnd(),
+                timeSheet.totalHours(),
+                groupHoursByType(timeSheet).entrySet().stream()
+                        .collect(Collectors.toMap(
+                                entry -> entry.getKey().name(),
+                                Map.Entry::getValue
+                        ))
+        );
+    }
+
+    private Map<TimeSheetEntryType, BigDecimal> groupHoursByType(TimeSheet timeSheet) {
+        return timeSheet.getEntries().stream()
                 .collect(Collectors.groupingBy(
                         TimeSheetEntry::getType,
                         Collectors.reducing(BigDecimal.ZERO, e -> e.getHours().value(), BigDecimal::add)
                 ));
-        return new TimeSheetSummaryResult(
-                timeSheet.getEmployeeId(),
-                timeSheet.getPeriodStart(),
-                timeSheet.getPeriodEnd(),
-                timeSheet.totalHours(),
-                byType
-        );
     }
 }

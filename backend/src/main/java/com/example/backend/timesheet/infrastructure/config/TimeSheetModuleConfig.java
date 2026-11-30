@@ -1,5 +1,7 @@
 package com.example.backend.timesheet.infrastructure.config;
 
+import com.example.backend.employee.api.EmployeeLookup;
+import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.timesheet.application.service.TimeSheetService;
 import com.example.backend.timesheet.domain.policy.NightShiftPolicy;
 import com.example.backend.timesheet.domain.policy.OvertimePolicy;
@@ -22,7 +24,12 @@ public class TimeSheetModuleConfig {
     }
 
     @Bean
-    public TimeSheetService timeSheetService(TimeSheetRepository timeSheetRepository, Clock clock) {
-        return new TimeSheetService(timeSheetRepository, clock);
+    public TimeSheetService timeSheetService(
+            TimeSheetRepository timeSheetRepository,
+            EmployeeLookup employeeLookup,
+            EmploymentContractLookup employmentContractLookup,
+            Clock clock
+    ) {
+        return new TimeSheetService(timeSheetRepository, employmentContractLookup, employeeLookup, clock);
     }
 }

@@ -17,6 +17,10 @@ public record WorkHours(BigDecimal value) {
         }
     }
 
+    public static WorkHours of(BigDecimal hours) {
+        return new WorkHours(hours);
+    }
+
     public static WorkHours of(double hours) {
         return new WorkHours(BigDecimal.valueOf(hours));
     }

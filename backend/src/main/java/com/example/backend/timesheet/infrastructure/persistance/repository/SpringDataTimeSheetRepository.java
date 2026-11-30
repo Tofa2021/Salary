@@ -12,7 +12,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface SpringDataTimeSheetRepository extends JpaRepository<TimeSheetJpaEntity, Long> {
-    Page<TimeSheetJpaEntity> findByEmployeeId(Long employeeId, Pageable pageable);
+
+    @Query("""
+            SELECT t FROM TimeSheetJpaEntity t
+            JOIN EmploymentContractJpaEntity c ON c.id = t.contractId
+            WHERE c.employeeId = :employeeId
+            """)
+    Page<TimeSheetJpaEntity> findByEmployeeId(@Param("employeeId") Long employeeId, Pageable pageable);
 
     Page<TimeSheetJpaEntity> findByPeriodStartGreaterThanEqualAndPeriodEndLessThanEqual(
             LocalDate periodStart,
@@ -22,7 +28,8 @@ public interface SpringDataTimeSheetRepository extends JpaRepository<TimeSheetJp
 
     @Query("""
             SELECT t FROM TimeSheetJpaEntity t
-            WHERE t.employeeId = :employeeId
+            JOIN EmploymentContractJpaEntity c ON c.id = t.contractId
+            WHERE c.employeeId = :employeeId
               AND t.periodStart <= :end
               AND t.periodEnd >= :start
             """)
@@ -38,4 +45,22 @@ public interface SpringDataTimeSheetRepository extends JpaRepository<TimeSheetJp
               AND t.periodEnd >= :start
             """)
     List<TimeSheetJpaEntity> findAllByPeriod(@Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    @Query("""
+            SELECT COUNT(t) > 0 FROM TimeSheetJpaEntity t
+            WHERE t.contractId = :contractId
+              AND t.periodStart <= :end
+              AND t.periodEnd >= :start
+            """)
+    boolean existsOverlapping(Long contractId, LocalDate start, LocalDate end);
+
+    Page<TimeSheetJpaEntity> findByContractId(Long contractId, Pageable pageable);
+
+    @Query("""
+            SELECT t FROM TimeSheetJpaEntity t
+            WHERE t.contractId = :contractId
+              AND t.periodStart <= :end
+              AND t.periodEnd >= :start
+            """)
+    Optional<TimeSheetJpaEntity> findByContractIdAndPeriod(Long contractId, LocalDate start, LocalDate end);
 }

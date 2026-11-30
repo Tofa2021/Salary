@@ -98,4 +98,19 @@ public class TimeSheetFacadeImpl implements TimeSheetFacade {
     public TimeSheetResult create(CreateTimeSheetCommand command) {
         return timeSheetService.create(command);
     }
+
+    @Override
+    public PageResult<TimeSheetResult> getByContract(Long contractId, PageRequest pageRequest) {
+        return timeSheetService.getByContract(contractId, pageRequest);
+    }
+
+    @Override
+    public TimeSheetResult reopen(Long id) {
+        return timeSheetService.reopen(id);
+    }
+
+    @Override
+    public TimeSheetResult updateEntry(Long id, Long entryId, TimeSheetEntryCommand command) {
+        return timeSheetService.updateEntry(id, entryId, command);
+    }
 }

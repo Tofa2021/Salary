@@ -53,6 +53,21 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
     }
 
     @Override
+    public boolean existsOverlapping(Long contractId, LocalDate start, LocalDate end) {
+        return springDataTimeSheetRepository.existsOverlapping(contractId, start, end);
+    }
+
+    @Override
+    public PageResult<TimeSheet> findByContractId(Long contractId, PageRequest pageRequest) {
+        return toPageResult(springDataTimeSheetRepository.findByContractId(contractId, toPageable(pageRequest)));
+    }
+
+    @Override
+    public Optional<TimeSheet> findByContractIdAndPeriod(Long contractId, LocalDate start, LocalDate end) {
+        return springDataTimeSheetRepository.findByContractIdAndPeriod(contractId, start, end).map(this::toDomain);
+    }
+
+    @Override
     public TimeSheet save(TimeSheet timesheet) {
         TimeSheetJpaEntity saved = springDataTimeSheetRepository.save(toEntity(timesheet));
         return toDomain(saved);
@@ -68,7 +83,7 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
                 .map(this::toDomainEntry).toList();
         return TimeSheet.rehydrate(
                 entity.getId(),
-                entity.getEmployeeId(),
+                entity.getContractId(),
                 entity.getPeriodStart(),
                 entity.getPeriodEnd(),
                 entity.getStatus(),
@@ -81,7 +96,7 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
     private TimeSheetJpaEntity toEntity(TimeSheet timeSheet) {
         TimeSheetJpaEntity entity = new TimeSheetJpaEntity();
         entity.setId(timeSheet.getId());
-        entity.setEmployeeId(timeSheet.getEmployeeId());
+        entity.setContractId(timeSheet.getContractId());
         entity.setPeriodStart(timeSheet.getPeriodStart());
         entity.setPeriodEnd(timeSheet.getPeriodEnd());
         entity.setStatus(timeSheet.getStatus());

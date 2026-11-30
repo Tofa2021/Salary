@@ -37,4 +37,10 @@ public interface TimeSheetFacade {
     TimeSheetResult addEntry(Long timesheetId, TimeSheetEntryCommand command);
 
     TimeSheetResult create(CreateTimeSheetCommand command);
+
+    PageResult<TimeSheetResult> getByContract(Long contractId, PageRequest pageRequest);
+
+    TimeSheetResult reopen(Long id);
+
+    TimeSheetResult updateEntry(Long id, Long entryId, TimeSheetEntryCommand command);
 }

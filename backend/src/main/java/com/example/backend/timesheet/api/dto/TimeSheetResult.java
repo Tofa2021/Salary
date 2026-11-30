@@ -11,7 +11,7 @@ import java.util.Map;
 
 public record TimeSheetResult(
         Long id,
-        Long employeeId,
+        Long contractId,
         LocalDate periodStart,
         LocalDate periodEnd,
         TimeSheetStatus status,
