@@ -15,6 +15,7 @@ import com.example.backend.payroll.domain.deduction.model.DeductionSummary;
 import com.example.backend.payroll.domain.deduction.service.DeductionCalculator;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
 import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
+import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.HourType;
@@ -79,12 +80,11 @@ public class PayrollCalculator {
 
         StatutoryResult statutory = statutoryCalculator.calculate(
                 gross, input.incomeTaxRate(), input.socialRate());
-        Money totalStatutory = statutory.tax().add(statutory.socialEmployee());
 
         DeductionSummary deductions = deductionCalculator.calculate(
-                gross, totalStatutory, input.deductions(), input.period().end());
+                gross, statutory.tax(), input.deductions(), input.period().end());
 
-        netCalculator.calculate(gross, statutory.tax(), statutory.socialEmployee(), deductions);
+        NetResult netResult = netCalculator.calculate(gross, statutory.tax(), statutory.socialEmployee(), deductions);
 
         EmployerResult employer = employerCalculator.calculate(
                 gross, input.employerContributions(), input.period().end());
