@@ -82,8 +82,8 @@ public class DeductionService {
                 deduction.getPercentage() != null ? deduction.getPercentage().value() : null,
                 deduction.getFixedAmount() != null ? deduction.getFixedAmount().amount() : null,
                 deduction.getBase() != null ? deduction.getBase().name() : null,
-                deduction.getValidPeriod().from(),
-                deduction.getValidPeriod().to()
+                deduction.getValidPeriod().start(),
+                deduction.getValidPeriod().end()
         );
     }
 }

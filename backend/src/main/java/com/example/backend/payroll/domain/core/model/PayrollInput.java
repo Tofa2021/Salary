@@ -2,7 +2,6 @@ package com.example.backend.payroll.domain.core.model;
 
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.base.model.SalesSummary;
-import com.example.backend.payroll.domain.base.model.TariffRate;
 import com.example.backend.payroll.domain.base.model.WorkVolumeSummary;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
@@ -21,7 +20,6 @@ public record PayrollInput(
         BigDecimal normHours,
         WorkVolumeSummary volume,
         SalesSummary sales,
-        TariffRate rate,
         List<BonusRule> bonusRules,
         StatutoryRate incomeTaxRate,
         StatutoryRate socialRate,

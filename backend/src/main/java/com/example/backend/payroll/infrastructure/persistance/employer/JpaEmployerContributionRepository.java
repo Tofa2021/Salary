@@ -47,7 +47,7 @@ public class JpaEmployerContributionRepository implements EmployerContributionRe
 
     @Override
     public boolean existsOverlapping(String code, DateRange period, Long excludeId) {
-        return springDataRepository.existsOverlapping(code, period.from(), period.to(), excludeId);
+        return springDataRepository.existsOverlapping(code, period.start(), period.end(), excludeId);
     }
 
     @Override
@@ -73,7 +73,7 @@ public class JpaEmployerContributionRepository implements EmployerContributionRe
                 entity.getId(),
                 entity.getCode(),
                 entity.getRate() != null ? Percentage.of(entity.getRate()) : null,
-                DateRange.of(entity.getValidFrom(), entity.getValidTo())
+                new DateRange(entity.getValidFrom(), entity.getValidTo())
         );
     }
 
@@ -82,8 +82,8 @@ public class JpaEmployerContributionRepository implements EmployerContributionRe
         entity.setId(contribution.getId());
         entity.setCode(contribution.getCode());
         entity.setRate(contribution.getRate() != null ? contribution.getRate().value() : null);
-        entity.setValidFrom(contribution.getValidPeriod().from());
-        entity.setValidTo(contribution.getValidPeriod().to());
+        entity.setValidFrom(contribution.getValidPeriod().start());
+        entity.setValidTo(contribution.getValidPeriod().end());
 
         return entity;
     }

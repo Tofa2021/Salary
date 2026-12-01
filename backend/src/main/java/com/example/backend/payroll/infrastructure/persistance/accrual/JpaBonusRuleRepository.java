@@ -47,7 +47,9 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
 
     @Override
     public void delete(BonusRule rule) {
-        bonusRuleSpringDataRepository.delete(toEntity(rule));
+        if (rule != null && rule.getId() != null) {
+            bonusRuleSpringDataRepository.deleteById(rule.getId());
+        }
     }
 
     private Pageable toPageable(PageRequest request) {
@@ -76,7 +78,7 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
                 entity.getRatePerUnit() != null ? entity.getRatePerUnit() : null,
                 entity.getPositionId(),
                 entity.getEmployeeId(),
-                DateRange.of(entity.getValidFrom(), entity.getValidTo())
+                new DateRange(entity.getValidFrom(), entity.getValidTo())
         );
     }
 
@@ -94,8 +96,8 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
         entity.setRatePerUnit(rule.getRatePerUnit());
         entity.setPositionId(rule.getPositionId());
         entity.setEmployeeId(rule.getEmployeeId());
-        entity.setValidFrom(rule.getValidPeriod().from());
-        entity.setValidTo(rule.getValidPeriod().to());
+        entity.setValidFrom(rule.getValidPeriod().start());
+        entity.setValidTo(rule.getValidPeriod().end());
         return entity;
     }
 }

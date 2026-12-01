@@ -3,38 +3,28 @@ package com.example.backend.payroll.domain.shared.model;
 import com.example.backend.payroll.domain.shared.exception.InvalidDateRangeException;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
-public record DateRange(LocalDate from, LocalDate to) {
+public record DateRange(LocalDate start, LocalDate end) {
     public DateRange {
-        if (from == null) {
-            throw new InvalidDateRangeException("from is required");
+        if (start == null) {
+            throw new InvalidDateRangeException("start must not be null");
         }
-        if (to != null && to.isBefore(from)) {
-            throw new InvalidDateRangeException("to must not be before from");
+        if (end != null && end.isBefore(start)) {
+            throw new InvalidDateRangeException("end must not be before start");
         }
-    }
-
-    public static DateRange of(LocalDate from, LocalDate to) {
-        return new DateRange(from, to);
-    }
-
-    public static DateRange openEnded(LocalDate from) {
-        return new DateRange(from, null);
+        if (end.isBefore(start)) {
+            throw new InvalidDateRangeException("end must not be before start");
+        }
     }
 
     public boolean contains(LocalDate date) {
-        if (date == null) {
-            return false;
-        }
-        return !date.isBefore(from) && (to == null || !date.isAfter(to));
+        Objects.requireNonNull(date, "date must not be null");
+        return !date.isBefore(start) && !date.isAfter(end);
     }
 
     public boolean overlaps(DateRange other) {
-        if (other == null) {
-            return false;
-        }
-        boolean startsBeforeOtherEnds = other.to == null || !this.from.isAfter(other.to);
-        boolean endsAfterOtherStarts = this.to == null || !this.to.isBefore(other.from);
-        return startsBeforeOtherEnds && endsAfterOtherStarts;
+        Objects.requireNonNull(other, "other must not be null");
+        return !start.isAfter(other.end) && !end.isBefore(other.start);
     }
 }

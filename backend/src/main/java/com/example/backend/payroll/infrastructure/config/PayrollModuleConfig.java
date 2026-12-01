@@ -9,10 +9,8 @@ import com.example.backend.payroll.domain.accrual.policy.NightShiftPolicy;
 import com.example.backend.payroll.domain.accrual.policy.OvertimePolicy;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
 import com.example.backend.payroll.domain.accrual.service.AccrualCalculator;
-import com.example.backend.payroll.domain.base.port.TariffRateRepository;
+import com.example.backend.payroll.domain.base.policy.BasePayResolver;
 import com.example.backend.payroll.domain.base.port.WorkNormRepository;
-import com.example.backend.payroll.domain.base.rate.*;
-import com.example.backend.payroll.domain.base.service.BaseSalaryCalculator;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
 import com.example.backend.payroll.domain.core.service.PayrollCalculator;
 import com.example.backend.payroll.domain.deduction.policy.DeductionPolicy;
@@ -27,14 +25,12 @@ import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
-import com.example.backend.position.api.PositionLookup;
 import com.example.backend.timesheet.api.TimeSheetLookup;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
-import java.util.List;
 
 @Configuration
 @EnableConfigurationProperties(PayrollPolicyProperties.class)
@@ -81,7 +77,7 @@ public class PayrollModuleConfig {
 
     @Bean
     public PayrollCalculator payrollCalculator(
-            BaseSalaryCalculator baseCalculator,
+            BasePayResolver basePayResolver,
             AccrualCalculator accrualCalculator,
             StatutoryCalculator statutoryCalculator,
             DeductionCalculator deductionCalculator,
@@ -89,52 +85,12 @@ public class PayrollModuleConfig {
             EmployerCalculator employerCalculator
     ) {
         return new PayrollCalculator(
-                baseCalculator,
+                basePayResolver,
                 accrualCalculator,
                 statutoryCalculator,
                 deductionCalculator,
                 netCalculator,
                 employerCalculator);
-    }
-
-    @Bean
-    public BaseSalaryCalculator baseSalaryCalculator(RateCalculationStrategyRegistry registry) {
-        return new BaseSalaryCalculator(registry);
-    }
-
-    @Bean
-    public DailyRateStrategy dailyRateStrategy() {
-        return new DailyRateStrategy();
-    }
-
-    @Bean
-    public HourlyRateStrategy hourlyRateStrategy() {
-        return new HourlyRateStrategy();
-    }
-
-    @Bean
-    public MonthlyRateStrategy monthlyRateStrategy() {
-        return new MonthlyRateStrategy();
-    }
-
-    @Bean
-    public PieceworkRateStrategy pieceworkRateStrategy() {
-        return new PieceworkRateStrategy();
-    }
-
-    @Bean
-    public RateCalculationStrategyRegistry rateCalculationStrategyRegistry(
-            DailyRateStrategy dailyRateStrategy,
-            HourlyRateStrategy hourlyRateStrategy,
-            MonthlyRateStrategy monthlyRateStrategy,
-            PieceworkRateStrategy pieceworkRateStrategy
-    ) {
-        return new RateCalculationStrategyRegistry(List.of(
-                dailyRateStrategy,
-                hourlyRateStrategy,
-                monthlyRateStrategy,
-                pieceworkRateStrategy
-        ));
     }
 
     @Bean
@@ -176,7 +132,6 @@ public class PayrollModuleConfig {
     public CalculatePayrollUseCase calculatePayrollUseCase(
             PayrollCalculator payrollCalculator,
             PayrollRepository payrollRepository,
-            TariffRateRepository tariffRateRepository,
             WorkNormRepository workNormRepository,
             BonusRuleRepository bonusRuleRepository,
             StatutoryRateRepository statutoryRateRepository,
@@ -189,7 +144,6 @@ public class PayrollModuleConfig {
         return new CalculatePayrollUseCase(
                 payrollCalculator,
                 payrollRepository,
-                tariffRateRepository,
                 workNormRepository,
                 bonusRuleRepository,
                 statutoryRateRepository,
@@ -219,15 +173,6 @@ public class PayrollModuleConfig {
     @Bean
     public BonusRuleService bonusRuleService(BonusRuleRepository bonusRuleRepository) {
         return new BonusRuleService(bonusRuleRepository);
-    }
-
-    @Bean
-    public TariffRateService tariffRateService(
-            TariffRateRepository repo,
-            RateCalculationStrategyRegistry registry,
-            PositionLookup positionLookup
-    ) {
-        return new TariffRateService(repo, registry, positionLookup);
     }
 
     @Bean

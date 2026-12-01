@@ -3,13 +3,13 @@ package com.example.backend.payroll.application.usecase;
 import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.payroll.api.dto.payroll.CalculatePayrollCommand;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
-import com.example.backend.payroll.domain.base.port.TariffRateRepository;
 import com.example.backend.payroll.domain.base.port.WorkNormRepository;
 import com.example.backend.payroll.domain.core.model.Payroll;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
 import com.example.backend.payroll.domain.core.service.PayrollCalculator;
 import com.example.backend.payroll.domain.deduction.port.DeductionRepository;
 import com.example.backend.payroll.domain.employer.port.EmployerContributionRepository;
+import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
 import com.example.backend.timesheet.api.TimeSheetLookup;
@@ -19,12 +19,12 @@ import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Map;
 
 @RequiredArgsConstructor
 public class CalculatePayrollUseCase {
     private final PayrollCalculator payrollCalculator;
     private final PayrollRepository payrollRepository;
-    private final TariffRateRepository tariffRateRepository;
     private final WorkNormRepository workNormRepository;
     private final BonusRuleRepository bonusRuleRepository;
     private final StatutoryRateRepository statutoryRateRepository;
@@ -89,6 +89,11 @@ public class CalculatePayrollUseCase {
         BigDecimal overtime = result.hoursByType().get(TimeSheetEntryType.OVERTIME);
         BigDecimal night = result.hoursByType().get(TimeSheetEntryType.NIGHT);
         BigDecimal holiday = result.hoursByType().get(TimeSheetEntryType.HOLIDAY);
-        return HoursSummary.of(regular, overtime, night, holiday);
+        return HoursSummary.of(Map.of(
+                HourType.REGULAR, regular,
+                HourType.OVERTIME, overtime,
+                HourType.NIGHT, night,
+                HourType.HOLIDAY, holiday
+        ));
     }
 }

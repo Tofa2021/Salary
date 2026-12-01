@@ -68,8 +68,8 @@ public class EmployerContributionService {
                 contribution.getId(),
                 contribution.getCode(),
                 contribution.getRate().value(),
-                contribution.getValidPeriod().from(),
-                contribution.getValidPeriod().to()
+                contribution.getValidPeriod().start(),
+                contribution.getValidPeriod().end()
         );
     }
 }

@@ -75,7 +75,7 @@ public class JpaDeductionRepository implements DeductionRepository {
                         ? Money.of(entity.getFixedAmount(), Currency.getInstance(entity.getCurrency()))
                         : null,
                 entity.getBase() != null ? Base.valueOf(entity.getBase()) : null,
-                DateRange.of(entity.getValidFrom(), entity.getValidTo())
+                new DateRange(entity.getValidFrom(), entity.getValidTo())
         );
     }
 
@@ -96,8 +96,8 @@ public class JpaDeductionRepository implements DeductionRepository {
 
         entity.setBase(deduction.getBase().name());
 
-        entity.setValidFrom(deduction.getValidPeriod().from());
-        entity.setValidTo(deduction.getValidPeriod().to());
+        entity.setValidFrom(deduction.getValidPeriod().start());
+        entity.setValidTo(deduction.getValidPeriod().end());
 
         return entity;
     }

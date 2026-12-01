@@ -19,23 +19,22 @@ public class JpaWorkNormRepository implements WorkNormRepository {
 
     @Override
     public WorkNorm save(WorkNorm norm) {
-        return toDomain(springDataWorkNormRepository.save(toEntity(norm)));
+        WorkNormJpaEntity entity = springDataWorkNormRepository
+                .findByYearAndMonth(norm.year(), norm.month())
+                .orElseGet(WorkNormJpaEntity::new);
+        entity.setYear(norm.year());
+        entity.setMonth(norm.month());
+        entity.setNormHours(norm.normHours());
+        return toDomain(springDataWorkNormRepository.save(entity));
     }
 
     @Override
     public void delete(WorkNorm norm) {
-        springDataWorkNormRepository.delete(toEntity(norm));
+        springDataWorkNormRepository.findByYearAndMonth(norm.year(), norm.month())
+                .ifPresent(springDataWorkNormRepository::delete);
     }
 
     private WorkNorm toDomain(WorkNormJpaEntity entity) {
         return new WorkNorm(entity.getYear(), entity.getMonth(), entity.getNormHours());
-    }
-
-    private WorkNormJpaEntity toEntity(WorkNorm workNorm) {
-        WorkNormJpaEntity entity = new WorkNormJpaEntity();
-        entity.setYear(workNorm.year());
-        entity.setMonth(workNorm.month());
-        entity.setNormHours(workNorm.normHours());
-        return entity;
     }
 }

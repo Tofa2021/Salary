@@ -73,8 +73,8 @@ public class StatutoryRateService {
                 rate.getCode(),
                 rate.getRate() != null ? rate.getRate().value() : null,
                 rate.getThreshold() != null ? rate.getThreshold().amount() : null,
-                rate.getValidPeriod().from(),
-                rate.getValidPeriod().to()
+                rate.getValidPeriod().start(),
+                rate.getValidPeriod().end()
         );
     }
 

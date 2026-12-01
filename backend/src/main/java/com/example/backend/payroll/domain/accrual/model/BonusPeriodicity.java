@@ -9,12 +9,20 @@ public enum BonusPeriodicity {
     ONE_TIME,
     ;
 
+    private static int quarterOf(LocalDate date) {
+        return (date.getMonthValue() - 1) / 3 + 1;
+    }
+
     public boolean appliesTo(LocalDate periodStart, LocalDate periodEnd, LocalDate ruleStart) {
-        int month = periodEnd.getMonthValue();
+        if (ruleStart == null || periodStart == null || periodEnd == null) {
+            return false;
+        }
         return switch (this) {
             case MONTHLY -> true;
-            case QUARTERLY -> month % 3 == 0;
-            case ANNUAL -> month == 12;
+            case QUARTERLY -> quarterOf(periodEnd) == quarterOf(ruleStart)
+                    && periodEnd.getYear() >= ruleStart.getYear();
+            case ANNUAL -> periodEnd.getMonthValue() == ruleStart.getMonthValue()
+                    && periodEnd.getYear() >= ruleStart.getYear();
             case ONE_TIME -> !ruleStart.isBefore(periodStart) && !ruleStart.isAfter(periodEnd);
         };
     }

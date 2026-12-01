@@ -1,5 +1,7 @@
 package com.example.backend.payroll.accrual;
 
+import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
+import com.example.backend.payroll.domain.accrual.model.AccrualLine;
 import com.example.backend.payroll.domain.accrual.model.BonusPeriodicity;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.accrual.model.BonusType;
@@ -13,122 +15,185 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Currency;
+import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class BonusPolicyTest {
-    private static final LocalDate PERIOD_START = LocalDate.of(2026, 3, 1);
-    private static final LocalDate PERIOD_END = LocalDate.of(2026, 3, 31);
+    private static final Currency BYN = Currency.getInstance("BYN");
+    private static final Currency USD = Currency.getInstance("USD");
+    private static final DateRange MARCH_2026 = new DateRange(
+            LocalDate.of(2026, 3, 1),
+            LocalDate.of(2026, 3, 31)
+    );
+
     private final BonusPolicy policy = new BonusPolicy();
 
     private static Money money(String amount) {
-        return Money.of(new BigDecimal(amount), Currency.getInstance("BYN"));
-    }
-
-    private static DateRange anyPeriod() {
-        return DateRange.of(LocalDate.of(2020, 1, 1), LocalDate.of(2030, 12, 31));
+        return Money.of(new BigDecimal(amount), BYN);
     }
 
     private static BonusRule percentGross(int percent) {
-        return BonusRule.create("Премия Gross", BonusType.PERCENT_GROSS, BonusPeriodicity.MONTHLY,
-                Percentage.of(BigDecimal.valueOf(percent)), null, null, null, 1L, anyPeriod());
+        return BonusRule.create(
+                "Премия Gross",
+                BonusType.PERCENT_GROSS,
+                BonusPeriodicity.MONTHLY,
+                null,
+                Percentage.of(BigDecimal.valueOf(percent)),
+                null,
+                1L,
+                null,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2030, 12, 31)
+        );
     }
 
-    private static BonusRule percentSalary(int percent) {
-        return BonusRule.create("Премия Оклад", BonusType.PERCENT_SALARY, BonusPeriodicity.MONTHLY,
-                Percentage.of(BigDecimal.valueOf(percent)), null, null, null, 1L, anyPeriod());
+    private static BonusRule percentBase(int percent) {
+        return BonusRule.create(
+                "Премия Оклад",
+                BonusType.PERCENT_BASE,
+                BonusPeriodicity.MONTHLY,
+                null,
+                Percentage.of(BigDecimal.valueOf(percent)),
+                null,
+                1L,
+                null,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2030, 12, 31)
+        );
     }
 
     private static BonusRule fixed(String amount) {
-        return BonusRule.create("Фикс премия", BonusType.FIXED, BonusPeriodicity.MONTHLY,
-                null, money(amount), null, null, 1L, anyPeriod());
+        return BonusRule.create(
+                "Фикс премия",
+                BonusType.FIXED,
+                BonusPeriodicity.MONTHLY,
+                money(amount),
+                null,
+                null,
+                1L,
+                null,
+                LocalDate.of(2020, 1, 1),
+                LocalDate.of(2030, 12, 31)
+        );
     }
 
     @Nested
-    class NoRule {
-
-        @Test
-        void null_rule_yields_zero_in_base_currency() {
-            Money result = policy.calculate(null, money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
-
-            assertThat(result).isEqualTo(Money.zero(Currency.getInstance("BYN")));
-        }
-    }
-
-    @Nested
-    class PercentGross {
+    class SingleCalculation {
 
         @Test
         void percent_of_gross_including_all_accruals() {
-            Money result = policy.calculate(
-                    percentGross(10), money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
+            Optional<AccrualLine> result = policy.calculateSingle(
+                    percentGross(10), BYN, money("1000"), money("1500"), null, null
+            );
 
-            assertThat(result).isEqualTo(money("150"));
+            assertThat(result).isPresent();
+            assertThat(result.get().amount()).isEqualTo(money("150"));
         }
 
         @Test
-        void zero_percent_yields_zero() {
-            Money result = policy.calculate(
-                    percentGross(0), money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
+        void zero_percent_yields_empty() {
+            Optional<AccrualLine> result = policy.calculateSingle(
+                    percentGross(0), BYN, money("1000"), money("1500"), null, null
+            );
 
-            assertThat(result).isEqualTo(Money.zero(Currency.getInstance("BYN")));
+            assertThat(result).isEmpty();
         }
-    }
-
-    @Nested
-    class PercentSalary {
 
         @Test
         void percent_of_base_salary_not_gross() {
-            Money result = policy.calculate(
-                    percentSalary(20), money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
+            Optional<AccrualLine> result = policy.calculateSingle(
+                    percentBase(20), BYN, money("1000"), money("1500"), null, null
+            );
 
-            assertThat(result).isEqualTo(money("200"));
+            assertThat(result).isPresent();
+            assertThat(result.get().amount()).isEqualTo(money("200"));
         }
-    }
-
-    @Nested
-    class Fixed {
 
         @Test
-        void ignores_base_and_gross() {
-            Money result = policy.calculate(
-                    fixed("300"), money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
+        void fixed_ignores_base_and_gross() {
+            Optional<AccrualLine> result = policy.calculateSingle(
+                    fixed("300"), BYN, money("1000"), money("1500"), null, null
+            );
 
-            assertThat(result).isEqualTo(money("300"));
+            assertThat(result).isPresent();
+            assertThat(result.get().amount()).isEqualTo(money("300"));
+        }
+
+        @Test
+        void rejects_mismatched_currency_on_fixed_bonus() {
+            BonusRule usdFixed = BonusRule.create(
+                    "USD бонус",
+                    BonusType.FIXED,
+                    BonusPeriodicity.MONTHLY,
+                    Money.of(new BigDecimal("100"), USD),
+                    null,
+                    null,
+                    1L,
+                    null,
+                    LocalDate.of(2026, 1, 1),
+                    null
+            );
+
+            assertThatThrownBy(() -> policy.calculateSingle(
+                    usdFixed, BYN, money("1000"), money("1000"), null, null
+            )).isInstanceOf(InvalidBonusRuleException.class);
         }
     }
 
     @Nested
-    class Periodicity {
+    class PeriodicityAndValidity {
 
         @Test
         void quarterly_bonus_applies_only_in_quarter_end_months() {
-            BonusRule quarterly = BonusRule.create("Квартальная", BonusType.FIXED, BonusPeriodicity.QUARTERLY,
-                    null, money("500"), null, null, 1L, anyPeriod());
+            BonusRule quarterly = BonusRule.create(
+                    "Квартальная",
+                    BonusType.FIXED,
+                    BonusPeriodicity.QUARTERLY,
+                    money("500"),
+                    null,
+                    null,
+                    1L,
+                    null,
+                    LocalDate.of(2026, 1, 1),
+                    LocalDate.of(2026, 12, 31)
+            );
 
-            Money inFebruary = policy.calculate(quarterly, money("1000"), money("1000"), null, null,
-                    LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28));
-            Money inMarch = policy.calculate(quarterly, money("1000"), money("1000"), null, null,
-                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31));
+            DateRange february = new DateRange(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28));
+            DateRange march = new DateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31));
 
-            assertThat(inFebruary).isEqualTo(Money.zero(Currency.getInstance("BYN")));
-            assertThat(inMarch).isEqualTo(money("500"));
+            assertThat(policy.calculate(List.of(quarterly), february, BYN, money("1000"), null, null))
+                    .isEmpty();
+            assertThat(policy.calculate(List.of(quarterly), march, BYN, money("1000"), null, null))
+                    .extracting(AccrualLine::amount)
+                    .containsExactly(money("500"));
         }
 
         @Test
-        void one_time_bonus_applies_only_in_start_month() {
-            BonusRule oneTime = BonusRule.create("Разовая", BonusType.FIXED, BonusPeriodicity.ONE_TIME,
-                    null, money("400"), null, null, 1L,
-                    DateRange.of(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31)));
+        void one_time_bonus_applies_only_within_period() {
+            BonusRule oneTime = BonusRule.create(
+                    "Разовая",
+                    BonusType.FIXED,
+                    BonusPeriodicity.ONE_TIME,
+                    money("400"),
+                    null,
+                    null,
+                    1L,
+                    null,
+                    LocalDate.of(2026, 5, 15),
+                    LocalDate.of(2026, 5, 15)
+            );
 
-            Money inMay = policy.calculate(oneTime, money("1000"), money("1000"), null, null,
-                    LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31));
-            Money inJune = policy.calculate(oneTime, money("1000"), money("1000"), null, null,
-                    LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30));
+            DateRange may = new DateRange(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31));
+            DateRange june = new DateRange(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 30));
 
-            assertThat(inMay).isEqualTo(money("400"));
-            assertThat(inJune).isEqualTo(Money.zero(Currency.getInstance("BYN")));
+            assertThat(policy.calculate(List.of(oneTime), may, BYN, money("1000"), null, null))
+                    .extracting(AccrualLine::amount)
+                    .containsExactly(money("400"));
+            assertThat(policy.calculate(List.of(oneTime), june, BYN, money("1000"), null, null))
+                    .isEmpty();
         }
     }
 
@@ -137,15 +202,17 @@ class BonusPolicyTest {
 
         @Test
         void result_is_never_negative() {
-            for (BonusRule rule : new BonusRule[]{
+            for (BonusRule rule : List.of(
                     percentGross(0), percentGross(50),
-                    percentSalary(0), percentSalary(50),
+                    percentBase(0), percentBase(50),
                     fixed("0"), fixed("500")
-            }) {
-                Money result = policy.calculate(rule, money("1000"), money("1500"), null, null, PERIOD_START, PERIOD_END);
-                assertThat(result.isNegative())
+            )) {
+                Optional<AccrualLine> result = policy.calculateSingle(
+                        rule, BYN, money("1000"), money("1500"), null, null
+                );
+                result.ifPresent(line -> assertThat(line.amount().isNegative())
                         .as("rule type=%s", rule.getType())
-                        .isFalse();
+                        .isFalse());
             }
         }
     }

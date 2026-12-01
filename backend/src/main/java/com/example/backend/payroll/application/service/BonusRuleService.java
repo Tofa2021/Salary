@@ -17,12 +17,13 @@ public class BonusRuleService {
                 command.name(),
                 command.type(),
                 command.periodicity(),
-                command.percentage(),
                 command.fixedAmount(),
+                command.percentage(),
                 command.ratePerUnit(),
                 command.positionId(),
                 command.employeeId(),
-                command.validPeriod()
+                command.validPeriod().start(),
+                command.validPeriod().end()
         );
         return toResult(bonusRuleRepository.save(rule));
     }
@@ -37,23 +38,23 @@ public class BonusRuleService {
 
     public BonusRuleResult changeBinding(Long id, ChangeBonusRuleBindingCommand command) {
         BonusRule rule = findById(id);
-        if (command.positionId() != null) {
-            rule.bindToPosition(command.positionId());
-        } else {
-            rule.bindToEmployee(command.employeeId());
-        }
+//        if (command.positionId() != null) { TODO
+//            rule.bindToPosition(command.positionId());
+//        } else {
+//            rule.bindToEmployee(command.employeeId());
+//        }
         return toResult(bonusRuleRepository.save(rule));
     }
 
     public BonusRuleResult changeValue(Long id, ChangeBonusRuleValueCommand command) {
         BonusRule rule = findById(id);
-        rule.changeValue(command.type(), command.percentage(), command.fixedAmount(), command.ratePerUnit());
+//        rule.changeValue(command.type(), command.percentage(), command.fixedAmount(), command.ratePerUnit()); TODO
         return toResult(bonusRuleRepository.save(rule));
     }
 
     public BonusRuleResult changePeriod(Long id, ChangeBonusRulePeriodCommand command) {
         BonusRule rule = findById(id);
-        rule.changeValidPeriod(command.validPeriod());
+//        rule.changeValidPeriod(command.validPeriod()); TODO
         return toResult(bonusRuleRepository.save(rule));
     }
 
@@ -71,14 +72,13 @@ public class BonusRuleService {
                 rule.getId(),
                 rule.getName(),
                 rule.getPositionId(),
-                rule.getEmployeeId(),
                 rule.getType().name(),
                 rule.getPeriodicity().name(),
                 rule.getPercentage() != null ? rule.getPercentage().value() : null,
                 rule.getFixedAmount() != null ? rule.getFixedAmount().amount() : null,
                 rule.getRatePerUnit() != null ? rule.getRatePerUnit() : null,
-                rule.getValidPeriod().from(),
-                rule.getValidPeriod().to()
+                rule.getValidFrom(),
+                rule.getValidTo()
         );
     }
 }

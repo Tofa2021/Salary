@@ -33,7 +33,7 @@ public class JpaStatutoryRateRepository implements StatutoryRateRepository {
 
     @Override
     public boolean existsOverlapping(String code, DateRange period, Long excludeId) {
-        return springDataStatutoryRateRepository.existsOverlapping(code, period.from(), period.to(), excludeId);
+        return springDataStatutoryRateRepository.existsOverlapping(code, period.start(), period.end(), excludeId);
     }
 
     @Override
@@ -70,7 +70,7 @@ public class JpaStatutoryRateRepository implements StatutoryRateRepository {
                 entity.getThreshold() != null && entity.getThresholdCurrency() != null
                         ? Money.of(entity.getThreshold(), Currency.getInstance(entity.getThresholdCurrency()))
                         : null,
-                DateRange.of(entity.getValidFrom(), entity.getValidTo())
+                new DateRange(entity.getValidFrom(), entity.getValidTo())
         );
     }
 
@@ -83,8 +83,8 @@ public class JpaStatutoryRateRepository implements StatutoryRateRepository {
             entity.setThreshold(statutoryRate.getThreshold().amount());
             entity.setThresholdCurrency(statutoryRate.getThreshold().currency().getCurrencyCode());
         }
-        entity.setValidFrom(statutoryRate.getValidPeriod().from());
-        entity.setValidTo(statutoryRate.getValidPeriod().to());
+        entity.setValidFrom(statutoryRate.getValidPeriod().start());
+        entity.setValidTo(statutoryRate.getValidPeriod().end());
         return entity;
     }
 }

@@ -4,6 +4,7 @@ import com.example.backend.payroll.domain.base.exception.InvalidWorkNormExceptio
 import com.example.backend.payroll.domain.shared.model.Period;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 
 public record WorkNorm(int year, int month, BigDecimal normHours) {
     public WorkNorm {
@@ -21,12 +22,8 @@ public record WorkNorm(int year, int month, BigDecimal normHours) {
         }
     }
 
-    public static WorkNorm of(int year, int month, BigDecimal normHours) {
-        return new WorkNorm(year, month, normHours);
-    }
-
-    public static WorkNorm of(Period period, BigDecimal normHours) {
-        return new WorkNorm(period.year(), period.month(), normHours);
+    public YearMonth yearMonth() {
+        return YearMonth.of(year, month);
     }
 
     public Period period() {

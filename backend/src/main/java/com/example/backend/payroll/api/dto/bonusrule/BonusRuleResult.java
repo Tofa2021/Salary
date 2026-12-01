@@ -7,7 +7,6 @@ public record BonusRuleResult(
         Long id,
         String name,
         Long positionId,
-        Long employeeId,
         String type,
         String periodicity,
         BigDecimal percentage,
