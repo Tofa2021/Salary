@@ -6,7 +6,7 @@ import com.example.backend.payroll.domain.shared.model.Period;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 
-public record WorkNorm(int year, int month, BigDecimal normHours) {
+public record WorkNorm(int year, int month, BigDecimal normHours) { // FIXME take from employment contract
     public WorkNorm {
         if (month < 1 || month > 12) {
             throw new InvalidWorkNormException("month must be 1..12");

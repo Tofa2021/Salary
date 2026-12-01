@@ -2,11 +2,10 @@ import { FormEvent, useState } from 'react';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
 import { CreateTariffRateCommand, TariffRateResult } from '../../../api/tariff-rates';
 import { PositionResult } from '../../../api/positions';
-import { RateType } from '../../../types/common';
 import { DateRange } from '../../../types/date-range';
 import styles from './TariffRatesPage.module.css';
 
-const RATE_TYPE_LABELS: Record<RateType, string> = {
+const RATE_TYPE_LABELS: Record<string, string> = {
     MONTHLY: 'Месячный оклад',
     HOURLY: 'Почасовая',
     DAILY: 'Подённая',
@@ -41,7 +40,7 @@ export function TariffRateFormModal({
     );
     const [amount, setAmount] = useState(rate?.amount ? String(rate.amount) : '');
     const [currency, setCurrency] = useState(rate?.currency ?? 'BYN');
-    const [type, setType] = useState<RateType>(rate?.type ?? RateType.MONTHLY);
+    // const [type, setType] = useState<RateType>(rate?.type ?? RateType.MONTHLY);
     const [validStart, setValidStart] = useState(rate?.validPeriod?.from ?? '');
     const [validEnd, setValidEnd] = useState(rate?.validPeriod?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -57,18 +56,18 @@ export function TariffRateFormModal({
     }
 
     function handleSubmit(e: FormEvent) {
-        e.preventDefault();
-        if (!validate()) return;
-        const validPeriod: DateRange = { from: validStart, to: validEnd || null };
-        const payload: CreateTariffRateCommand = {
-            positionId: Number(positionId),
-            amount: Number(amount),
-            currency,
-            type,
-            validPeriod,
-        };
-        if (isEdit && rate) onUpdate(rate.id, payload);
-        else onCreate(payload);
+        // e.preventDefault();
+        // if (!validate()) return;
+        // const validPeriod: DateRange = { from: validStart, to: validEnd || null };
+        // const payload: CreateTariffRateCommand = {
+        //     positionId: Number(positionId),
+        //     amount: Number(amount),
+        //     currency,
+        //     type,
+        //     validPeriod,
+        // };
+        // if (isEdit && rate) onUpdate(rate.id, payload);
+        // else onCreate(payload);
     }
 
     return (
@@ -108,7 +107,7 @@ export function TariffRateFormModal({
                             </Select>
                         )}
                     </FormField>
-                    <FormField label="Тип ставки" required>
+                    {/* <FormField label="Тип ставки" required>
                         {(p) => (
                             <Select
                                 {...p}
@@ -123,7 +122,7 @@ export function TariffRateFormModal({
                                 ))}
                             </Select>
                         )}
-                    </FormField>
+                    </FormField> */}
                     <FormField label="Сумма" required error={errors.amount}>
                         {(p) => (
                             <Input
