@@ -20,8 +20,8 @@ public class BonusRuleService {
                 command.fixedAmount(),
                 command.percentage(),
                 command.ratePerUnit(),
+                command.contractId(),
                 command.positionId(),
-                command.employeeId(),
                 command.validPeriod().start(),
                 command.validPeriod().end()
         );
@@ -38,23 +38,19 @@ public class BonusRuleService {
 
     public BonusRuleResult changeBinding(Long id, ChangeBonusRuleBindingCommand command) {
         BonusRule rule = findById(id);
-//        if (command.positionId() != null) { TODO
-//            rule.bindToPosition(command.positionId());
-//        } else {
-//            rule.bindToEmployee(command.employeeId());
-//        }
+        rule.changeBinding(command.contractId(), command.positionId());
         return toResult(bonusRuleRepository.save(rule));
     }
 
     public BonusRuleResult changeValue(Long id, ChangeBonusRuleValueCommand command) {
         BonusRule rule = findById(id);
-//        rule.changeValue(command.type(), command.percentage(), command.fixedAmount(), command.ratePerUnit()); TODO
+        rule.changeValue(command.type(), command.fixedAmount(), command.percentage(), command.ratePerUnit());
         return toResult(bonusRuleRepository.save(rule));
     }
 
     public BonusRuleResult changePeriod(Long id, ChangeBonusRulePeriodCommand command) {
         BonusRule rule = findById(id);
-//        rule.changeValidPeriod(command.validPeriod()); TODO
+        rule.changePeriod(command.validPeriod().start(), command.validPeriod().end());
         return toResult(bonusRuleRepository.save(rule));
     }
 
@@ -71,12 +67,13 @@ public class BonusRuleService {
         return new BonusRuleResult(
                 rule.getId(),
                 rule.getName(),
+                rule.getContractId(),
                 rule.getPositionId(),
                 rule.getType().name(),
                 rule.getPeriodicity().name(),
                 rule.getPercentage() != null ? rule.getPercentage().value() : null,
                 rule.getFixedAmount() != null ? rule.getFixedAmount().amount() : null,
-                rule.getRatePerUnit() != null ? rule.getRatePerUnit() : null,
+                rule.getRatePerUnit(),
                 rule.getValidFrom(),
                 rule.getValidTo()
         );

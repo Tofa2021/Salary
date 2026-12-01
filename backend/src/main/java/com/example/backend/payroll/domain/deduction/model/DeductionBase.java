@@ -1,6 +1,6 @@
 package com.example.backend.payroll.domain.deduction.model;
 
-public enum Base {
+public enum DeductionBase {
     GROSS,
     GROSS_MINUS_TAX,
 }

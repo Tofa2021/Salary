@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmployeeServiceRehireTest extends BaseEmployeeServiceTest {
+class EmployeeServiceRehireTest extends DeductionBaseEmployeeServiceTest {
 
     @Test
     void rehire_Success_ClearsDismissalDate() {

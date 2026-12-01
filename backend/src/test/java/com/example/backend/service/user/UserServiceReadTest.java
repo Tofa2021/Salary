@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-class UserServiceReadTest extends BaseUserServiceTest {
+class UserServiceReadTest extends DeductionBaseUserServiceTest {
 
     @Test
     void getById_Exists_Returns() {

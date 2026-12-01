@@ -12,9 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.List;
-
 @Service
 @RequiredArgsConstructor
 public class DeductionFacadeImpl implements DeductionFacade {
@@ -30,12 +27,6 @@ public class DeductionFacadeImpl implements DeductionFacade {
     @Transactional(readOnly = true)
     public DeductionResultDto getById(Long id) {
         return deductionService.getById(id);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<DeductionResultDto> getByEmployee(Long employeeId, LocalDate date) {
-        return deductionService.getByEmployee(employeeId, date);
     }
 
     @Override
@@ -58,13 +49,12 @@ public class DeductionFacadeImpl implements DeductionFacade {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<DeductionResultDto> getByEmployee(Long employeeId, PageRequest pageRequest) {
-        return deductionService.getByEmployee(employeeId, pageRequest);
+    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
+        return deductionService.getAll(pageRequest);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
-        return deductionService.getAll(pageRequest);
+    public PageResult<DeductionResultDto> getByContract(Long contractId, PageRequest pageRequest) {
+        return deductionService.getByContract(contractId, pageRequest);
     }
 }

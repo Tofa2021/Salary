@@ -5,11 +5,12 @@ import java.time.LocalDate;
 
 public record DeductionResultDto(
         Long id,
-        Long employeeId,
+        Long contractId,
         String type,
         String description,
         BigDecimal percentage,
         BigDecimal fixedAmount,
+        String currency,
         String base,
         LocalDate from,
         LocalDate to

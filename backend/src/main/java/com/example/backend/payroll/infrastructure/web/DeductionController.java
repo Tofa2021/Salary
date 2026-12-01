@@ -36,13 +36,13 @@ public class DeductionController {
         return facade.getAll(new PageRequest(page, size));
     }
 
-    @GetMapping("/employee/{employeeId}")
-    public PageResult<DeductionResultDto> getByEmployee(
-            @PathVariable Long employeeId,
+    @GetMapping("/contract/{contractId}")
+    public PageResult<DeductionResultDto> getByContract(
+            @PathVariable Long contractId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        return facade.getByEmployee(employeeId, new PageRequest(page, size));
+        return facade.getByContract(contractId, new PageRequest(page, size));
     }
 
     @PatchMapping("/{id}/value")

@@ -129,71 +129,38 @@ public class BonusRule {
         return periodicity.appliesTo(period.start(), period.end(), validFrom);
     }
 
-//    public void update(
-//            String name,
-//            BonusType type,
-//            BonusPeriodicity periodicity,
-//            Percentage percentage,
-//            Money fixedAmount,
-//            BigDecimal ratePerUnit,
-//            Long positionId,
-//            Long employeeId,
-//            DateRange validPeriod
-//    ) {
-//        validate(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
-//        applyFields(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
-//    }
-//
-//    public void changeValue(BonusType type, Percentage percentage, Money fixedAmount, BigDecimal ratePerUnit) {
-//        validate(this.name, type, this.periodicity, percentage, fixedAmount, ratePerUnit, this.positionId, this.employeeId, this.validPeriod);
-//        this.type = type;
-//        this.percentage = percentage;
-//        this.fixedAmount = fixedAmount;
-//        this.ratePerUnit = ratePerUnit;
-//    }
-//
-//    public void changePeriodicity(BonusPeriodicity periodicity) {
-//        if (periodicity == null) {
-//            throw new InvalidBonusRuleException("periodicity must not be null");
-//        }
-//        this.periodicity = periodicity;
-//    }
-//
-//    public void rename(String name) {
-//        if (name == null || name.isBlank()) {
-//            throw new InvalidBonusRuleException("name must not be blank");
-//        }
-//        this.name = name;
-//    }
-//
-//    public void changeValidPeriod(DateRange validPeriod) {
-//        if (validPeriod == null) {
-//            throw new InvalidBonusRuleException("validPeriod is required");
-//        }
-//        this.validPeriod = validPeriod;
-//    }
-//
-//    public void bindToPosition(Long positionId) {
-//        if (positionId == null) {
-//            throw new InvalidBonusRuleException("positionId is required");
-//        }
-//        this.positionId = positionId;
-//        this.employeeId = null;
-//    }
-//
-//    public void bindToEmployee(Long employeeId) {
-//        if (employeeId == null) {
-//            throw new InvalidBonusRuleException("employeeId is required");
-//        }
-//        this.employeeId = employeeId;
-//        this.positionId = null;
-//    }
-//
-//    public boolean isActiveOn(LocalDate date) {
-//        return validPeriod.contains(date);
-//    }
-//
-//    public boolean isApplicableForPeriod(LocalDate periodStart, LocalDate periodEnd) {
-//        return isActiveOn(periodEnd) && periodicity.appliesTo(periodStart, periodEnd, validPeriod.start());
-//    }
+    public void changeBinding(Long contractId, Long positionId) {
+        if (contractId == null && positionId == null) {
+            throw new InvalidBonusRuleException("contractId or positionId is required");
+        }
+        this.contractId = contractId;
+        this.positionId = positionId;
+    }
+
+    public void changeValue(
+            BonusType type,
+            Money fixedAmount,
+            Percentage percentage,
+            BigDecimal ratePerUnit
+    ) {
+        if (type == null) {
+            throw new InvalidBonusRuleException("type is required");
+        }
+        validateParameters(type, fixedAmount, percentage, ratePerUnit);
+        this.type = type;
+        this.fixedAmount = fixedAmount;
+        this.percentage = percentage;
+        this.ratePerUnit = ratePerUnit;
+    }
+
+    public void changePeriod(LocalDate validFrom, LocalDate validTo) {
+        if (validFrom == null) {
+            throw new InvalidBonusRuleException("validFrom is required");
+        }
+        if (validTo != null && validTo.isBefore(validFrom)) {
+            throw new InvalidBonusRuleException("validTo cannot be before validFrom");
+        }
+        this.validFrom = validFrom;
+        this.validTo = validTo;
+    }
 }

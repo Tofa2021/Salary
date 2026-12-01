@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class EmployeeServiceGetTest extends BaseEmployeeServiceTest {
+class EmployeeServiceGetTest extends DeductionBaseEmployeeServiceTest {
 
     @Test
     void getById_Success() {

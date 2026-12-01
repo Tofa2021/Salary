@@ -17,7 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class BasePayCalculationTest {
+class DeductionBasePayCalculationTest {
 
     private static final Currency BYN = Currency.getInstance("BYN");
     private static final DateRange PERIOD = new DateRange(

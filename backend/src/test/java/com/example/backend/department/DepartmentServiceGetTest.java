@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-class DepartmentServiceGetTest extends BaseDepartmentServiceTest {
+class DepartmentServiceGetTest extends DeductionBaseDepartmentServiceTest {
 
     @Test
     void getById_Success() {

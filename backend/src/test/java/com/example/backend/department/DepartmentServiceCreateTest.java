@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class DepartmentServiceCreateTest extends BaseDepartmentServiceTest {
+class DepartmentServiceCreateTest extends DeductionBaseDepartmentServiceTest {
 
     @Test
     void create_WithoutParent_Success() {

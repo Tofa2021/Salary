@@ -1,7 +1,7 @@
 package com.example.backend.payroll.infrastructure.persistance.deduction;
 
-import com.example.backend.payroll.domain.deduction.model.Base;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
+import com.example.backend.payroll.domain.deduction.model.DeductionBase;
 import com.example.backend.payroll.domain.deduction.port.DeductionRepository;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
@@ -24,9 +24,10 @@ public class JpaDeductionRepository implements DeductionRepository {
     private final SpringDataDeductionRepository springDataDeductionRepository;
 
     @Override
-    public List<Deduction> findActiveByEmployeeOnDate(Long employeeId, LocalDate date) {
-        return springDataDeductionRepository.findActiveByEmployeeOnDate(employeeId, date).stream()
-                .map(this::toDomain).toList();
+    public List<Deduction> findActiveByContractOnDate(Long contractId, LocalDate date) {
+        return springDataDeductionRepository.findActiveByContractOnDate(contractId, date).stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     @Override
@@ -45,8 +46,8 @@ public class JpaDeductionRepository implements DeductionRepository {
     }
 
     @Override
-    public PageResult<Deduction> findByEmployee(Long employeeId, PageRequest pageRequest) {
-        return toPageResult(springDataDeductionRepository.findByEmployeeId(employeeId, toPageable(pageRequest)));
+    public PageResult<Deduction> findByContract(Long contractId, PageRequest pageRequest) {
+        return toPageResult(springDataDeductionRepository.findByContractId(contractId, toPageable(pageRequest)));
     }
 
     @Override
@@ -69,12 +70,15 @@ public class JpaDeductionRepository implements DeductionRepository {
 
     private Deduction toDomain(DeductionJpaEntity entity) {
         return Deduction.rehydrate(
-                entity.getId(), entity.getEmployeeId(), entity.getType(), entity.getDescription(),
+                entity.getId(),
+                entity.getContractId(),
+                entity.getType(),
+                entity.getDescription(),
                 entity.getPercentage() != null ? Percentage.of(entity.getPercentage()) : null,
                 entity.getFixedAmount() != null && entity.getCurrency() != null
                         ? Money.of(entity.getFixedAmount(), Currency.getInstance(entity.getCurrency()))
                         : null,
-                entity.getBase() != null ? Base.valueOf(entity.getBase()) : null,
+                entity.getBase() != null ? DeductionBase.valueOf(entity.getBase()) : null,
                 new DateRange(entity.getValidFrom(), entity.getValidTo())
         );
     }
@@ -82,10 +86,11 @@ public class JpaDeductionRepository implements DeductionRepository {
     private DeductionJpaEntity toEntity(Deduction deduction) {
         DeductionJpaEntity entity = new DeductionJpaEntity();
         entity.setId(deduction.getId());
-        entity.setEmployeeId(deduction.getEmployeeId());
+        entity.setContractId(deduction.getContractId());
         entity.setType(deduction.getType());
         entity.setDescription(deduction.getDescription());
         entity.setPercentage(deduction.getPercentage() != null ? deduction.getPercentage().value() : null);
+
         if (deduction.getFixedAmount() != null) {
             entity.setFixedAmount(deduction.getFixedAmount().amount());
             entity.setCurrency(deduction.getFixedAmount().currency().getCurrencyCode());
@@ -94,11 +99,9 @@ public class JpaDeductionRepository implements DeductionRepository {
             entity.setCurrency(null);
         }
 
-        entity.setBase(deduction.getBase().name());
-
+        entity.setBase(deduction.getBase() != null ? deduction.getBase().name() : null);
         entity.setValidFrom(deduction.getValidPeriod().start());
         entity.setValidTo(deduction.getValidPeriod().end());
-
         return entity;
     }
 }

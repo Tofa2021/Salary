@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmploymentContractServiceDeleteTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceDeleteTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void delete_success() {

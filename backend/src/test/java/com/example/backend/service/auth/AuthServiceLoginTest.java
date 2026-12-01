@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class AuthServiceLoginTest extends BaseAuthServiceTest {
+class AuthServiceLoginTest extends DeductionBaseAuthServiceTest {
 
     @Test
     void login_Valid_ReturnsTokens() {

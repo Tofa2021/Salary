@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmployeeServiceCreateTest extends BaseEmployeeServiceTest {
+class EmployeeServiceCreateTest extends DeductionBaseEmployeeServiceTest {
 
     @Test
     void create_ValidRequest_Success() {

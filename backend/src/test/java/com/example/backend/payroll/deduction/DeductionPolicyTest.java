@@ -1,7 +1,7 @@
 package com.example.backend.payroll.deduction;
 
-import com.example.backend.payroll.domain.deduction.model.Base;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
+import com.example.backend.payroll.domain.deduction.model.DeductionBase;
 import com.example.backend.payroll.domain.deduction.model.DeductionResult;
 import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import com.example.backend.payroll.domain.deduction.policy.DeductionPolicy;
@@ -59,7 +59,7 @@ class DeductionPolicyTest {
                 "Union 1%",
                 Percentage.of(new BigDecimal("1")),
                 null,
-                Base.GROSS,
+                DeductionBase.GROSS,
                 ACTIVE_RANGE
         );
 
@@ -83,7 +83,7 @@ class DeductionPolicyTest {
                 "Alimony 25%",
                 Percentage.of(new BigDecimal("25")),
                 null,
-                Base.GROSS_MINUS_TAX,
+                DeductionBase.GROSS_MINUS_TAX,
                 ACTIVE_RANGE
         );
 
@@ -140,7 +140,7 @@ class DeductionPolicyTest {
                 "Future court order",
                 Percentage.of(new BigDecimal("10")),
                 null,
-                Base.GROSS,
+                DeductionBase.GROSS,
                 DateRange.of(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31))
         );
         Deduction activeFirst = Deduction.create(
@@ -149,7 +149,7 @@ class DeductionPolicyTest {
                 "Alimony",
                 Percentage.of(new BigDecimal("25")),
                 null,
-                Base.GROSS_MINUS_TAX,
+                DeductionBase.GROSS_MINUS_TAX,
                 ACTIVE_RANGE
         );
         Deduction activeSecond = Deduction.create(
@@ -158,7 +158,7 @@ class DeductionPolicyTest {
                 "Union",
                 Percentage.of(new BigDecimal("1")),
                 null,
-                Base.GROSS,
+                DeductionBase.GROSS,
                 ACTIVE_RANGE
         );
 
@@ -183,7 +183,7 @@ class DeductionPolicyTest {
                 "Court 33.33%",
                 Percentage.of(new BigDecimal("33.33")),
                 null,
-                Base.GROSS_MINUS_TAX,
+                DeductionBase.GROSS_MINUS_TAX,
                 ACTIVE_RANGE
         );
 

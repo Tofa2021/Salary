@@ -16,7 +16,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-class AuthServiceRefreshTest extends BaseAuthServiceTest {
+class AuthServiceRefreshTest extends DeductionBaseAuthServiceTest {
 
     @Test
     void refresh_Valid_RotatesAndReturnsNewTokens() {

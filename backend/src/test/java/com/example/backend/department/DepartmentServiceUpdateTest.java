@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class DepartmentServiceUpdateTest extends BaseDepartmentServiceTest {
+class DepartmentServiceUpdateTest extends DeductionBaseDepartmentServiceTest {
 
     @Test
     void update_FullUpdate_Success() {

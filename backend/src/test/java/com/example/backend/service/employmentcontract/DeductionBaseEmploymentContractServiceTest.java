@@ -30,7 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
-abstract class BaseEmploymentContractServiceTest {
+abstract class DeductionBaseEmploymentContractServiceTest {
     protected static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
 
     @Mock

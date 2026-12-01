@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class TimeSheetCreateServiceTest extends BaseTimeSheetServiceTest {
+class TimeSheetCreateServiceTest extends DeductionBaseTimeSheetServiceTest {
 
     @Test
     void create_Valid_ReturnsDraft() {

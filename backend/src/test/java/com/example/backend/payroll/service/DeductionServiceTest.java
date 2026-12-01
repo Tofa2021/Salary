@@ -8,8 +8,8 @@ import com.example.backend.payroll.api.dto.deduction.DeductionResultDto;
 import com.example.backend.payroll.application.service.DeductionService;
 import com.example.backend.payroll.domain.deduction.exception.DeductionNotFoundException;
 import com.example.backend.payroll.domain.deduction.exception.InvalidDeductionException;
-import com.example.backend.payroll.domain.deduction.model.Base;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
+import com.example.backend.payroll.domain.deduction.model.DeductionBase;
 import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import com.example.backend.payroll.domain.deduction.port.DeductionRepository;
 import com.example.backend.payroll.domain.shared.model.Percentage;
@@ -44,7 +44,7 @@ class DeductionServiceTest {
 
     private static Deduction existingPercentageDeduction(Long id) {
         return Deduction.rehydrate(id, 42L, DeductionType.ALIMONY, "1/4",
-                Percentage.of(25), null, Base.GROSS, period2024());
+                Percentage.of(25), null, DeductionBase.GROSS, period2024());
     }
 
     private void employeeExists(Long id) {
@@ -65,7 +65,7 @@ class DeductionServiceTest {
 
             DeductionResultDto result = service.create(new CreateDeductionCommand(
                     42L, DeductionType.ALIMONY, "1/4",
-                    Percentage.of(25), null, Base.GROSS, period2024()));
+                    Percentage.of(25), null, DeductionBase.GROSS, period2024()));
 
             assertThat(result.id()).isEqualTo(1L);
             assertThat(result.employeeId()).isEqualTo(42L);
@@ -73,7 +73,7 @@ class DeductionServiceTest {
             ArgumentCaptor<Deduction> captor = ArgumentCaptor.forClass(Deduction.class);
             verify(repository).save(captor.capture());
             assertThat(captor.getValue().getPercentage()).isEqualTo(Percentage.of(25));
-            assertThat(captor.getValue().getBase()).isEqualTo(Base.GROSS);
+            assertThat(captor.getValue().getBase()).isEqualTo(DeductionBase.GROSS);
         }
 
         @Test
@@ -81,7 +81,7 @@ class DeductionServiceTest {
             when(employeeLookup.findById(999L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.create(new CreateDeductionCommand(
-                    999L, DeductionType.ALIMONY, null, Percentage.of(25), null, Base.GROSS, period2024())))
+                    999L, DeductionType.ALIMONY, null, Percentage.of(25), null, DeductionBase.GROSS, period2024())))
                     .isInstanceOf(InvalidDeductionException.class)
                     .hasMessageContaining("employee not found");
 
@@ -94,7 +94,7 @@ class DeductionServiceTest {
 
             assertThatThrownBy(() -> service.create(new CreateDeductionCommand(
                     42L, DeductionType.ALIMONY, null,
-                    Percentage.of(25), money("50"), Base.GROSS, period2024())))
+                    Percentage.of(25), money("50"), DeductionBase.GROSS, period2024())))
                     .isInstanceOf(InvalidDeductionException.class);
 
             verify(repository, never()).save(any());

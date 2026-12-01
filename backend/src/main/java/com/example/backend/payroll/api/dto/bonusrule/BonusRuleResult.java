@@ -6,6 +6,7 @@ import java.time.LocalDate;
 public record BonusRuleResult(
         Long id,
         String name,
+        Long contractId,
         Long positionId,
         String type,
         String periodicity,

@@ -123,7 +123,7 @@ class StatutoryRateTest {
     }
 
     @Nested
-    class TaxableBase {
+    class TaxableDeductionBase {
 
         @Test
         void returnsFullGrossWhenNoThreshold() {

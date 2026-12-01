@@ -24,7 +24,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-abstract class BaseEmployeeServiceTest {
+abstract class DeductionBaseEmployeeServiceTest {
 
     @Mock
     protected EmployeeRepository employeeRepository;

@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
 @ExtendWith(MockitoExtension.class)
-abstract class BaseAuthServiceTest {
+abstract class DeductionBaseAuthServiceTest {
 
     protected final Clock clock = Clock.fixed(
             LocalDateTime.of(2026, 1, 15, 12, 0).toInstant(ZoneOffset.UTC),

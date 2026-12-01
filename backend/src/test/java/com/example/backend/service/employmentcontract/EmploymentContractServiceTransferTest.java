@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmploymentContractServiceTransferTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceTransferTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void transfer_NewDepartmentAndPosition_Success() {

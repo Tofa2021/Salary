@@ -14,14 +14,14 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @Table(name = "deductions",
-        indexes = @Index(name = "idx_deduction_employee_date", columnList = "employee_id, valid_from"))
+        indexes = @Index(name = "idx_deduction_contract_date", columnList = "contract_id, valid_from"))
 public class DeductionJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
-    private Long employeeId;
+    @Column(name = "contract_id", nullable = false)
+    private Long contractId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "deduction_type", nullable = false, length = 30)

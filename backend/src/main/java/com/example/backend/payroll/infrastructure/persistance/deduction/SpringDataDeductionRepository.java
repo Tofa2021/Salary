@@ -12,11 +12,11 @@ import java.util.List;
 public interface SpringDataDeductionRepository extends JpaRepository<DeductionJpaEntity, Long> {
     @Query("""
             SELECT d FROM DeductionJpaEntity d
-            WHERE d.employeeId = :employeeId
+            WHERE d.contractId = :contractId
               AND d.validFrom <= :date
               AND (d.validTo IS NULL OR d.validTo >= :date)
             """)
-    List<DeductionJpaEntity> findActiveByEmployeeOnDate(@Param("employeeId") Long employeeId, @Param("date") LocalDate date);
+    List<DeductionJpaEntity> findActiveByContractOnDate(@Param("contractId") Long contractId, @Param("date") LocalDate date);
 
-    Page<DeductionJpaEntity> findByEmployeeId(Long employeeId, Pageable pageable);
+    Page<DeductionJpaEntity> findByContractId(Long contractId, Pageable pageable);
 }

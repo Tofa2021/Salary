@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmploymentContractServiceUpdateTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceUpdateTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void update_allFields_updatesEverything() {

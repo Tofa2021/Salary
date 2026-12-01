@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmploymentContractServiceCreateTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceCreateTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void create_Success() {

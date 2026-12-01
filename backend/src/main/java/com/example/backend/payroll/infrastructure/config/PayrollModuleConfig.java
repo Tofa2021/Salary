@@ -1,6 +1,7 @@
 package com.example.backend.payroll.infrastructure.config;
 
 import com.example.backend.employee.api.EmployeeLookup;
+import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.payroll.application.service.*;
 import com.example.backend.payroll.application.usecase.*;
 import com.example.backend.payroll.domain.accrual.policy.BonusPolicy;
@@ -181,8 +182,8 @@ public class PayrollModuleConfig {
     }
 
     @Bean
-    public DeductionService deductionService(DeductionRepository deductionRepository, EmployeeLookup employeeLookup) {
-        return new DeductionService(deductionRepository, employeeLookup);
+    public DeductionService deductionService(DeductionRepository deductionRepository, EmploymentContractLookup employmentContactLookup) {
+        return new DeductionService(deductionRepository, employmentContactLookup);
     }
 
     @Bean

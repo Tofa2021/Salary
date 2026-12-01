@@ -2,7 +2,6 @@ package com.example.backend.payroll.infrastructure.persistance.accrual;
 
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
-import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.shared.pagination.PageRequest;
@@ -71,14 +70,15 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
                 entity.getName(),
                 entity.getType(),
                 entity.getPeriodicity(),
-                entity.getPercentage() != null ? Percentage.of(entity.getPercentage()) : null,
                 entity.getFixedAmount() != null && entity.getCurrency() != null
                         ? Money.of(entity.getFixedAmount(), Currency.getInstance(entity.getCurrency()))
                         : null,
+                entity.getPercentage() != null ? Percentage.of(entity.getPercentage()) : null,
                 entity.getRatePerUnit() != null ? entity.getRatePerUnit() : null,
                 entity.getPositionId(),
-                entity.getEmployeeId(),
-                new DateRange(entity.getValidFrom(), entity.getValidTo())
+                entity.getContactId(),
+                entity.getValidFrom(),
+                entity.getValidTo()
         );
     }
 
@@ -95,9 +95,9 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
         }
         entity.setRatePerUnit(rule.getRatePerUnit());
         entity.setPositionId(rule.getPositionId());
-        entity.setEmployeeId(rule.getEmployeeId());
-        entity.setValidFrom(rule.getValidPeriod().start());
-        entity.setValidTo(rule.getValidPeriod().end());
+        entity.setContactId(rule.getContractId());
+        entity.setValidFrom(rule.getValidFrom());
+        entity.setValidTo(rule.getValidTo());
         return entity;
     }
 }

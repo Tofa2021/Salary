@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-class EmploymentContractServiceTerminateTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceTerminateTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void terminate_success_setsTerminationDate() {

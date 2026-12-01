@@ -33,8 +33,8 @@ public class BonusRuleJpaEntity {
     @Column(name = "position_id")
     private Long positionId;
 
-    @Column(name = "employee_id")
-    private Long employeeId;
+    @Column(name = "contract_id")
+    private Long contactId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "bonus_type", nullable = false, length = 30)

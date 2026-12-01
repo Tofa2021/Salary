@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class EmploymentContractServiceReadTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceReadTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void getById_Success() {

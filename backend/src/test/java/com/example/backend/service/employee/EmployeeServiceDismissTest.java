@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class EmployeeServiceDismissTest extends BaseEmployeeServiceTest {
+class EmployeeServiceDismissTest extends DeductionBaseEmployeeServiceTest {
 
     @Test
     void dismiss_Success_TerminatesActiveContractsAndKeepsClosedOnes() {

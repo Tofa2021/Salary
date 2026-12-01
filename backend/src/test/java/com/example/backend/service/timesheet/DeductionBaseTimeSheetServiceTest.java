@@ -25,7 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
-abstract class BaseTimeSheetServiceTest {
+abstract class DeductionBaseTimeSheetServiceTest {
     protected final Clock clock = Clock.fixed(
             LocalDateTime.of(2026, 1, 15, 12, 0)
                     .toInstant(ZoneOffset.UTC),
