@@ -1,0 +1,71 @@
+package com.example.backend.payroll.infrastructure.persistence.core;
+
+import com.example.backend.payroll.domain.core.model.PayrollStatus;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@Table(name = "payrolls",
+        uniqueConstraints = @UniqueConstraint(name = "uk_payroll_employee_period",
+                columnNames = {"contract_id", "period_year", "period_month"}))
+public class PayrollJpaEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "contract_id", nullable = false)
+    private Long contractId;
+
+    @Column(name = "employee_id", nullable = false)
+    private Long employeeId;
+
+    @Column(name = "period_year", nullable = false)
+    private int periodYear;
+
+    @Column(name = "period_month", nullable = false)
+    private int periodMonth;
+
+    @Column(nullable = false, length = 3)
+    private String currency;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PayrollStatus status;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal grossAmount;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal withholdingsAmount;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal netAmount;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal employerCostAmount;
+
+    @Column(name = "calculated_at")
+    private LocalDateTime calculatedAt;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
+    @Column(name = "approved_by")
+    private Long approvedBy;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    @OneToMany(mappedBy = "payroll", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PayrollLineJpaEntity> lines = new ArrayList<>();
+}

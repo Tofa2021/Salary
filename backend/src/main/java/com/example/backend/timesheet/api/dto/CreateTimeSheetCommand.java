@@ -5,6 +5,6 @@ import java.time.LocalDate;
 public record CreateTimeSheetCommand(
         LocalDate periodStart,
         LocalDate periodEnd,
-        Long employeeId
+        Long contractId
 ) {
 }

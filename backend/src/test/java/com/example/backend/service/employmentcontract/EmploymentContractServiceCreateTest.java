@@ -1,6 +1,9 @@
 package com.example.backend.service.employmentcontract;
 
 import com.example.backend.employee.api.dto.EmploymentContractResult;
+import com.example.backend.employee.domain.exception.employee.EmployeeDismissedException;
+import com.example.backend.employee.domain.exception.employee.EmployeeInvalidDepartmentException;
+import com.example.backend.employee.domain.exception.employee.EmployeeInvalidPositionException;
 import com.example.backend.employee.domain.exception.employee.EmployeeNotFoundException;
 import com.example.backend.employee.domain.exception.employmentcontract.EmploymentContractNumberAlreadyExistsException;
 import com.example.backend.employee.domain.exception.employmentcontract.InvalidEmploymentContractPeriodException;
@@ -15,15 +18,15 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-public class EmploymentContractServiceCreateTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceCreateTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void create_Success() {
@@ -44,7 +47,7 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
 
     @Test
     void create_EmployeeNotFound_Throws() {
-        when(employeeRepository.existsById(1L)).thenReturn(false);
+        when(employeeRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
                 .isInstanceOf(EmployeeNotFoundException.class)
@@ -54,9 +57,61 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
     }
 
     @Test
+    void create_DismissedEmployee_Throws() {
+        Employee dismissed = employee(1L, "T-001", LocalDate.of(2026, 5, 1));
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(dismissed));
+
+        assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
+                .isInstanceOf(EmployeeDismissedException.class);
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void create_StartDateBeforeEmployeeHireDate_Throws() {
+        Employee employee = employee(1L, "T-001");
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+
+        var command = createCommand(
+                "C-001", "INDEFINITE",
+                LocalDate.of(2025, 12, 1), null, true
+        );
+
+        assertThatThrownBy(() -> contractService.create(command))
+                .isInstanceOf(InvalidEmploymentContractPeriodException.class);
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void create_DepartmentNotFound_Throws() {
+        Employee employee = employee(1L, "T-001");
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+        when(contractRepository.existsByContractNumber(any())).thenReturn(false);
+        when(departmentLookup.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
+                .isInstanceOf(EmployeeInvalidDepartmentException.class);
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
+    void create_PositionNotFound_Throws() {
+        Employee employee = employee(1L, "T-001");
+        stubCreateBase(employee);
+        when(positionLookup.findById(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
+                .isInstanceOf(EmployeeInvalidPositionException.class);
+
+        verify(contractRepository, never()).save(any());
+    }
+
+    @Test
     void create_DuplicateContractNumber_Throws() {
         Employee employee = employee(1L, "T-001");
-        when(employeeRepository.existsById(1L)).thenReturn(true);
+        when(employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
         when(contractRepository.existsByContractNumber("C-001")).thenReturn(true);
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
@@ -68,8 +123,7 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
     @Test
     void create_EndDateBeforeStartDate_Throws() {
         Employee employee = employee(1L, "T-001");
-        when(employeeRepository.existsById(1L)).thenReturn(true);
-        when(contractRepository.existsByContractNumber(any())).thenReturn(false);
+        stubCreateBase(employee);
 
         var request = createCommand(
                 "C-001", "FIXED_TERM",
@@ -87,10 +141,9 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
     void create_MainJobAlreadyExists_Throws() {
         Employee employee = employee(1L, "T-001");
         EmploymentContract existing = contract(10L, employee);
-        when(employeeRepository.existsById(1L)).thenReturn(true);
-        when(contractRepository.existsByContractNumber(any())).thenReturn(false);
-        when(contractRepository.findOverlappingMainJob(eq(1L), any(), any(), any()))
-                .thenReturn(Optional.of(existing));
+        stubCreateBase(employee);
+        when(contractRepository.findOverlappingMainJobs(1L, null, LocalDate.of(2026, 1, 1), null))
+                .thenReturn(List.of(existing));
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", "INDEFINITE", true)))
                 .isInstanceOf(MainJobAlreadyExistsException.class);
@@ -105,16 +158,14 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
 
         contractService.create(createCommand("C-001", "CONTRACT", false));
 
-        verify(contractRepository, never())
-                .findOverlappingMainJob(any(), any(), any(), any());
+        verify(contractRepository, never()).findByEmployeeId(any());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"INVALID", "", "  "})
     void create_InvalidContractType_Throws(String type) {
         Employee employee = employee(1L, "T-001");
-        when(employeeRepository.existsById(1L)).thenReturn(true);
-        when(contractRepository.existsByContractNumber(any())).thenReturn(false);
+        stubCreateBase(employee);
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", type, true)))
                 .isInstanceOf(UnknownEmploymentContractTypeException.class);
@@ -126,8 +177,7 @@ public class EmploymentContractServiceCreateTest extends BaseEmploymentContractS
     @NullSource
     void create_NullContractType_Throws(String type) {
         Employee employee = employee(1L, "T-001");
-        when(employeeRepository.existsById(1L)).thenReturn(true);
-        when(contractRepository.existsByContractNumber(any())).thenReturn(false);
+        stubCreateBase(employee);
 
         assertThatThrownBy(() -> contractService.create(createCommand("C-001", type, true)))
                 .isInstanceOf(UnknownEmploymentContractTypeException.class);

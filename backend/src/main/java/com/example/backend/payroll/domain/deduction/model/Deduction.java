@@ -11,24 +11,28 @@ import java.time.LocalDate;
 @Getter
 public class Deduction {
     private Long id;
-    private Long employeeId;
+    private Long contractId;
     private DeductionType type;
     private String description;
     private Percentage percentage;
     private Money fixedAmount;
-    private Base base;
+    private DeductionBase base;
     private DateRange validPeriod;
 
     private Deduction() {
     }
 
     public static Deduction create(
-            Long employeeId, DeductionType type, String description,
-            Percentage percentage, Money fixedAmount, Base base,
+            Long contractId,
+            DeductionType type,
+            String description,
+            Percentage percentage,
+            Money fixedAmount,
+            DeductionBase base,
             DateRange validPeriod
     ) {
-        if (employeeId == null) {
-            throw new InvalidDeductionException("employeeId is required");
+        if (contractId == null) {
+            throw new InvalidDeductionException("contractId is required");
         }
         if (type == null) {
             throw new InvalidDeductionException("type is required");
@@ -36,18 +40,10 @@ public class Deduction {
         if (validPeriod == null) {
             throw new InvalidDeductionException("validPeriod is required");
         }
-        if (percentage == null && fixedAmount == null) {
-            throw new InvalidDeductionException("percentage or fixedAmount is required");
-        }
-        if (percentage != null && fixedAmount != null) {
-            throw new InvalidDeductionException("only one of percentage/fixedAmount");
-        }
-        if (percentage != null && base == null) {
-            throw new InvalidDeductionException("base required for percentage");
-        }
+        validateAmountConfig(percentage, fixedAmount, base);
 
         Deduction deduction = new Deduction();
-        deduction.employeeId = employeeId;
+        deduction.contractId = contractId;
         deduction.type = type;
         deduction.description = description;
         deduction.percentage = percentage;
@@ -58,39 +54,50 @@ public class Deduction {
     }
 
     public static Deduction rehydrate(
-            Long id, Long employeeId, DeductionType type, String description,
-            Percentage percentage, Money fixedAmount, Base base,
+            Long id, Long contractId, DeductionType type, String description,
+            Percentage percentage, Money fixedAmount, DeductionBase deductionBase,
             DateRange validPeriod
     ) {
         Deduction deduction = new Deduction();
         deduction.id = id;
-        deduction.employeeId = employeeId;
+        deduction.contractId = contractId;
         deduction.type = type;
         deduction.description = description;
         deduction.percentage = percentage;
         deduction.fixedAmount = fixedAmount;
-        deduction.base = base;
+        deduction.base = deductionBase;
         deduction.validPeriod = validPeriod;
         return deduction;
     }
 
-    public boolean appliesTo(LocalDate date) {
-        return validPeriod.contains(date);
-    }
-
-    public void changeValue(DeductionType type, String description, Percentage percentage, Money fixedAmount, Base base) {
-        if (type == null) {
-            throw new InvalidDeductionException("type is required");
-        }
+    private static void validateAmountConfig(
+            Percentage percentage,
+            Money fixedAmount,
+            DeductionBase base
+    ) {
         if (percentage == null && fixedAmount == null) {
             throw new InvalidDeductionException("percentage or fixedAmount is required");
         }
         if (percentage != null && fixedAmount != null) {
-            throw new InvalidDeductionException("only one of percentage/fixedAmount");
+            throw new InvalidDeductionException("only one of percentage or fixedAmount is allowed");
         }
         if (percentage != null && base == null) {
-            throw new InvalidDeductionException("base required for percentage");
+            throw new InvalidDeductionException("base is required for percentage deduction");
         }
+        if (fixedAmount != null && fixedAmount.isNegative()) {
+            throw new InvalidDeductionException("fixedAmount must not be negative");
+        }
+    }
+
+    public boolean appliesTo(LocalDate date) {
+        return date != null && validPeriod.contains(date);
+    }
+
+    public void changeValue(DeductionType type, String description, Percentage percentage, Money fixedAmount, DeductionBase base) {
+        if (type == null) {
+            throw new InvalidDeductionException("type is required");
+        }
+        validateAmountConfig(percentage, fixedAmount, base);
         this.type = type;
         this.description = description;
         this.percentage = percentage;

@@ -9,6 +9,7 @@ import com.example.backend.timesheet.domain.model.TimeSheetStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,14 +17,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class TimeSheetServiceApproveTest extends BaseTimeSheetServiceTest {
+class TimeSheetServiceApproveTest extends DeductionBaseTimeSheetServiceTest {
     private static final LocalDate START = LocalDate.of(2026, 1, 1);
     private static final LocalDate END = LocalDate.of(2026, 1, 31);
 
     @Test
     void approve_Submitted_SetsApproved() {
-        TimeSheet timeSheet = submitted(1L, START, END);
-        timeSheet.getEntries().add(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR));
+        TimeSheet timeSheet = submitted(1L, START, END, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR)));
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -46,6 +47,7 @@ class TimeSheetServiceApproveTest extends BaseTimeSheetServiceTest {
     @Test
     void approve_Draft_Throws() {
         TimeSheet timeSheet = timeSheet(1L, START, END);
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.approve(1L, 99L))
@@ -57,6 +59,7 @@ class TimeSheetServiceApproveTest extends BaseTimeSheetServiceTest {
     @Test
     void approve_AlreadyApproved_Throws() {
         TimeSheet timeSheet = approved(1L, START, END, 99L);
+        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.approve(1L, 99L))

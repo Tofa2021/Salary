@@ -36,6 +36,10 @@ public class EmployeeQueryService {
         return toResult(employee);
     }
 
+    public PageResult<EmployeeResult> getByDepartment(Long departmentId, PageRequest pageRequest) {
+        return employeeRepository.findByDepartmentId(departmentId, pageRequest).map(this::toResult);
+    }
+
     private Employee findEmployee(Long id) {
         return employeeRepository.findById(id)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
@@ -51,10 +55,7 @@ public class EmployeeQueryService {
                 employee.getEmail(),
                 employee.getPhone(),
                 employee.getHireDate(),
-                employee.getDismissalDate(),
-                employee.getEmploymentType() == null ? null : employee.getEmploymentType().name(),
-                employee.getDepartmentId(),
-                employee.getPositionId()
+                employee.getDismissalDate()
         );
     }
 }

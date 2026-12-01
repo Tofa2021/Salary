@@ -12,7 +12,7 @@ public class WorkNormService {
     private final WorkNormRepository workNormRepository;
 
     public WorkNormResult upsert(UpsertWorkNormCommand command) {
-        WorkNorm norm = WorkNorm.of(command.year(), command.month(), command.normHours());
+        WorkNorm norm = new WorkNorm(command.year(), command.month(), command.normHours());
         return toResult(workNormRepository.save(norm));
     }
 

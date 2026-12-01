@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DeductionRepository {
-    List<Deduction> findActiveByEmployeeOnDate(Long employeeId, LocalDate date);
+    List<Deduction> findActiveByContractOnDate(Long contractId, LocalDate date);
 
     Deduction save(Deduction deduction);
 
@@ -17,7 +17,7 @@ public interface DeductionRepository {
 
     Optional<Deduction> findById(Long id);
 
-    PageResult<Deduction> findByEmployee(Long employeeId, PageRequest pageRequest);
+    PageResult<Deduction> findByContract(Long contractId, PageRequest pageRequest);
 
     PageResult<Deduction> findAll(PageRequest pageRequest);
 }

@@ -1,6 +1,5 @@
 package com.example.backend.employee.domain.port;
 
-import com.example.backend.employee.domain.model.ContractType;
 import com.example.backend.employee.domain.model.EmploymentContract;
 
 import java.time.LocalDate;
@@ -18,14 +17,11 @@ public interface EmploymentContractRepository {
 
     void delete(EmploymentContract contract);
 
-    List<EmploymentContract> findExpiring(ContractType contractType, LocalDate today, LocalDate to);
+    List<EmploymentContract> findExpiring(LocalDate today, LocalDate to);
 
     Optional<EmploymentContract> findById(Long id);
 
-    Optional<EmploymentContract> findOverlappingMainJob(
-            Long employeeId,
-            Long excludeContractId,
-            LocalDate start,
-            LocalDate end
-    );
+    List<EmploymentContract> findOverlappingMainJobs(Long employeeId, Long excludeContractId, LocalDate start, LocalDate end);
+
+    boolean existsByPositionId(Long id);
 }

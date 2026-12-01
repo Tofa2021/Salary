@@ -1,7 +1,9 @@
 package com.example.backend.payroll.deduction;
 
 import com.example.backend.payroll.domain.deduction.model.Deduction;
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
+import com.example.backend.payroll.domain.deduction.model.DeductionLine;
+import com.example.backend.payroll.domain.deduction.model.DeductionSummary;
+import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import com.example.backend.payroll.domain.deduction.policy.DeductionPolicy;
 import com.example.backend.payroll.domain.deduction.service.DeductionCalculator;
 import com.example.backend.payroll.domain.shared.model.Money;
@@ -30,19 +32,24 @@ class DeductionCalculatorTest {
     @InjectMocks
     private DeductionCalculator deductionCalculator;
 
+    private static Money money(String amount) {
+        return Money.of(new BigDecimal(amount), BYN);
+    }
+
     @Test
     void delegatesToPolicy() {
-        Money gross = Money.of(new BigDecimal("3000.00"), BYN);
-        Money tax = Money.of(new BigDecimal("390.00"), BYN);
+        Money gross = money("3000.00");
+        Money tax = money("390.00");
         List<Deduction> deductions = List.of(mock(Deduction.class));
         LocalDate date = LocalDate.of(2026, 10, 31);
-        List<DeductionResult> expected = List.of(
-                new DeductionResult("UNION", "Union fee", new BigDecimal("30.00"))
+        DeductionSummary expected = new DeductionSummary(
+                List.of(new DeductionLine(DeductionType.UNION, "UNION", "Union fee", money("30.00"))),
+                money("30.00")
         );
 
         when(deductionPolicy.calculate(gross, tax, deductions, date)).thenReturn(expected);
 
-        List<DeductionResult> actual = deductionCalculator.calculate(gross, tax, deductions, date);
+        DeductionSummary actual = deductionCalculator.calculate(gross, tax, deductions, date);
 
         assertThat(actual).isEqualTo(expected);
         verify(deductionPolicy).calculate(gross, tax, deductions, date);

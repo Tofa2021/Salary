@@ -1,30 +1,32 @@
 package com.example.backend.payroll.core;
 
+import com.example.backend.payroll.domain.accrual.model.AccrualLine;
 import com.example.backend.payroll.domain.accrual.model.AccrualResult;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.accrual.service.AccrualCalculator;
+import com.example.backend.payroll.domain.base.model.BasePayInput;
+import com.example.backend.payroll.domain.base.model.BasePayResult;
 import com.example.backend.payroll.domain.base.model.SalesSummary;
-import com.example.backend.payroll.domain.base.model.TariffRate;
 import com.example.backend.payroll.domain.base.model.WorkVolumeSummary;
-import com.example.backend.payroll.domain.base.service.BaseSalaryCalculator;
-import com.example.backend.payroll.domain.core.model.Payroll;
-import com.example.backend.payroll.domain.core.model.PayrollInput;
-import com.example.backend.payroll.domain.core.model.PayrollStatus;
+import com.example.backend.payroll.domain.base.policy.BasePayResolver;
+import com.example.backend.payroll.domain.core.model.*;
 import com.example.backend.payroll.domain.core.service.PayrollCalculator;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
+import com.example.backend.payroll.domain.deduction.model.DeductionSummary;
 import com.example.backend.payroll.domain.deduction.service.DeductionCalculator;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
+import com.example.backend.payroll.domain.employer.model.EmployerLine;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
 import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
 import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
-import com.example.backend.payroll.domain.shared.model.HoursSummary;
-import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.*;
 import com.example.backend.payroll.domain.shared.model.Period;
+import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
+import com.example.backend.shared.model.PaymentSystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,20 +37,25 @@ import java.math.BigDecimal;
 import java.time.*;
 import java.util.Currency;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollCalculatorTest {
     private static final Currency BYN = Currency.getInstance("BYN");
+    private static final Long CONTRACT_ID = 15L;
     private static final Long EMPLOYEE_ID = 7L;
     private static final LocalDate PERIOD_START = LocalDate.of(2026, 10, 1);
     private static final LocalDate PERIOD_END = LocalDate.of(2026, 10, 31);
+    private static final DateRange PERIOD_RANGE = new DateRange(PERIOD_START, PERIOD_END);
     private static final Instant FIXED_INSTANT = Instant.parse("2026-11-01T08:15:30Z");
 
     @Mock
-    private BaseSalaryCalculator baseCalculator;
+    private BasePayResolver basePayResolver;
 
     @Mock
     private AccrualCalculator accrualCalculator;
@@ -74,7 +81,7 @@ class PayrollCalculatorTest {
     @BeforeEach
     void setUp() {
         payrollCalculator = new PayrollCalculator(
-                baseCalculator,
+                basePayResolver,
                 accrualCalculator,
                 statutoryCalculator,
                 deductionCalculator,
@@ -84,24 +91,45 @@ class PayrollCalculatorTest {
     }
 
     @Test
-    void calculatesCompletePayroll() {
+    void calculatesCompletePayrollAndBuildsLines() {
         Period period = Period.of(2026, 10);
-        HoursSummary hours = mock(HoursSummary.class);
+        HoursSummary hours = HoursSummary.of(Map.of(
+                HourType.REGULAR, new BigDecimal("168"),
+                HourType.OVERTIME, new BigDecimal("4"),
+                HourType.NIGHT, new BigDecimal("0"),
+                HourType.HOLIDAY, new BigDecimal("0")
+        ));
         BigDecimal normHours = new BigDecimal("168");
-        WorkVolumeSummary volume = mock(WorkVolumeSummary.class);
-        SalesSummary sales = mock(SalesSummary.class);
-        TariffRate rate = mock(TariffRate.class);
-        List<BonusRule> bonusRules = List.of(mock(BonusRule.class));
-        StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
-        StatutoryRate socialRate = mock(StatutoryRate.class);
-        List<Deduction> deductionsInput = List.of(mock(Deduction.class));
-        List<EmployerContribution> employerContributionsInput = List.of(mock(EmployerContribution.class));
+        WorkVolumeSummary volume = null;
+        SalesSummary sales = null;
+        Money rateAmount = money("2000.00");
+        BigDecimal tariffCoeff = BigDecimal.ONE;
+        List<BonusRule> bonusRules = List.of();
+        StatutoryRate incomeTaxRate = null;
+        StatutoryRate socialRate = null;
+        List<Deduction> deductionsInput = List.of();
+        List<EmployerContribution> employerContributionsInput = List.of();
         Clock clock = Clock.fixed(FIXED_INSTANT, ZoneOffset.UTC);
 
         PayrollInput input = new PayrollInput(
-                EMPLOYEE_ID, period, hours, normHours, volume, sales,
-                rate, bonusRules, incomeTaxRate, socialRate,
-                deductionsInput, employerContributionsInput, clock
+                CONTRACT_ID,
+                EMPLOYEE_ID,
+                BYN,
+                PaymentSystem.HOURLY_RATE,
+                rateAmount,
+                tariffCoeff,
+                null,
+                period,
+                hours,
+                normHours,
+                volume,
+                sales,
+                bonusRules,
+                incomeTaxRate,
+                socialRate,
+                deductionsInput,
+                employerContributionsInput,
+                clock
         );
 
         Money base = money("2000.00");
@@ -111,51 +139,69 @@ class PayrollCalculatorTest {
         Money tax = money("325.00");
         Money socialEmployee = money("25.00");
         Money totalStatutory = money("350.00");
-        List<DeductionResult> deductionResults = List.of(mock(DeductionResult.class));
-        NetResult netResult = new NetResult(money("450.00"), money("2050.00"));
+        DeductionSummary deductionSummary = new DeductionSummary(List.of(), money("0.00"));
+        NetResult netResult = new NetResult(money("350.00"), money("2150.00"));
         Money totalEmployerContributions = money("850.00");
         Money employerCost = money("3350.00");
 
-        AccrualResult accrualResult = mock(AccrualResult.class);
-        when(accrualResult.total()).thenReturn(accrualTotal);
+        BasePayResult basePayResult = new BasePayResult(base, hourlyRate, "Description");
+        AccrualResult accrualResult = new AccrualResult(
+                List.of(new AccrualLine("OVERTIME", "Overtime pay", accrualTotal)),
+                accrualTotal
+        );
+        StatutoryResult statutoryResult = new StatutoryResult(
+                tax,
+                socialEmployee,
+                List.of(
+                        new StatutoryLine("INCOME_TAX", "Income tax", tax),
+                        new StatutoryLine("SOCIAL_EMPLOYEE", "Social employee", socialEmployee)
+                )
+        );
+        EmployerResult employerResult = new EmployerResult(
+                List.of(new EmployerLine("SOCIAL_EMPLOYER", "Social employer", totalEmployerContributions)),
+                totalEmployerContributions,
+                employerCost
+        );
 
-        StatutoryResult statutoryResult = mock(StatutoryResult.class);
-        when(statutoryResult.tax()).thenReturn(tax);
-        when(statutoryResult.socialEmployee()).thenReturn(socialEmployee);
-
-        EmployerResult employerResult = mock(EmployerResult.class);
-        when(employerResult.totalContributions()).thenReturn(totalEmployerContributions);
-        when(employerResult.employerCost()).thenReturn(employerCost);
-
-        when(baseCalculator.calculate(rate, hours, volume, sales, normHours)).thenReturn(base);
-        when(rate.hourlyRate(normHours)).thenReturn(hourlyRate);
+        when(basePayResolver.resolve(any(BasePayInput.class))).thenReturn(basePayResult);
         when(accrualCalculator.calculate(
-                base, hourlyRate, hours, bonusRules, volume, sales, PERIOD_START, PERIOD_END
+                PERIOD_RANGE, BYN, base, hourlyRate, hours, bonusRules, volume, sales
         )).thenReturn(accrualResult);
+        when(accrualCalculator.calculateGross(base, accrualResult)).thenReturn(expectedGross);
         when(statutoryCalculator.calculate(expectedGross, incomeTaxRate, socialRate)).thenReturn(statutoryResult);
-        when(deductionCalculator.calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END))
-                .thenReturn(deductionResults);
-        when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionResults)).thenReturn(netResult);
-        when(employerCalculator.calculate(expectedGross, employerContributionsInput, PERIOD_END)).thenReturn(employerResult);
+        when(deductionCalculator.calculate(expectedGross, tax, deductionsInput, PERIOD_END))
+                .thenReturn(deductionSummary);
+        when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionSummary)).thenReturn(netResult);
+        when(employerCalculator.calculate(expectedGross, employerContributionsInput, PERIOD_END))
+                .thenReturn(employerResult);
 
         Payroll result = payrollCalculator.calculate(input);
 
+        assertThat(result.getContractId()).isEqualTo(CONTRACT_ID);
         assertThat(result.getEmployeeId()).isEqualTo(EMPLOYEE_ID);
-        assertThat(result.getPeriod()).isEqualTo(period);
+        assertThat(result.getPeriod()).isEqualTo(PERIOD_RANGE);
+        assertThat(result.getCurrency()).isEqualTo(BYN);
         assertThat(result.getStatus()).isEqualTo(PayrollStatus.CALCULATED);
-        assertThat(result.getBase()).isEqualTo(base);
         assertThat(result.getGross()).isEqualTo(expectedGross);
-        assertThat(result.getTax()).isEqualTo(tax);
-        assertThat(result.getSocialEmployee()).isEqualTo(socialEmployee);
-        assertThat(result.getDeductions()).containsExactlyElementsOf(deductionResults);
-        assertThat(result.getNet()).isEqualTo(netResult.net());
-        assertThat(result.getEmployerContributions()).isEqualTo(totalEmployerContributions);
+        assertThat(result.getWithholdings()).isEqualTo(totalStatutory);
+        assertThat(result.getNet()).isEqualTo(money("2150.00"));
         assertThat(result.getEmployerCost()).isEqualTo(employerCost);
         assertThat(result.getCalculatedAt()).isEqualTo(LocalDateTime.ofInstant(FIXED_INSTANT, ZoneOffset.UTC));
+        assertThat(result.getLines())
+                .extracting(PayrollLine::type)
+                .containsExactly(
+                        PayrollLineType.BASE,
+                        PayrollLineType.OVERTIME,
+                        PayrollLineType.STATUTORY_WITHHOLDING,
+                        PayrollLineType.STATUTORY_WITHHOLDING,
+                        PayrollLineType.EMPLOYER_CONTRIBUTION
+                );
 
+        verify(basePayResolver).resolve(any(BasePayInput.class));
+        verify(accrualCalculator).calculate(PERIOD_RANGE, BYN, base, hourlyRate, hours, bonusRules, volume, sales);
         verify(statutoryCalculator).calculate(expectedGross, incomeTaxRate, socialRate);
-        verify(deductionCalculator).calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END);
-        verify(netCalculator).calculate(expectedGross, tax, socialEmployee, deductionResults);
+        verify(deductionCalculator).calculate(expectedGross, tax, deductionsInput, PERIOD_END);
+        verify(netCalculator).calculate(expectedGross, tax, socialEmployee, deductionSummary);
         verify(employerCalculator).calculate(expectedGross, employerContributionsInput, PERIOD_END);
     }
 }

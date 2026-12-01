@@ -15,8 +15,8 @@ public record CreateBonusRuleCommand(
         Percentage percentage,
         Money fixedAmount,
         BigDecimal ratePerUnit,
+        Long contractId,
         Long positionId,
-        Long employeeId,
         DateRange validPeriod
 ) {
 }

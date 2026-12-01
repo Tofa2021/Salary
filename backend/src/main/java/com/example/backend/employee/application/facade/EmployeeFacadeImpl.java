@@ -48,7 +48,7 @@ public class EmployeeFacadeImpl implements EmployeeFacade {
     @Override
     @Transactional(readOnly = true)
     public PageResult<EmployeeResult> getByDepartment(Long departmentId, PageRequest pageRequest) {
-        return employeeService.getByDepartment(departmentId, pageRequest);
+        return employeeQueryService.getByDepartment(departmentId, pageRequest);
     }
 
     @Override
@@ -73,23 +73,5 @@ public class EmployeeFacadeImpl implements EmployeeFacade {
     @Transactional
     public void delete(Long id) {
         employeeService.delete(id);
-    }
-
-    @Override
-    @Transactional
-    public void transfer(Long newDepartmentId, Long employeeId) {
-        employeeService.transfer(newDepartmentId, employeeId);
-    }
-
-    @Override
-    @Transactional
-    public void removeFromDepartment(Long employeeId) {
-        employeeService.removeFromDepartment(employeeId);
-    }
-
-    @Override
-    @Transactional
-    public void addToDepartment(Long departmentId, Long employeeId) {
-        employeeService.addToDepartment(departmentId, employeeId);
     }
 }

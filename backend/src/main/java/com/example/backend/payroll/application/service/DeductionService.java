@@ -1,6 +1,6 @@
 package com.example.backend.payroll.application.service;
 
-import com.example.backend.employee.api.EmployeeLookup;
+import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.payroll.api.dto.deduction.ChangeDeductionPeriodCommand;
 import com.example.backend.payroll.api.dto.deduction.ChangeDeductionValueCommand;
 import com.example.backend.payroll.api.dto.deduction.CreateDeductionCommand;
@@ -19,14 +19,21 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DeductionService {
     private final DeductionRepository deductionRepository;
-    private final EmployeeLookup employeeLookup;
+    private final EmploymentContractLookup contractLookup;
 
     public DeductionResultDto create(CreateDeductionCommand command) {
-        employeeLookup.findById(command.employeeId())
-                .orElseThrow(() -> new InvalidDeductionException("employee not found: " + command.employeeId()));
+        contractLookup.findById(command.contractId())
+                .orElseThrow(() -> new InvalidDeductionException("contract not found: " + command.contractId()));
+
         Deduction deduction = Deduction.create(
-                command.employeeId(), command.type(), command.description(),
-                command.percentage(), command.fixedAmount(), command.base(), command.validPeriod());
+                command.contractId(),
+                command.type(),
+                command.description(),
+                command.percentage(),
+                command.fixedAmount(),
+                command.deductionBase(),
+                command.validPeriod()
+        );
         return toResult(deductionRepository.save(deduction));
     }
 
@@ -34,21 +41,26 @@ public class DeductionService {
         return toResult(findById(id));
     }
 
-    public List<DeductionResultDto> getByEmployee(Long employeeId, LocalDate date) {
-        return deductionRepository.findActiveByEmployeeOnDate(employeeId, date).stream()
-                .map(this::toResult).toList();
+    public List<DeductionResultDto> getByContract(Long contractId, LocalDate date) {
+        return deductionRepository.findActiveByContractOnDate(contractId, date).stream()
+                .map(this::toResult)
+                .toList();
     }
 
     public DeductionResultDto changeValue(Long id, ChangeDeductionValueCommand command) {
         Deduction deduction = findById(id);
-
-        deduction.changeValue(command.type(), command.description(), command.percentage(), command.fixedAmount(), command.base());
+        deduction.changeValue(
+                command.type(),
+                command.description(),
+                command.percentage(),
+                command.fixedAmount(),
+                command.deductionBase()
+        );
         return toResult(deductionRepository.save(deduction));
     }
 
     public DeductionResultDto changePeriod(Long id, ChangeDeductionPeriodCommand command) {
         Deduction deduction = findById(id);
-
         deduction.changePeriod(command.validPeriod());
         return toResult(deductionRepository.save(deduction));
     }
@@ -57,33 +69,33 @@ public class DeductionService {
         deductionRepository.delete(findById(id));
     }
 
+    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
+        return deductionRepository.findAll(pageRequest).map(this::toResult);
+    }
+
+    public PageResult<DeductionResultDto> getByContract(Long contractId, PageRequest pageRequest) {
+        contractLookup.findById(contractId)
+                .orElseThrow(() -> new InvalidDeductionException("contract not found: " + contractId));
+        return deductionRepository.findByContract(contractId, pageRequest).map(this::toResult);
+    }
+
     private Deduction findById(Long id) {
         return deductionRepository.findById(id)
                 .orElseThrow(() -> new DeductionNotFoundException(id));
     }
 
-    public PageResult<DeductionResultDto> getAll(PageRequest pageRequest) {
-        return deductionRepository.findAll(pageRequest).map(this::toResult);
-    }
-
-    public PageResult<DeductionResultDto> getByEmployee(Long employeeId, PageRequest pageRequest) {
-        employeeLookup.findById(employeeId)
-                .orElseThrow(() -> new InvalidDeductionException("employee not found: " + employeeId));
-
-        return deductionRepository.findByEmployee(employeeId, pageRequest).map(this::toResult);
-    }
-
     private DeductionResultDto toResult(Deduction deduction) {
         return new DeductionResultDto(
                 deduction.getId(),
-                deduction.getEmployeeId(),
+                deduction.getContractId(),
                 deduction.getType() != null ? deduction.getType().name() : null,
                 deduction.getDescription(),
                 deduction.getPercentage() != null ? deduction.getPercentage().value() : null,
                 deduction.getFixedAmount() != null ? deduction.getFixedAmount().amount() : null,
+                deduction.getFixedAmount() != null ? deduction.getFixedAmount().currency().getCurrencyCode() : null,
                 deduction.getBase() != null ? deduction.getBase().name() : null,
-                deduction.getValidPeriod().from(),
-                deduction.getValidPeriod().to()
+                deduction.getValidPeriod().start(),
+                deduction.getValidPeriod().end()
         );
     }
 }

@@ -19,10 +19,9 @@ public class EmployeeModuleConfig {
     @Bean
     public EmployeeService employeeService(
             EmployeeRepository employeeRepository,
-            DepartmentLookup departmentLookup,
-            PositionLookup positionLookup
+            EmploymentContractRepository employmentContractRepository
     ) {
-        return new EmployeeService(employeeRepository, departmentLookup, positionLookup);
+        return new EmployeeService(employeeRepository, employmentContractRepository);
     }
 
     @Bean
@@ -34,10 +33,12 @@ public class EmployeeModuleConfig {
     public EmploymentContractService employmentContractService(
             EmploymentContractRepository employmentContractRepository,
             EmployeeRepository employeeRepository,
+            DepartmentLookup departmentLookup,
+            PositionLookup positionLookup,
             MainJobPolicy mainJobPolicy,
             Clock clock
     ) {
-        return new EmploymentContractService(employmentContractRepository, employeeRepository, mainJobPolicy, clock);
+        return new EmploymentContractService(employmentContractRepository, employeeRepository, departmentLookup, positionLookup, mainJobPolicy, clock);
     }
 
     @Bean

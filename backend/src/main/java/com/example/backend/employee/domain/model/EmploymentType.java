@@ -5,16 +5,15 @@ import com.example.backend.employee.domain.exception.employee.UnknownEmploymentT
 public enum EmploymentType {
     FULL_TIME,
     PART_TIME,
-    CONTRACT,
     ;
 
     public static EmploymentType from(String value) {
-        if (value == null) {
+        if (value == null || value.isBlank()) {
             throw new UnknownEmploymentTypeException(null);
         }
-        
+
         try {
-            return valueOf(value);
+            return valueOf(value.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new UnknownEmploymentTypeException(value);
         }

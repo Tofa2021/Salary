@@ -1,9 +1,8 @@
 package com.example.backend.payroll.domain.accrual.model;
 
 public enum BonusType {
-    PERCENT_GROSS,
-    PERCENT_SALARY,
     FIXED,
-    VOLUME,
-    SALES,
+    PERCENT_BASE,
+    PER_UNIT,
+    PERCENT_SALES,
 }

@@ -6,8 +6,8 @@ import java.time.LocalDate;
 public record BonusRuleResult(
         Long id,
         String name,
+        Long contractId,
         Long positionId,
-        Long employeeId,
         String type,
         String periodicity,
         BigDecimal percentage,

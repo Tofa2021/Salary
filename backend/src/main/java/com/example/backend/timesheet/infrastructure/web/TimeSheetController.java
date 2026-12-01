@@ -35,6 +35,16 @@ public class TimeSheetController {
         return timeSheetFacade.getById(id);
     }
 
+    @GetMapping("/by-contract/{contractId}")
+    @ResponseStatus(HttpStatus.OK)
+    public PageResult<TimeSheetResult> getByContract(
+            @PathVariable Long contractId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return timeSheetFacade.getByContract(contractId, PageRequest.of(page, size));
+    }
+
     @GetMapping("/by-employee/{employeeId}")
     @ResponseStatus(HttpStatus.OK)
     public PageResult<TimeSheetResult> getByEmployee(
@@ -67,7 +77,7 @@ public class TimeSheetController {
 
     @PostMapping("/{id}/approve")
     public ResponseEntity<TimeSheetResult> approve(@PathVariable Long id, Authentication authentication) {
-        if (!(authentication.getPrincipal() instanceof CurrentUser user)) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
@@ -86,10 +96,26 @@ public class TimeSheetController {
         return timeSheetFacade.submit(id);
     }
 
+    @PostMapping("/{id}/reopen")
+    @ResponseStatus(HttpStatus.OK)
+    public TimeSheetResult reopen(@PathVariable Long id) {
+        return timeSheetFacade.reopen(id);
+    }
+
     @PostMapping("/{id}/entries")
     @ResponseStatus(HttpStatus.OK)
     public TimeSheetResult addEntry(@PathVariable Long id, @RequestBody TimeSheetEntryCommand command) {
         return timeSheetFacade.addEntry(id, command);
+    }
+
+    @PatchMapping("/{id}/entries/{entryId}")
+    @ResponseStatus(HttpStatus.OK)
+    public TimeSheetResult updateEntry(
+            @PathVariable Long id,
+            @PathVariable Long entryId,
+            @RequestBody TimeSheetEntryCommand command
+    ) {
+        return timeSheetFacade.updateEntry(id, entryId, command);
     }
 
     @DeleteMapping("/{id}/entries/{entryId}")

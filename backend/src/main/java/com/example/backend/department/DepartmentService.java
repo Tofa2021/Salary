@@ -59,13 +59,20 @@ public class DepartmentService {
     public DepartmentResult update(Long id, UpdateDepartmentCommand request) {
         Department department = findById(id);
 
-        if (request.name() != null) {
+        if (request.name() != null && !request.name().equals(department.getName())) {
+            if (departmentRepository.existsByName(request.name())) {
+                throw new DepartmentNameAlreadyExistsException(request.name());
+            }
             department.setName(request.name());
         }
 
-        if (request.code() != null) {
+        if (request.code() != null && !request.code().equals(department.getCode())) {
+            if (departmentRepository.existsByCode(request.code())) {
+                throw new DepartmentCodeAlreadyExistsException(request.code());
+            }
             department.setCode(request.code());
         }
+
 
         if (request.parentId() != null && request.parentId().isPresent()) {
             Long newParentId = request.parentId().orElse(null);

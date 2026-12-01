@@ -1,5 +1,6 @@
 package com.example.backend.payroll.employer;
 
+import com.example.backend.payroll.domain.employer.exception.InvalidEmployerContributionException;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
 import com.example.backend.payroll.domain.employer.model.EmployerLine;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
@@ -40,7 +41,7 @@ class EmployerContributionPolicyTest {
     @Test
     void rejectsNullGross() {
         assertThatThrownBy(() -> policy.calculate(null, List.of(), CALC_DATE))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidEmployerContributionException.class);
     }
 
     @Test

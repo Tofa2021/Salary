@@ -15,12 +15,13 @@ public class BonusRule {
     private String name;
     private BonusType type;
     private BonusPeriodicity periodicity;
-    private Percentage percentage;
     private Money fixedAmount;
+    private Percentage percentage;
     private BigDecimal ratePerUnit;
+    private Long contractId;
     private Long positionId;
-    private Long employeeId;
-    private DateRange validPeriod;
+    private LocalDate validFrom;
+    private LocalDate validTo;
 
     private BonusRule() {
     }
@@ -29,17 +30,42 @@ public class BonusRule {
             String name,
             BonusType type,
             BonusPeriodicity periodicity,
-            Percentage percentage,
             Money fixedAmount,
+            Percentage percentage,
             BigDecimal ratePerUnit,
+            Long contractId,
             Long positionId,
-            Long employeeId,
-            DateRange validPeriod
+            LocalDate validFrom,
+            LocalDate validTo
     ) {
-        validate(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
+        if (name == null || name.isBlank()) {
+            throw new InvalidBonusRuleException("name is required");
+        }
+        if (type == null) {
+            throw new InvalidBonusRuleException("type is required");
+        }
+        if (periodicity == null) {
+            throw new InvalidBonusRuleException("periodicity is required");
+        }
+        if (validFrom == null) {
+            throw new InvalidBonusRuleException("validFrom is required");
+        }
+        if (validTo != null && validTo.isBefore(validFrom)) {
+            throw new InvalidBonusRuleException("validTo cannot be before validFrom");
+        }
+        validateParameters(type, fixedAmount, percentage, ratePerUnit);
 
         BonusRule rule = new BonusRule();
-        rule.applyFields(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
+        rule.name = name.trim();
+        rule.type = type;
+        rule.periodicity = periodicity;
+        rule.fixedAmount = fixedAmount;
+        rule.percentage = percentage;
+        rule.ratePerUnit = ratePerUnit;
+        rule.contractId = contractId;
+        rule.positionId = positionId;
+        rule.validFrom = validFrom;
+        rule.validTo = validTo;
         return rule;
     }
 
@@ -48,55 +74,47 @@ public class BonusRule {
             String name,
             BonusType type,
             BonusPeriodicity periodicity,
-            Percentage percentage,
             Money fixedAmount,
+            Percentage percentage,
             BigDecimal ratePerUnit,
+            Long contractId,
             Long positionId,
-            Long employeeId,
-            DateRange validPeriod
+            LocalDate validFrom,
+            LocalDate validTo
     ) {
         BonusRule rule = new BonusRule();
         rule.id = id;
-        rule.applyFields(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
+        rule.name = name;
+        rule.type = type;
+        rule.periodicity = periodicity;
+        rule.fixedAmount = fixedAmount;
+        rule.percentage = percentage;
+        rule.ratePerUnit = ratePerUnit;
+        rule.contractId = contractId;
+        rule.positionId = positionId;
+        rule.validFrom = validFrom;
+        rule.validTo = validTo;
         return rule;
     }
 
-    private static void validate(
-            String name,
+    private static void validateParameters(
             BonusType type,
-            BonusPeriodicity periodicity,
-            Percentage percentage,
             Money fixedAmount,
-            BigDecimal ratePerUnit,
-            Long positionId,
-            Long employeeId,
-            DateRange validPeriod
+            Percentage percentage,
+            BigDecimal ratePerUnit
     ) {
-        if (name == null || name.isBlank()) {
-            throw new InvalidBonusRuleException("name must not be blank");
-        }
-        if (type == null) {
-            throw new InvalidBonusRuleException("type must not be null");
-        }
-        if (periodicity == null) {
-            throw new InvalidBonusRuleException("periodicity must not be null");
-        }
-        if (validPeriod == null) {
-            throw new InvalidBonusRuleException("validPeriod must not be null");
-        }
-        if ((positionId == null) == (employeeId == null)) {
-            throw new InvalidBonusRuleException("Exactly one of positionId or employeeId must be set");
-        }
         switch (type) {
-            case PERCENT_SALARY, PERCENT_GROSS -> {
-                if (percentage == null) {
-                    throw new InvalidBonusRuleException("percentage required for " + type);
+            case FIXED -> {
+                if (fixedAmount == null || fixedAmount.isNegative()) {
+                    throw new InvalidBonusRuleException("valid fixedAmount is required for FIXED bonus");
                 }
             }
-            case FIXED -> {
-                if (fixedAmount == null) throw new InvalidBonusRuleException("fixedAmount required for FIXED");
+            case PERCENT_BASE -> {
+                if (percentage == null) {
+                    throw new InvalidBonusRuleException("percentage is required for percentage bonus");
+                }
             }
-            case VOLUME, SALES -> {
+            case PER_UNIT, PERCENT_SALES -> {
                 if (ratePerUnit == null || ratePerUnit.compareTo(BigDecimal.ZERO) <= 0) {
                     throw new InvalidBonusRuleException("ratePerUnit must be > 0");
                 }
@@ -104,93 +122,45 @@ public class BonusRule {
         }
     }
 
-    private void applyFields(
-            String name,
-            BonusType type,
-            BonusPeriodicity periodicity,
-            Percentage percentage,
-            Money fixedAmount,
-            BigDecimal ratePerUnit,
-            Long positionId,
-            Long employeeId,
-            DateRange validPeriod
-    ) {
-        this.name = name;
-        this.type = type;
-        this.periodicity = periodicity;
-        this.percentage = percentage;
-        this.fixedAmount = fixedAmount;
-        this.ratePerUnit = ratePerUnit;
+    public boolean appliesToPeriod(DateRange period) {
+        if (period == null || !period.overlaps(new DateRange(validFrom, validTo))) {
+            return false;
+        }
+        return periodicity.appliesTo(period.start(), period.end(), validFrom);
+    }
+
+    public void changeBinding(Long contractId, Long positionId) {
+        if (contractId == null && positionId == null) {
+            throw new InvalidBonusRuleException("contractId or positionId is required");
+        }
+        this.contractId = contractId;
         this.positionId = positionId;
-        this.employeeId = employeeId;
-        this.validPeriod = validPeriod;
     }
 
-    public void update(
-            String name,
+    public void changeValue(
             BonusType type,
-            BonusPeriodicity periodicity,
-            Percentage percentage,
             Money fixedAmount,
-            BigDecimal ratePerUnit,
-            Long positionId,
-            Long employeeId,
-            DateRange validPeriod
+            Percentage percentage,
+            BigDecimal ratePerUnit
     ) {
-        validate(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
-        applyFields(name, type, periodicity, percentage, fixedAmount, ratePerUnit, positionId, employeeId, validPeriod);
-    }
-
-    public void changeValue(BonusType type, Percentage percentage, Money fixedAmount, BigDecimal ratePerUnit) {
-        validate(this.name, type, this.periodicity, percentage, fixedAmount, ratePerUnit, this.positionId, this.employeeId, this.validPeriod);
+        if (type == null) {
+            throw new InvalidBonusRuleException("type is required");
+        }
+        validateParameters(type, fixedAmount, percentage, ratePerUnit);
         this.type = type;
-        this.percentage = percentage;
         this.fixedAmount = fixedAmount;
+        this.percentage = percentage;
         this.ratePerUnit = ratePerUnit;
     }
 
-    public void changePeriodicity(BonusPeriodicity periodicity) {
-        if (periodicity == null) {
-            throw new InvalidBonusRuleException("periodicity must not be null");
+    public void changePeriod(LocalDate validFrom, LocalDate validTo) {
+        if (validFrom == null) {
+            throw new InvalidBonusRuleException("validFrom is required");
         }
-        this.periodicity = periodicity;
-    }
-
-    public void rename(String name) {
-        if (name == null || name.isBlank()) {
-            throw new InvalidBonusRuleException("name must not be blank");
+        if (validTo != null && validTo.isBefore(validFrom)) {
+            throw new InvalidBonusRuleException("validTo cannot be before validFrom");
         }
-        this.name = name;
-    }
-
-    public void changeValidPeriod(DateRange validPeriod) {
-        if (validPeriod == null) {
-            throw new InvalidBonusRuleException("validPeriod is required");
-        }
-        this.validPeriod = validPeriod;
-    }
-
-    public void bindToPosition(Long positionId) {
-        if (positionId == null) {
-            throw new InvalidBonusRuleException("positionId is required");
-        }
-        this.positionId = positionId;
-        this.employeeId = null;
-    }
-
-    public void bindToEmployee(Long employeeId) {
-        if (employeeId == null) {
-            throw new InvalidBonusRuleException("employeeId is required");
-        }
-        this.employeeId = employeeId;
-        this.positionId = null;
-    }
-
-    public boolean isActiveOn(LocalDate date) {
-        return validPeriod.contains(date);
-    }
-
-    public boolean isApplicableForPeriod(LocalDate periodStart, LocalDate periodEnd) {
-        return isActiveOn(periodEnd) && periodicity.appliesTo(periodStart, periodEnd, validPeriod.from());
+        this.validFrom = validFrom;
+        this.validTo = validTo;
     }
 }

@@ -1,8 +1,8 @@
 package com.example.backend.payroll.deduction;
 
 import com.example.backend.payroll.domain.deduction.exception.InvalidDeductionException;
-import com.example.backend.payroll.domain.deduction.model.Base;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
+import com.example.backend.payroll.domain.deduction.model.DeductionBase;
 import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
@@ -41,17 +41,17 @@ class DeductionTest {
                     "Alimony 25%",
                     rate,
                     null,
-                    Base.GROSS_MINUS_TAX,
+                    DeductionBase.GROSS_MINUS_TAX,
                     VALID_PERIOD
             );
 
             assertThat(deduction.getId()).isNull();
-            assertThat(deduction.getEmployeeId()).isEqualTo(EMPLOYEE_ID);
+            assertThat(deduction.getContractId()).isEqualTo(EMPLOYEE_ID);
             assertThat(deduction.getType()).isEqualTo(DeductionType.ALIMONY);
             assertThat(deduction.getDescription()).isEqualTo("Alimony 25%");
             assertThat(deduction.getPercentage()).isEqualTo(rate);
             assertThat(deduction.getFixedAmount()).isNull();
-            assertThat(deduction.getBase()).isEqualTo(Base.GROSS_MINUS_TAX);
+            assertThat(deduction.getBase()).isEqualTo(DeductionBase.GROSS_MINUS_TAX);
             assertThat(deduction.getValidPeriod()).isEqualTo(VALID_PERIOD);
         }
 
@@ -90,7 +90,7 @@ class DeductionTest {
             );
 
             assertThat(deduction.getId()).isEqualTo(99L);
-            assertThat(deduction.getEmployeeId()).isEqualTo(EMPLOYEE_ID);
+            assertThat(deduction.getContractId()).isEqualTo(EMPLOYEE_ID);
             assertThat(deduction.getType()).isEqualTo(DeductionType.UNION);
             assertThat(deduction.getFixedAmount()).isEqualTo(fixed);
         }
@@ -115,7 +115,7 @@ class DeductionTest {
         @Test
         void rejectsWhenNeitherAmountNorPercentageProvided() {
             assertThatThrownBy(() -> Deduction.create(
-                    EMPLOYEE_ID, DeductionType.CHARITY, "desc", null, null, Base.GROSS, VALID_PERIOD
+                    EMPLOYEE_ID, DeductionType.CHARITY, "desc", null, null, DeductionBase.GROSS, VALID_PERIOD
             )).isInstanceOf(InvalidDeductionException.class);
         }
 
@@ -127,7 +127,7 @@ class DeductionTest {
                     "desc",
                     Percentage.of(new BigDecimal("10")),
                     money("100.00"),
-                    Base.GROSS,
+                    DeductionBase.GROSS,
                     VALID_PERIOD
             )).isInstanceOf(InvalidDeductionException.class);
         }
@@ -157,7 +157,7 @@ class DeductionTest {
                     "Union",
                     Percentage.of(new BigDecimal("1")),
                     null,
-                    Base.GROSS,
+                    DeductionBase.GROSS,
                     VALID_PERIOD
             );
 

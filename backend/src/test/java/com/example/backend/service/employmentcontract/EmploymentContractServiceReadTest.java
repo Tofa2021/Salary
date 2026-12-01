@@ -1,8 +1,8 @@
 package com.example.backend.service.employmentcontract;
 
 import com.example.backend.employee.api.dto.EmploymentContractResult;
+import com.example.backend.employee.domain.exception.employee.EmployeeNotFoundException;
 import com.example.backend.employee.domain.exception.employmentcontract.EmploymentContractNotFoundException;
-import com.example.backend.employee.domain.model.ContractType;
 import com.example.backend.employee.domain.model.Employee;
 import com.example.backend.employee.domain.model.EmploymentContract;
 import org.junit.jupiter.api.Test;
@@ -13,9 +13,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class EmploymentContractServiceReadTest extends BaseEmploymentContractServiceTest {
+class EmploymentContractServiceReadTest extends DeductionBaseEmploymentContractServiceTest {
 
     @Test
     void getById_Success() {
@@ -43,6 +44,7 @@ class EmploymentContractServiceReadTest extends BaseEmploymentContractServiceTes
                 contract(10L, employee),
                 fixedTermContract(11L, employee, LocalDate.of(2026, 12, 31))
         );
+        when(employeeRepository.existsById(1L)).thenReturn(true);
         when(contractRepository.findByEmployeeId(1L)).thenReturn(contracts);
 
         List<EmploymentContractResult> result = contractService.findByEmployee(1L);
@@ -54,9 +56,20 @@ class EmploymentContractServiceReadTest extends BaseEmploymentContractServiceTes
 
     @Test
     void findByEmployee_Empty_ReturnsEmpty() {
+        when(employeeRepository.existsById(1L)).thenReturn(true);
         when(contractRepository.findByEmployeeId(1L)).thenReturn(List.of());
 
         assertThat(contractService.findByEmployee(1L)).isEmpty();
+    }
+
+    @Test
+    void findByEmployee_EmployeeNotFound_Throws() {
+        when(employeeRepository.existsById(99L)).thenReturn(false);
+
+        assertThatThrownBy(() -> contractService.findByEmployee(99L))
+                .isInstanceOf(EmployeeNotFoundException.class);
+
+        verifyNoInteractions(contractRepository);
     }
 
     @Test
@@ -82,15 +95,12 @@ class EmploymentContractServiceReadTest extends BaseEmploymentContractServiceTes
     }
 
     @Test
-    void findExpiring_ReturnsFixedTermContracts() {
+    void findExpiring_ReturnsExpiringContracts() {
         Employee employee = employee(1L, "T-001");
         List<EmploymentContract> contracts = List.of(
                 fixedTermContract(10L, employee, TODAY.plusDays(15))
         );
-        when(contractRepository.findExpiring(
-                ContractType.FIXED_TERM,
-                TODAY,
-                TODAY.plusDays(30))).thenReturn(contracts);
+        when(contractRepository.findExpiring(TODAY, TODAY.plusDays(30))).thenReturn(contracts);
 
         List<EmploymentContractResult> result = contractService.findExpiring(30);
 

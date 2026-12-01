@@ -1,37 +1,87 @@
 package com.example.backend.payroll.domain.deduction.policy;
 
-import com.example.backend.payroll.domain.deduction.model.Base;
+import com.example.backend.payroll.domain.deduction.exception.InvalidDeductionException;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
+import com.example.backend.payroll.domain.deduction.model.DeductionBase;
+import com.example.backend.payroll.domain.deduction.model.DeductionLine;
+import com.example.backend.payroll.domain.deduction.model.DeductionSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Currency;
 import java.util.List;
 
 public class DeductionPolicy {
-    public List<DeductionResult> calculate(Money gross, Money tax, List<Deduction> deductions, LocalDate date) {
+    public DeductionSummary calculate(Money gross, Money tax, List<Deduction> deductions, LocalDate calculationDate) {
         if (gross == null) {
-            throw new IllegalArgumentException("gross is required");
+            throw new InvalidDeductionException("gross is required");
         }
-        if (deductions == null) {
-            return List.of();
+        if (calculationDate == null) {
+            throw new InvalidDeductionException("calculationDate is required");
         }
 
-        List<DeductionResult> result = new ArrayList<>();
+        Currency currency = gross.currency();
+        Money effectiveTax = tax != null ? tax : Money.zero(currency);
+        if (!effectiveTax.currency().equals(currency)) {
+            throw new InvalidDeductionException("tax currency must match gross currency");
+        }
+
+        Money grossMinusTax = gross.subtract(effectiveTax);
+        if (grossMinusTax.isNegative()) {
+            grossMinusTax = Money.zero(currency);
+        }
+
+        if (deductions == null || deductions.isEmpty()) {
+            return DeductionSummary.empty(currency);
+        }
+
+        List<DeductionLine> lines = new ArrayList<>();
+        Money total = Money.zero(currency);
+
         for (Deduction deduction : deductions) {
-            if (!deduction.appliesTo(date)) continue;
+            if (deduction == null || !deduction.appliesTo(calculationDate)) {
+                continue;
+            }
 
-            Money baseAmount = deduction.getBase() == Base.GROSS_MINUS_TAX
-                    ? gross.subtract(tax)
-                    : gross;
+            Money amount = calculateSingleAmount(deduction, gross, grossMinusTax, currency);
+            if (amount.isZero()) {
+                continue;
+            }
 
-            Money amount = deduction.getPercentage() != null
-                    ? baseAmount.multiply(deduction.getPercentage())
-                    : deduction.getFixedAmount();
+            String description = (deduction.getDescription() != null && !deduction.getDescription().isBlank())
+                    ? deduction.getDescription()
+                    : deduction.getType().name();
 
-            result.add(new DeductionResult(deduction.getType().name(), deduction.getDescription(), amount.amount()));
+            lines.add(new DeductionLine(
+                    deduction.getType(),
+                    deduction.getType().name(),
+                    description,
+                    amount
+            ));
+            total = total.add(amount);
         }
-        return result;
+
+        return new DeductionSummary(lines, total);
+    }
+
+    private Money calculateSingleAmount(
+            Deduction deduction,
+            Money gross,
+            Money grossMinusTax,
+            Currency currency
+    ) {
+        if (deduction.getFixedAmount() != null) {
+            Money fixed = deduction.getFixedAmount();
+            if (!fixed.currency().equals(currency)) {
+                throw new InvalidDeductionException("deduction currency must match gross currency");
+            }
+            return fixed;
+        }
+
+        Money targetBase = deduction.getBase() == DeductionBase.GROSS_MINUS_TAX
+                ? grossMinusTax
+                : gross;
+        return targetBase.multiply(deduction.getPercentage());
     }
 }

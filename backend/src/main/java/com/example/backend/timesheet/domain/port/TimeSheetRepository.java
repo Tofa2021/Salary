@@ -19,7 +19,11 @@ public interface TimeSheetRepository {
 
     PageResult<TimeSheet> findByPeriod(LocalDate start, LocalDate end, PageRequest pageRequest);
 
-    Optional<TimeSheet> findByEmployeeIdAndPeriod(Long employeeId, LocalDate start, LocalDate end);
-
     List<TimeSheet> findAllByPeriod(LocalDate start, LocalDate end);
+
+    boolean existsOverlapping(Long contractId, LocalDate start, LocalDate end);
+
+    PageResult<TimeSheet> findByContractId(Long contractId, PageRequest pageRequest);
+
+    Optional<TimeSheet> findByContractIdAndPeriod(Long contractId, LocalDate start, LocalDate end);
 }

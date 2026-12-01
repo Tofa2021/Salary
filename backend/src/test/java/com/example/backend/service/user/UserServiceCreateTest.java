@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class UserServiceCreateTest extends BaseUserServiceTest {
+class UserServiceCreateTest extends DeductionBaseUserServiceTest {
 
     @Test
     void create_Valid_Success() {

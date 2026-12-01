@@ -15,7 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class TimeSheetServiceRejectTest extends BaseTimeSheetServiceTest {
+class TimeSheetServiceRejectTest extends DeductionBaseTimeSheetServiceTest {
     private static final LocalDate START = LocalDate.of(2026, 1, 1);
     private static final LocalDate END = LocalDate.of(2026, 1, 31);
 

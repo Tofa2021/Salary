@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class TimeSheetServiceDeleteTest extends BaseTimeSheetServiceTest {
+class TimeSheetServiceDeleteTest extends DeductionBaseTimeSheetServiceTest {
     private static final LocalDate START = LocalDate.of(2026, 1, 1);
     private static final LocalDate END = LocalDate.of(2026, 1, 31);
 

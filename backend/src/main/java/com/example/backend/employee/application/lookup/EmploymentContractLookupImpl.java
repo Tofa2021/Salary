@@ -19,4 +19,10 @@ public class EmploymentContractLookupImpl implements EmploymentContractLookup {
     public Optional<EmploymentContractResult> findById(Long id) {
         return employmentContractService.findByIdOptional(id);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByPositionId(Long id) {
+        return employmentContractService.existsByPositionId(id);
+    }
 }

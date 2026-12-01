@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class UserServiceUpdateRoleTest extends BaseUserServiceTest {
+class UserServiceUpdateRoleTest extends DeductionBaseUserServiceTest {
 
     @Test
     void updateRole_NonAdminToHr_Success() {

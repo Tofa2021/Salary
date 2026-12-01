@@ -21,8 +21,8 @@ public class TimeSheetJpaEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "employee_id", nullable = false)
-    private Long employeeId;
+    @Column(name = "contract_id", nullable = false)
+    private Long contractId;
 
     @Column(name = "period_start", nullable = false)
     private LocalDate periodStart;

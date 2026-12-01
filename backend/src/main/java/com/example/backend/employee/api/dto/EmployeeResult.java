@@ -11,9 +11,6 @@ public record EmployeeResult(
         String email,
         String phone,
         LocalDate hireDate,
-        LocalDate dismissalDate,
-        String employmentType,
-        Long departmentId,
-        Long positionId
+        LocalDate dismissalDate
 ) {
 }

@@ -17,13 +17,7 @@ public class TimeSheetEntry {
             throw new IllegalArgumentException("date is required");
         }
 
-        if (hours == null) {
-            throw new IllegalArgumentException("hours is required");
-        }
-
-        if (hours.value().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("hours must be > 0");
-        }
+        validatePositiveHours(hours);
 
         if (type == null) {
             throw new IllegalArgumentException("type is required");
@@ -45,10 +39,17 @@ public class TimeSheetEntry {
         return entry;
     }
 
-    public void changeHours(WorkHours newHours) {
-        if (newHours == null) {
-            throw new IllegalArgumentException("newHours is required");
+    private static void validatePositiveHours(WorkHours hours) {
+        if (hours == null) {
+            throw new IllegalArgumentException("hours is required");
         }
+        if (hours.value().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("hours must be > 0");
+        }
+    }
+
+    public void changeHours(WorkHours newHours) {
+        validatePositiveHours(newHours);
         this.hours = newHours;
     }
 

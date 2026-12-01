@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class UserServiceChangePasswordTest extends BaseUserServiceTest {
+class UserServiceChangePasswordTest extends DeductionBaseUserServiceTest {
 
     @Test
     void changePassword_HashesAndSaves() {

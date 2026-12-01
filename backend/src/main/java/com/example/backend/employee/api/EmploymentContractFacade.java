@@ -6,11 +6,14 @@ import com.example.backend.employee.api.dto.UpdateEmploymentContractCommand;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface EmploymentContractFacade {
     EmploymentContractResult create(CreateEmploymentContractCommand request);
 
     EmploymentContractResult getById(Long id);
+
+    Optional<EmploymentContractResult> findById(Long id);
 
     List<EmploymentContractResult> findByEmployee(Long employeeId);
 
@@ -22,7 +25,11 @@ public interface EmploymentContractFacade {
 
     EmploymentContractResult extend(Long id, LocalDate newEndDate);
 
+    EmploymentContractResult promoteToMainJob(Long contractId, LocalDate effectiveDate);
+
     void delete(Long id);
+
+    EmploymentContractResult transfer(Long contractId, Long newDepartmentId, Long newPositionId);
 
     List<EmploymentContractResult> findExpiring(int days);
 }
