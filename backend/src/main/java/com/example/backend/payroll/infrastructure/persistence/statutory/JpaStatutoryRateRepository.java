@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.statutory;
+package com.example.backend.payroll.infrastructure.persistence.statutory;
 
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;

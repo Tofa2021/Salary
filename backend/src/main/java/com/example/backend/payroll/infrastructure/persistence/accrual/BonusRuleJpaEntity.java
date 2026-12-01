@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.accrual;
+package com.example.backend.payroll.infrastructure.persistence.accrual;
 
 import com.example.backend.payroll.domain.accrual.model.BonusPeriodicity;
 import com.example.backend.payroll.domain.accrual.model.BonusType;

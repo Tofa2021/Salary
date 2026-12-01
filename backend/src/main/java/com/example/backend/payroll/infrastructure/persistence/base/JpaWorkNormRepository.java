@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.base;
+package com.example.backend.payroll.infrastructure.persistence.base;
 
 import com.example.backend.payroll.domain.base.model.WorkNorm;
 import com.example.backend.payroll.domain.base.port.WorkNormRepository;

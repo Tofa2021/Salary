@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.employer;
+package com.example.backend.payroll.infrastructure.persistence.employer;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,9 +22,12 @@ public interface SpringDataEmployerContributionRepository extends JpaRepository<
             SELECT e FROM EmployerContributionJpaEntity e
             WHERE e.code = :code
               AND e.validFrom <= :date
-              AND e.validTo >= :date
+              AND (e.validTo IS NULL OR e.validTo >= :date)
             """)
-    Optional<EmployerContributionJpaEntity> findActiveByCodeOnDate(@Param("code") String code, @Param("date") LocalDate date);
+    Optional<EmployerContributionJpaEntity> findActiveByCodeOnDate(
+            @Param("code") String code,
+            @Param("date") LocalDate date
+    );
 
     Page<EmployerContributionJpaEntity> findAllByCode(String code, Pageable pageable);
 

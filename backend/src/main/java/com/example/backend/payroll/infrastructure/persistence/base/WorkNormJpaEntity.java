@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.base;
+package com.example.backend.payroll.infrastructure.persistence.base;
 
 import jakarta.persistence.*;
 import lombok.Getter;

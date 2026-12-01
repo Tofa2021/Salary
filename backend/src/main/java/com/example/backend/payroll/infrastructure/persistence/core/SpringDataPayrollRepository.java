@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.core;
+package com.example.backend.payroll.infrastructure.persistence.core;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

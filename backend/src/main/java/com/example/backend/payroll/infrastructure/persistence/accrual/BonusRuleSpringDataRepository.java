@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.accrual;
+package com.example.backend.payroll.infrastructure.persistence.accrual;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

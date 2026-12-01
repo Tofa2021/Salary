@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.deduction;
+package com.example.backend.payroll.infrastructure.persistence.deduction;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

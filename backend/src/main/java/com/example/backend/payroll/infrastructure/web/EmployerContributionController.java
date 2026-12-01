@@ -5,6 +5,7 @@ import com.example.backend.payroll.api.dto.employer.ChangeEmployerContributionPe
 import com.example.backend.payroll.api.dto.employer.ChangeEmployerContributionRateCommand;
 import com.example.backend.payroll.api.dto.employer.CreateEmployerContributionCommand;
 import com.example.backend.payroll.api.dto.employer.EmployerContributionResult;
+import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.payroll.infrastructure.web.dto.ChangeContributionRateRequest;
 import com.example.backend.payroll.infrastructure.web.dto.CreateContributionRequest;
@@ -29,7 +30,11 @@ public class EmployerContributionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EmployerContributionResult create(@RequestBody CreateContributionRequest request) {
-        return facade.create(new CreateEmployerContributionCommand(request.code(), Percentage.of(request.rate()), request.validPeriod()));
+        return facade.create(new CreateEmployerContributionCommand(
+                request.code(),
+                Percentage.of(request.rate()),
+                new DateRange(request.validFrom(), request.validTo())
+        ));
     }
 
     @GetMapping("/{id}")

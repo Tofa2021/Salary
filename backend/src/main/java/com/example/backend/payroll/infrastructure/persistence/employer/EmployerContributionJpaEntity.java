@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.statutory;
+package com.example.backend.payroll.infrastructure.persistence.employer;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -12,9 +12,8 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @NoArgsConstructor
-@Table(name = "statutory_rates",
-        indexes = @Index(name = "idx_statutory_code_date", columnList = "code, valid_from"))
-public class StatutoryRateJpaEntity {
+@Table(name = "employer_contributions")
+public class EmployerContributionJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -24,12 +23,6 @@ public class StatutoryRateJpaEntity {
 
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal rate;
-
-    @Column(precision = 19, scale = 2)
-    private BigDecimal threshold;
-
-    @Column(length = 3)
-    private String thresholdCurrency;
 
     @Column(name = "valid_from", nullable = false)
     private LocalDate validFrom;

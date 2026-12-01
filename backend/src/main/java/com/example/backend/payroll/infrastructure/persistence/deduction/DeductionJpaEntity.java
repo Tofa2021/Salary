@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.deduction;
+package com.example.backend.payroll.infrastructure.persistence.deduction;
 
 import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import jakarta.persistence.*;

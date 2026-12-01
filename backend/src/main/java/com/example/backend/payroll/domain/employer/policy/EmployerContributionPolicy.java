@@ -1,5 +1,6 @@
 package com.example.backend.payroll.domain.employer.policy;
 
+import com.example.backend.payroll.domain.employer.exception.InvalidEmployerContributionException;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
 import com.example.backend.payroll.domain.employer.model.EmployerLine;
 import com.example.backend.payroll.domain.employer.model.EmployerResult;
@@ -12,23 +13,29 @@ import java.util.List;
 public class EmployerContributionPolicy {
     public EmployerResult calculate(Money gross, List<EmployerContribution> contributions, LocalDate date) {
         if (gross == null) {
-            throw new IllegalArgumentException("gross is required");
+            throw new InvalidEmployerContributionException("gross is required");
         }
-        if (contributions == null) {
-            contributions = List.of();
+        if (gross.isNegative()) {
+            throw new InvalidEmployerContributionException("gross must not be negative");
+        }
+        if (date == null) {
+            throw new InvalidEmployerContributionException("date is required");
         }
 
+        List<EmployerContribution> items = contributions != null ? contributions : List.of();
         List<EmployerLine> lines = new ArrayList<>();
         Money total = Money.zero(gross.currency());
 
-        for (EmployerContribution contribution : contributions) {
-            if (!contribution.appliesTo(date)) {
+        for (EmployerContribution contribution : items) {
+            if (contribution == null || !contribution.appliesTo(date)) {
                 continue;
             }
 
             Money amount = gross.multiply(contribution.getRate());
-            lines.add(new EmployerLine(contribution.getCode(), description(contribution), amount));
-            total = total.add(amount);
+            if (!amount.isZero()) {
+                lines.add(new EmployerLine(contribution.getCode(), description(contribution), amount));
+                total = total.add(amount);
+            }
         }
 
         Money cost = gross.add(total);
@@ -36,12 +43,7 @@ public class EmployerContributionPolicy {
     }
 
     private String description(EmployerContribution contribution) {
-        String pct = contribution.getRate().value().stripTrailingZeros().toPlainString() + "%";
-        return switch (contribution.getCode()) {
-            case "FSZN_EMPLOYER" -> "ФСЗН (" + pct + ", работодатель)";
-            case "BELGOSSTRAKH" -> "Белгосстрах (" + pct + ")";
-            default -> contribution.getCode() + " (" + pct + ")";
-        };
+        String percentage = contribution.getRate().value().stripTrailingZeros().toPlainString() + "%";
+        return contribution.getCode() + " (" + percentage + ")";
     }
-
 }

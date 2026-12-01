@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.statutory;
+package com.example.backend.payroll.infrastructure.persistence.statutory;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,31 +9,32 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.Optional;
 
-public interface SpringDataTaxScaleRepository extends JpaRepository<TaxScaleJpaEntity, Long> {
+public interface SpringDataStatutoryRateRepository extends JpaRepository<StatutoryRateJpaEntity, Long> {
+
     @Query("""
-            SELECT s FROM TaxScaleJpaEntity s
+            SELECT s FROM StatutoryRateJpaEntity s
             WHERE s.code = :code
               AND s.validFrom <= :date
               AND (s.validTo IS NULL OR s.validTo >= :date)
             """)
-    Optional<TaxScaleJpaEntity> findActiveByCodeOnDate(
+    Optional<StatutoryRateJpaEntity> findActiveByCodeOnDate(
             @Param("code") String code,
             @Param("date") LocalDate date
     );
 
+    Page<StatutoryRateJpaEntity> findByCode(String code, Pageable pageable);
+
     @Query("""
-            SELECT COUNT(s) > 0 FROM TaxScaleJpaEntity s
+            SELECT COUNT(s) > 0 FROM StatutoryRateJpaEntity s
             WHERE s.code = :code
               AND (:excludeId IS NULL OR s.id <> :excludeId)
-              AND s.validFrom <= COALESCE(:validTo, s.validFrom)
-              AND (s.validTo IS NULL OR s.validTo >= :validFrom)
+              AND (:to IS NULL OR s.validFrom <= :to)
+              AND (s.validTo IS NULL OR s.validTo >= :from)
             """)
     boolean existsOverlapping(
             @Param("code") String code,
-            @Param("validFrom") LocalDate validFrom,
-            @Param("validTo") LocalDate validTo,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
             @Param("excludeId") Long excludeId
     );
-
-    Page<TaxScaleJpaEntity> findByCode(String code, Pageable pageable);
 }

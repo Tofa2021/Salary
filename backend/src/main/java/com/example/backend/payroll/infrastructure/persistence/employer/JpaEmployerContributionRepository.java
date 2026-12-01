@@ -1,4 +1,4 @@
-package com.example.backend.payroll.infrastructure.persistance.employer;
+package com.example.backend.payroll.infrastructure.persistence.employer;
 
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
 import com.example.backend.payroll.domain.employer.port.EmployerContributionRepository;
