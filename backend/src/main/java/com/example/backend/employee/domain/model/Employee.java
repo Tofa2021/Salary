@@ -17,16 +17,9 @@ public class Employee {
     private String name;
     private String middleName;
 
-    private String passportSeries;
-    private String passportNumber;
-    private String identificationNumber;
-
     private LocalDate birthDate;
     private LocalDate hireDate;
     private LocalDate dismissalDate;
-
-    private String email;
-    private String phone;
 
     private Gender gender;
 
@@ -38,11 +31,6 @@ public class Employee {
             String surname,
             String name,
             String middleName,
-            String passportSeries,
-            String passportNumber,
-            String identificationNumber,
-            String email,
-            String phone,
             Gender gender,
             LocalDate birthDate,
             LocalDate hireDate,
@@ -70,11 +58,6 @@ public class Employee {
         employee.surname = surname;
         employee.name = name;
         employee.middleName = middleName;
-        employee.passportSeries = passportSeries;
-        employee.passportNumber = passportNumber;
-        employee.identificationNumber = identificationNumber;
-        employee.email = email;
-        employee.phone = phone;
         employee.birthDate = birthDate;
         employee.gender = gender;
         employee.hireDate = hireDate;
@@ -89,14 +72,9 @@ public class Employee {
             String surname,
             String name,
             String middleName,
-            String passportSeries,
-            String passportNumber,
-            String identificationNumber,
             LocalDate birthDate,
             LocalDate hireDate,
             LocalDate dismissalDate,
-            String email,
-            String phone,
             Gender gender,
             int dependentChildrenCount,
             boolean disabled
@@ -107,14 +85,9 @@ public class Employee {
         employee.surname = surname;
         employee.name = name;
         employee.middleName = middleName;
-        employee.passportSeries = passportSeries;
-        employee.passportNumber = passportNumber;
-        employee.identificationNumber = identificationNumber;
         employee.birthDate = birthDate;
         employee.hireDate = hireDate;
         employee.dismissalDate = dismissalDate;
-        employee.email = email;
-        employee.phone = phone;
         employee.gender = gender;
         employee.dependentChildrenCount = dependentChildrenCount;
         employee.disabled = disabled;
@@ -178,33 +151,11 @@ public class Employee {
         }
     }
 
-    public void updateContacts(String email, String phone) {
-        ensureNotDismissed();
-        if (email != null) {
-            this.email = email;
-        }
-        if (phone != null) {
-            this.phone = phone;
-        }
-    }
-
     public void updateDocuments(
-            String passportSeries,
-            String passportNumber,
-            String identificationNumber,
             LocalDate birthDate,
             Gender gender
     ) {
         ensureNotDismissed();
-        if (passportSeries != null) {
-            this.passportSeries = passportSeries;
-        }
-        if (passportNumber != null) {
-            this.passportNumber = passportNumber;
-        }
-        if (identificationNumber != null) {
-            this.identificationNumber = identificationNumber;
-        }
         if (birthDate != null) {
             this.birthDate = birthDate;
         }

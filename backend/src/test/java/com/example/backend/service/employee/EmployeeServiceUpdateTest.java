@@ -27,7 +27,6 @@ class EmployeeServiceUpdateTest extends DeductionBaseEmployeeServiceTest {
         assertThat(result.surname()).isEqualTo("A");
         assertThat(result.name()).isEqualTo("B");
         assertThat(result.middleName()).isEqualTo("C");
-        assertThat(result.email()).isEqualTo("asd@gmail.com");
         verify(employeeRepository).save(employee);
     }
 
@@ -38,8 +37,6 @@ class EmployeeServiceUpdateTest extends DeductionBaseEmployeeServiceTest {
 
         UpdateEmployeeCommand request = new UpdateEmployeeCommand(
                 null, null, null,
-                null, null, null,
-                null, null,
                 null, null,
                 null, null);
 
@@ -57,8 +54,6 @@ class EmployeeServiceUpdateTest extends DeductionBaseEmployeeServiceTest {
 
         UpdateEmployeeCommand request = new UpdateEmployeeCommand(
                 null, "НовоеИмя", null,
-                null, null, null,
-                null, null,
                 null, null,
                 null, null);
 

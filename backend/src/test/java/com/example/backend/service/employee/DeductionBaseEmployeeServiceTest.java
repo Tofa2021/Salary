@@ -56,11 +56,9 @@ abstract class DeductionBaseEmployeeServiceTest {
                 id,
                 personnelNumber,
                 "Иванов", "Иван", "Иванович",
-                null, null, null,
                 LocalDate.of(1990, 1, 1),
                 hireDate,
                 dismissalDate,
-                "ivan@gmail.com", "+375251231231",
                 Gender.MALE,
                 0, false
         );
@@ -99,8 +97,6 @@ abstract class DeductionBaseEmployeeServiceTest {
     protected CreateEmployeeCommand createRequest(String personnelNumber) {
         return new CreateEmployeeCommand(
                 personnelNumber, "Иванов", "Иван", "Иванович",
-                null, null, null,
-                "ivan@gmail.com", "+375251231231",
                 Gender.MALE, LocalDate.of(1990, 1, 1),
                 LocalDate.of(2026, 1, 1),
                 false, 0
@@ -110,8 +106,6 @@ abstract class DeductionBaseEmployeeServiceTest {
     protected UpdateEmployeeCommand updateRequest() {
         return new UpdateEmployeeCommand(
                 "A", "B", "C",
-                null, null, null,
-                "asd@gmail.com", "+3751231231",
                 null, null,
                 null, null
         );
@@ -127,14 +121,9 @@ abstract class DeductionBaseEmployeeServiceTest {
                     emp.getSurname(),
                     emp.getName(),
                     emp.getMiddleName(),
-                    emp.getPassportSeries(),
-                    emp.getPassportNumber(),
-                    emp.getIdentificationNumber(),
                     emp.getBirthDate(),
                     emp.getHireDate(),
                     emp.getDismissalDate(),
-                    emp.getEmail(),
-                    emp.getPhone(),
                     emp.getGender(),
                     emp.getDependentChildrenCount(),
                     emp.isDisabled()

@@ -8,8 +8,6 @@ public record EmployeeResult(
         String surname,
         String name,
         String middleName,
-        String email,
-        String phone,
         LocalDate hireDate,
         LocalDate dismissalDate
 ) {

@@ -28,15 +28,6 @@ public class EmployeeJpaEntity {
     @Column(name = "middle_name")
     private String middleName;
 
-    @Column(name = "passport_series")
-    private String passportSeries;
-
-    @Column(name = "passport_number")
-    private String passportNumber;
-
-    @Column(name = "identification_number")
-    private String identificationNumber;
-
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
@@ -45,12 +36,6 @@ public class EmployeeJpaEntity {
 
     @Column(name = "dismissal_date")
     private LocalDate dismissalDate;
-
-    @Column(name = "email")
-    private String email;
-
-    @Column(name = "phone")
-    private String phone;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "gender")
