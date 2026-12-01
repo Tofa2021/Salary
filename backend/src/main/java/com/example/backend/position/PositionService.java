@@ -4,7 +4,7 @@ import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.position.api.dto.PositionCommand;
 import com.example.backend.position.api.dto.PositionResult;
 import com.example.backend.position.exception.*;
-import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -14,10 +14,17 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class PositionService {
     private final SpringDataPositionRepository springDataPositionRepository;
     private final EmploymentContractLookup employmentContractLookup;
+
+    public PositionService(
+            SpringDataPositionRepository springDataPositionRepository,
+            @Lazy EmploymentContractLookup employmentContractLookup
+    ) {
+        this.springDataPositionRepository = springDataPositionRepository;
+        this.employmentContractLookup = employmentContractLookup;
+    }
 
     @Transactional
     public PositionResult create(PositionCommand request) {

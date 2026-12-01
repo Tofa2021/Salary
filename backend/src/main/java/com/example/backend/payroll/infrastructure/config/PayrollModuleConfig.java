@@ -10,7 +10,7 @@ import com.example.backend.payroll.domain.accrual.policy.NightShiftPolicy;
 import com.example.backend.payroll.domain.accrual.policy.OvertimePolicy;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
 import com.example.backend.payroll.domain.accrual.service.AccrualCalculator;
-import com.example.backend.payroll.domain.base.policy.BasePayResolver;
+import com.example.backend.payroll.domain.base.policy.*;
 import com.example.backend.payroll.domain.base.port.WorkNormRepository;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
 import com.example.backend.payroll.domain.core.service.PayrollCalculator;
@@ -25,6 +25,7 @@ import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
+import com.example.backend.payroll.domain.statutory.port.TaxScaleRepository;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
 import com.example.backend.position.api.PositionLookup;
 import com.example.backend.timesheet.api.TimeSheetLookup;
@@ -33,6 +34,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.util.List;
 
 @Configuration
 @EnableConfigurationProperties(PayrollPolicyProperties.class)
@@ -75,6 +77,17 @@ public class PayrollModuleConfig {
     @Bean
     public DeductionCalculator deductionCalculator(DeductionPolicy deductionPolicy) {
         return new DeductionCalculator(deductionPolicy);
+    }
+
+    @Bean
+    public BasePayResolver basePayResolver() {
+        return new BasePayResolver(List.of(
+                new CommissionBasePayPolicy(),
+                new PieceworkBasePayPolicy(),
+                new HourlyRateBasePayPolicy(),
+                new MonthlySalaryBasePayPolicy(),
+                new TariffBasePayPolicy()
+        ));
     }
 
     @Bean
@@ -199,5 +212,10 @@ public class PayrollModuleConfig {
     @Bean
     public EmployerContributionService employerContributionService(EmployerContributionRepository repository) {
         return new EmployerContributionService(repository);
+    }
+
+    @Bean
+    public TaxScaleService taxScaleService(TaxScaleRepository taxScaleRepository) {
+        return new TaxScaleService(taxScaleRepository);
     }
 }

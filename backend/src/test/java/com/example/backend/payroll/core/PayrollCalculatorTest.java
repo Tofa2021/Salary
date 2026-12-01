@@ -169,7 +169,7 @@ class PayrollCalculatorTest {
         )).thenReturn(accrualResult);
         when(accrualCalculator.calculateGross(base, accrualResult)).thenReturn(expectedGross);
         when(statutoryCalculator.calculate(expectedGross, incomeTaxRate, socialRate)).thenReturn(statutoryResult);
-        when(deductionCalculator.calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END))
+        when(deductionCalculator.calculate(expectedGross, tax, deductionsInput, PERIOD_END))
                 .thenReturn(deductionSummary);
         when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionSummary)).thenReturn(netResult);
         when(employerCalculator.calculate(expectedGross, employerContributionsInput, PERIOD_END))
@@ -200,7 +200,7 @@ class PayrollCalculatorTest {
         verify(basePayResolver).resolve(any(BasePayInput.class));
         verify(accrualCalculator).calculate(PERIOD_RANGE, BYN, base, hourlyRate, hours, bonusRules, volume, sales);
         verify(statutoryCalculator).calculate(expectedGross, incomeTaxRate, socialRate);
-        verify(deductionCalculator).calculate(expectedGross, totalStatutory, deductionsInput, PERIOD_END);
+        verify(deductionCalculator).calculate(expectedGross, tax, deductionsInput, PERIOD_END);
         verify(netCalculator).calculate(expectedGross, tax, socialEmployee, deductionSummary);
         verify(employerCalculator).calculate(expectedGross, employerContributionsInput, PERIOD_END);
     }

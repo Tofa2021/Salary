@@ -76,7 +76,7 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
                 entity.getPercentage() != null ? Percentage.of(entity.getPercentage()) : null,
                 entity.getRatePerUnit() != null ? entity.getRatePerUnit() : null,
                 entity.getPositionId(),
-                entity.getContactId(),
+                entity.getContractId(),
                 entity.getValidFrom(),
                 entity.getValidTo()
         );
@@ -95,7 +95,7 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
         }
         entity.setRatePerUnit(rule.getRatePerUnit());
         entity.setPositionId(rule.getPositionId());
-        entity.setContactId(rule.getContractId());
+        entity.setContractId(rule.getContractId());
         entity.setValidFrom(rule.getValidFrom());
         entity.setValidTo(rule.getValidTo());
         return entity;
