@@ -46,7 +46,7 @@ class DeductionTest {
             );
 
             assertThat(deduction.getId()).isNull();
-            assertThat(deduction.getEmployeeId()).isEqualTo(EMPLOYEE_ID);
+            assertThat(deduction.getContractId()).isEqualTo(EMPLOYEE_ID);
             assertThat(deduction.getType()).isEqualTo(DeductionType.ALIMONY);
             assertThat(deduction.getDescription()).isEqualTo("Alimony 25%");
             assertThat(deduction.getPercentage()).isEqualTo(rate);
@@ -90,7 +90,7 @@ class DeductionTest {
             );
 
             assertThat(deduction.getId()).isEqualTo(99L);
-            assertThat(deduction.getEmployeeId()).isEqualTo(EMPLOYEE_ID);
+            assertThat(deduction.getContractId()).isEqualTo(EMPLOYEE_ID);
             assertThat(deduction.getType()).isEqualTo(DeductionType.UNION);
             assertThat(deduction.getFixedAmount()).isEqualTo(fixed);
         }

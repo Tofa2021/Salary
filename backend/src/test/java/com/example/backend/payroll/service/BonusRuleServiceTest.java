@@ -36,7 +36,7 @@ class BonusRuleServiceTest {
     private static final Currency BYN = Currency.getInstance("BYN");
     private static final Long RULE_ID = 1L;
     private static final Long POSITION_ID = 10L;
-    private static final Long EMPLOYEE_ID = 20L;
+    private static final Long CONTRACT_ID = 20L;
     private static final DateRange PERIOD = DateRange.of(
             LocalDate.of(2026, 1, 1),
             LocalDate.of(2026, 12, 31)
@@ -55,14 +55,15 @@ class BonusRuleServiceTest {
         return BonusRule.rehydrate(
                 RULE_ID,
                 "Ежемесячная премия",
-                BonusType.PERCENT_GROSS,
+                BonusType.PERCENT_BASE,
                 BonusPeriodicity.MONTHLY,
+                null,
                 Percentage.of(15),
                 null,
                 null,
                 POSITION_ID,
-                null,
-                PERIOD
+                PERIOD.start(),
+                PERIOD.end()
         );
     }
 
@@ -75,13 +76,13 @@ class BonusRuleServiceTest {
     void createsBonusRule() {
         CreateBonusRuleCommand command = new CreateBonusRuleCommand(
                 "Ежемесячная премия",
-                BonusType.PERCENT_GROSS,
+                BonusType.PERCENT_BASE,
                 BonusPeriodicity.MONTHLY,
                 Percentage.of(15),
                 null,
                 null,
-                POSITION_ID,
                 null,
+                POSITION_ID,
                 PERIOD
         );
         when(repository.save(any(BonusRule.class))).thenReturn(existingPercentRule());
@@ -93,16 +94,16 @@ class BonusRuleServiceTest {
 
         BonusRule saved = captor.getValue();
         assertThat(saved.getName()).isEqualTo("Ежемесячная премия");
-        assertThat(saved.getType()).isEqualTo(BonusType.PERCENT_GROSS);
+        assertThat(saved.getType()).isEqualTo(BonusType.PERCENT_BASE);
         assertThat(saved.getPeriodicity()).isEqualTo(BonusPeriodicity.MONTHLY);
         assertThat(saved.getPercentage()).isEqualTo(Percentage.of(15));
         assertThat(saved.getPositionId()).isEqualTo(POSITION_ID);
-        assertThat(saved.getEmployeeId()).isNull();
-        assertThat(saved.getValidPeriod()).isEqualTo(PERIOD);
+        assertThat(saved.getContractId()).isNull();
+        assertThat(DateRange.of(saved.getValidFrom(), saved.getValidTo())).isEqualTo(PERIOD);
 
         assertThat(result.id()).isEqualTo(RULE_ID);
         assertThat(result.name()).isEqualTo("Ежемесячная премия");
-        assertThat(result.type()).isEqualTo(BonusType.PERCENT_GROSS.name());
+        assertThat(result.type()).isEqualTo(BonusType.PERCENT_BASE.name());
         assertThat(result.periodicity()).isEqualTo(BonusPeriodicity.MONTHLY.name());
         assertThat(result.percentage()).isEqualTo(BigDecimal.valueOf(15));
     }
@@ -147,10 +148,10 @@ class BonusRuleServiceTest {
 
         BonusRuleResult result = service.changeBinding(
                 RULE_ID,
-                new ChangeBonusRuleBindingCommand(null, EMPLOYEE_ID)
+                new ChangeBonusRuleBindingCommand(CONTRACT_ID, null)
         );
 
-        assertThat(result.employeeId()).isEqualTo(EMPLOYEE_ID);
+        assertThat(result.contractId()).isEqualTo(CONTRACT_ID);
         assertThat(result.positionId()).isNull();
         verify(repository).save(rule);
     }
@@ -187,8 +188,8 @@ class BonusRuleServiceTest {
                 new ChangeBonusRulePeriodCommand(newPeriod)
         );
 
-        assertThat(result.from()).isEqualTo(newPeriod.from());
-        assertThat(result.to()).isEqualTo(newPeriod.to());
+        assertThat(result.from()).isEqualTo(newPeriod.start());
+        assertThat(result.to()).isEqualTo(newPeriod.end());
         verify(repository).save(rule);
     }
 

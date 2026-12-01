@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SocialContributionPolicyTest {
     private static final Currency BYN = Currency.getInstance("BYN");
-    private static final DateRange VALID_PERIOD = DateRange.of(
+    private static final DateRange VALID_PERIOD = new DateRange(
             LocalDate.of(2026, 1, 1),
             LocalDate.of(2026, 12, 31)
     );

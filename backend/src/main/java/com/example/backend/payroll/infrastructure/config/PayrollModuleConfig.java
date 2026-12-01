@@ -26,6 +26,7 @@ import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
+import com.example.backend.position.api.PositionLookup;
 import com.example.backend.timesheet.api.TimeSheetLookup;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -138,8 +139,10 @@ public class PayrollModuleConfig {
             StatutoryRateRepository statutoryRateRepository,
             DeductionRepository deductionRepository,
             EmployerContributionRepository employerContributionRepository,
-            TimeSheetLookup timesheetLookup,
+            TimeSheetLookup timeSheetLookup,
             EmployeeLookup employeeLookup,
+            EmploymentContractLookup contractLookup,
+            PositionLookup positionLookup,
             Clock clock
     ) {
         return new CalculatePayrollUseCase(
@@ -150,8 +153,10 @@ public class PayrollModuleConfig {
                 statutoryRateRepository,
                 deductionRepository,
                 employerContributionRepository,
-                timesheetLookup,
+                timeSheetLookup,
                 employeeLookup,
+                contractLookup,
+                positionLookup,
                 clock
         );
     }

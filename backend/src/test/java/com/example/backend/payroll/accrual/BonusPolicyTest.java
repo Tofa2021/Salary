@@ -35,21 +35,6 @@ class BonusPolicyTest {
         return Money.of(new BigDecimal(amount), BYN);
     }
 
-    private static BonusRule percentGross(int percent) {
-        return BonusRule.create(
-                "Премия Gross",
-                BonusType.PERCENT_GROSS,
-                BonusPeriodicity.MONTHLY,
-                null,
-                Percentage.of(BigDecimal.valueOf(percent)),
-                null,
-                1L,
-                null,
-                LocalDate.of(2020, 1, 1),
-                LocalDate.of(2030, 12, 31)
-        );
-    }
-
     private static BonusRule percentBase(int percent) {
         return BonusRule.create(
                 "Премия Оклад",
@@ -82,25 +67,6 @@ class BonusPolicyTest {
 
     @Nested
     class SingleCalculation {
-
-        @Test
-        void percent_of_gross_including_all_accruals() {
-            Optional<AccrualLine> result = policy.calculateSingle(
-                    percentGross(10), BYN, money("1000"), money("1500"), null, null
-            );
-
-            assertThat(result).isPresent();
-            assertThat(result.get().amount()).isEqualTo(money("150"));
-        }
-
-        @Test
-        void zero_percent_yields_empty() {
-            Optional<AccrualLine> result = policy.calculateSingle(
-                    percentGross(0), BYN, money("1000"), money("1500"), null, null
-            );
-
-            assertThat(result).isEmpty();
-        }
 
         @Test
         void percent_of_base_salary_not_gross() {
@@ -194,26 +160,6 @@ class BonusPolicyTest {
                     .containsExactly(money("400"));
             assertThat(policy.calculate(List.of(oneTime), june, BYN, money("1000"), null, null))
                     .isEmpty();
-        }
-    }
-
-    @Nested
-    class Invariants {
-
-        @Test
-        void result_is_never_negative() {
-            for (BonusRule rule : List.of(
-                    percentGross(0), percentGross(50),
-                    percentBase(0), percentBase(50),
-                    fixed("0"), fixed("500")
-            )) {
-                Optional<AccrualLine> result = policy.calculateSingle(
-                        rule, BYN, money("1000"), money("1500"), null, null
-                );
-                result.ifPresent(line -> assertThat(line.amount().isNegative())
-                        .as("rule type=%s", rule.getType())
-                        .isFalse());
-            }
         }
     }
 }

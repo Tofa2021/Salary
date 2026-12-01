@@ -3,7 +3,6 @@ package com.example.backend.payroll.domain.accrual.policy;
 import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
 import com.example.backend.payroll.domain.accrual.model.AccrualLine;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
-import com.example.backend.payroll.domain.accrual.model.BonusType;
 import com.example.backend.payroll.domain.base.model.SalesSummary;
 import com.example.backend.payroll.domain.base.model.WorkVolumeSummary;
 import com.example.backend.payroll.domain.shared.model.DateRange;
@@ -49,10 +48,6 @@ public class BonusPolicy {
             if (!rule.appliesToPeriod(period)) {
                 continue;
             }
-            if (rule.getType() == BonusType.PERCENT_GROSS) {
-                grossPercentRules.add(rule);
-                continue;
-            }
 
             calculateSingle(rule, currency, basePay, runningGross, workVolume, salesSummary)
                     .ifPresent(line -> {
@@ -92,7 +87,6 @@ public class BonusPolicy {
         Money amount = switch (rule.getType()) {
             case FIXED -> calculateFixed(rule, currency);
             case PERCENT_BASE -> calculatePercentage(rule, basePay, currency, "basePay");
-            case PERCENT_GROSS -> calculatePercentage(rule, currentGross, currency, "currentGross");
             case PER_UNIT -> calculatePerUnit(rule, workVolume, currency);
             case PERCENT_SALES -> calculatePercentSales(rule, salesSummary, currency);
         };

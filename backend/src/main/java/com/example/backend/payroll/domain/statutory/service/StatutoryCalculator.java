@@ -49,7 +49,7 @@ public class StatutoryCalculator {
             Money social = socialPolicy.calculate(gross, socialRate);
             if (!social.isZero()) {
                 String socialPercents = socialRate.getRate().value().stripTrailingZeros().toPlainString() + "%";
-                lines.add(new StatutoryLine("SOCIAL_EMPLOYEE", "Взнос работника (" + socialPercents + ")", social));
+                lines.add(new StatutoryLine("SOCIAL_EMPLOYEE", "ФСЗН Взнос работника (" + socialPercents + ")", social));
             }
             return new StatutoryResult(tax, social, lines);
         }

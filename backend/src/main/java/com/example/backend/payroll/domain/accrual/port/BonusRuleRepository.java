@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BonusRuleRepository {
-    List<BonusRule> findAllActiveByPositionOrEmployeeOnDate(Long positionId, Long employeeId, LocalDate date);
+    List<BonusRule> findAllActiveByPositionOrContractOnDate(Long positionId, Long contractId, LocalDate date);
 
     BonusRule save(BonusRule rule);
 

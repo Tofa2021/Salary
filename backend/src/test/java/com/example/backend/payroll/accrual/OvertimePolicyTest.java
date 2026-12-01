@@ -1,5 +1,6 @@
 package com.example.backend.payroll.accrual;
 
+import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
 import com.example.backend.payroll.domain.accrual.policy.OvertimePolicy;
 import com.example.backend.payroll.domain.shared.model.Money;
 import org.junit.jupiter.api.Nested;
@@ -76,25 +77,25 @@ class OvertimePolicyTest {
         @Test
         void rejects_null_hourly_rate() {
             assertThatThrownBy(() -> policy.calculate(null, BigDecimal.ONE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
 
         @Test
         void rejects_null_hours() {
             assertThatThrownBy(() -> policy.calculate(RATE, null))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
 
         @Test
         void rejects_non_positive_first_multiplier() {
             assertThatThrownBy(() -> new OvertimePolicy(BigDecimal.ZERO, BigDecimal.ONE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
 
         @Test
         void rejects_negative_subsequent_multiplier() {
             assertThatThrownBy(() -> new OvertimePolicy(BigDecimal.ONE, new BigDecimal("-1")))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
     }
 

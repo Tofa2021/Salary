@@ -18,6 +18,10 @@ public record DateRange(LocalDate start, LocalDate end) {
         }
     }
 
+    public static DateRange of(LocalDate start, LocalDate end) {
+        return new DateRange(start, end);
+    }
+
     public boolean contains(LocalDate date) {
         Objects.requireNonNull(date, "date must not be null");
         return !date.isBefore(start) && !date.isAfter(end);

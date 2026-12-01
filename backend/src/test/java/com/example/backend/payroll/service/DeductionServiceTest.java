@@ -1,7 +1,7 @@
 package com.example.backend.payroll.service;
 
-import com.example.backend.employee.api.EmployeeLookup;
-import com.example.backend.employee.api.dto.EmployeeResult;
+import com.example.backend.employee.api.EmploymentContractLookup;
+import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.payroll.api.dto.deduction.ChangeDeductionValueCommand;
 import com.example.backend.payroll.api.dto.deduction.CreateDeductionCommand;
 import com.example.backend.payroll.api.dto.deduction.DeductionResultDto;
@@ -38,7 +38,7 @@ class DeductionServiceTest {
     @Mock
     DeductionRepository repository;
     @Mock
-    EmployeeLookup employeeLookup;
+    EmploymentContractLookup employmentContractLookup;
     @InjectMocks
     DeductionService service;
 
@@ -48,7 +48,7 @@ class DeductionServiceTest {
     }
 
     private void employeeExists(Long id) {
-        when(employeeLookup.findById(id)).thenReturn(Optional.of(mock(EmployeeResult.class)));
+        when(employmentContractLookup.findById(id)).thenReturn(Optional.of(mock(EmploymentContractResult.class)));
     }
 
     @Nested
@@ -59,7 +59,7 @@ class DeductionServiceTest {
             employeeExists(42L);
             when(repository.save(any())).thenAnswer(inv -> {
                 Deduction d = inv.getArgument(0);
-                return Deduction.rehydrate(1L, d.getEmployeeId(), d.getType(), d.getDescription(),
+                return Deduction.rehydrate(1L, d.getContractId(), d.getType(), d.getDescription(),
                         d.getPercentage(), d.getFixedAmount(), d.getBase(), d.getValidPeriod());
             });
 
@@ -68,7 +68,7 @@ class DeductionServiceTest {
                     Percentage.of(25), null, DeductionBase.GROSS, period2024()));
 
             assertThat(result.id()).isEqualTo(1L);
-            assertThat(result.employeeId()).isEqualTo(42L);
+            assertThat(result.contractId()).isEqualTo(42L);
 
             ArgumentCaptor<Deduction> captor = ArgumentCaptor.forClass(Deduction.class);
             verify(repository).save(captor.capture());
@@ -78,12 +78,12 @@ class DeductionServiceTest {
 
         @Test
         void rejects_unknown_employee_without_saving() {
-            when(employeeLookup.findById(999L)).thenReturn(Optional.empty());
+            when(employmentContractLookup.findById(999L)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> service.create(new CreateDeductionCommand(
                     999L, DeductionType.ALIMONY, null, Percentage.of(25), null, DeductionBase.GROSS, period2024())))
                     .isInstanceOf(InvalidDeductionException.class)
-                    .hasMessageContaining("employee not found");
+                    .hasMessageContaining("contract not found");
 
             verify(repository, never()).save(any());
         }
@@ -106,10 +106,10 @@ class DeductionServiceTest {
 
         @Test
         void getByEmployee_returns_mapped_results() {
-            when(repository.findActiveByEmployeeOnDate(eq(42L), any(LocalDate.class)))
+            when(repository.findActiveByContractOnDate(eq(42L), any(LocalDate.class)))
                     .thenReturn(List.of(existingPercentageDeduction(1L)));
 
-            List<DeductionResultDto> result = service.getByEmployee(42L, LocalDate.of(2024, 6, 1));
+            List<DeductionResultDto> result = service.getByContract(42L, LocalDate.of(2024, 6, 1));
 
             assertThat(result).hasSize(1);
             assertThat(result.getFirst().type()).isEqualTo(DeductionType.ALIMONY.name());

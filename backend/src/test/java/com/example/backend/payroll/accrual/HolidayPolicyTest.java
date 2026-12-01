@@ -1,5 +1,6 @@
 package com.example.backend.payroll.accrual;
 
+import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
 import com.example.backend.payroll.domain.accrual.policy.HolidayPolicy;
 import com.example.backend.payroll.domain.shared.model.Money;
 import org.junit.jupiter.api.Nested;
@@ -67,7 +68,7 @@ class HolidayPolicyTest {
             HolidayPolicy policy = new HolidayPolicy(new BigDecimal("2.0"));
 
             assertThatThrownBy(() -> policy.calculate(null, BigDecimal.ONE))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
 
         @Test
@@ -75,7 +76,7 @@ class HolidayPolicyTest {
             HolidayPolicy policy = new HolidayPolicy(new BigDecimal("2.0"));
 
             assertThatThrownBy(() -> policy.calculate(RATE, null))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .isInstanceOf(InvalidBonusRuleException.class);
         }
     }
 }

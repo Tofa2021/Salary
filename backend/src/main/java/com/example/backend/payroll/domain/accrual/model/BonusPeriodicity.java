@@ -9,18 +9,17 @@ public enum BonusPeriodicity {
     ONE_TIME,
     ;
 
-    private static int quarterOf(LocalDate date) {
-        return (date.getMonthValue() - 1) / 3 + 1;
-    }
-
     public boolean appliesTo(LocalDate periodStart, LocalDate periodEnd, LocalDate ruleStart) {
         if (ruleStart == null || periodStart == null || periodEnd == null) {
             return false;
         }
         return switch (this) {
             case MONTHLY -> true;
-            case QUARTERLY -> quarterOf(periodEnd) == quarterOf(ruleStart)
-                    && periodEnd.getYear() >= ruleStart.getYear();
+            case QUARTERLY -> {
+                int m = periodEnd.getMonthValue();
+                yield (m == 3 || m == 6 || m == 9 || m == 12)
+                        && !periodEnd.isBefore(ruleStart);
+            }
             case ANNUAL -> periodEnd.getMonthValue() == ruleStart.getMonthValue()
                     && periodEnd.getYear() >= ruleStart.getYear();
             case ONE_TIME -> !ruleStart.isBefore(periodStart) && !ruleStart.isAfter(periodEnd);

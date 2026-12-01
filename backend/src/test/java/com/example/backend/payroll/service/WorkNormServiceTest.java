@@ -55,7 +55,7 @@ class WorkNormServiceTest {
         @Test
         void returns_norm_when_found() {
             when(repository.findByYearAndMonth(2024, 5))
-                    .thenReturn(Optional.of(WorkNorm.of(2024, 5, new BigDecimal("168"))));
+                    .thenReturn(Optional.of(new WorkNorm(2024, 5, new BigDecimal("168"))));
 
             WorkNormResult result = service.getByYearAndMonth(2024, 5);
 
@@ -76,7 +76,7 @@ class WorkNormServiceTest {
 
         @Test
         void deletes_existing() {
-            WorkNorm norm = WorkNorm.of(2024, 5, new BigDecimal("168"));
+            WorkNorm norm = new WorkNorm(2024, 5, new BigDecimal("168"));
             when(repository.findByYearAndMonth(2024, 5)).thenReturn(Optional.of(norm));
 
             service.delete(2024, 5);

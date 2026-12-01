@@ -63,7 +63,7 @@ class StatutoryCalculatorTest {
                 );
         assertThat(result.lines())
                 .extracting(StatutoryLine::description)
-                .containsExactly("Подоходный налог (13%)", "ФСЗН (1%)");
+                .containsExactly("Подоходный налог (13%)", "ФСЗН Взнос работника (1%)");
     }
 
     @Test
@@ -72,6 +72,7 @@ class StatutoryCalculatorTest {
         StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
         StatutoryRate socialRate = mock(StatutoryRate.class);
 
+        when(incomeTaxRate.getRate()).thenReturn(Percentage.of(13));
         when(socialRate.getRate()).thenReturn(Percentage.of(1));
         when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("0.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("5.00"));
@@ -91,6 +92,7 @@ class StatutoryCalculatorTest {
         StatutoryRate incomeTaxRate = mock(StatutoryRate.class);
         StatutoryRate socialRate = mock(StatutoryRate.class);
 
+        when(incomeTaxRate.getRate()).thenReturn(Percentage.of(0));
         when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("0.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("0.00"));
 

@@ -17,11 +17,14 @@ import java.util.List;
 @NoArgsConstructor
 @Table(name = "payrolls",
         uniqueConstraints = @UniqueConstraint(name = "uk_payroll_employee_period",
-                columnNames = {"employee_id", "period_year", "period_month"}))
+                columnNames = {"contract_id", "period_year", "period_month"}))
 public class PayrollJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "contract_id", nullable = false)
+    private Long contractId;
 
     @Column(name = "employee_id", nullable = false)
     private Long employeeId;
@@ -32,51 +35,24 @@ public class PayrollJpaEntity {
     @Column(name = "period_month", nullable = false)
     private int periodMonth;
 
+    @Column(nullable = false, length = 3)
+    private String currency;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PayrollStatus status;
 
-    @Column(precision = 19, scale = 2)
-    private BigDecimal baseAmount;
-
-    @Column(length = 3)
-    private String baseCurrency;
-
-    @Column(precision = 19, scale = 2)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal grossAmount;
 
-    @Column(length = 3)
-    private String grossCurrency;
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal withholdingsAmount;
 
-    @Column(precision = 19, scale = 2)
-    private BigDecimal taxAmount;
-
-    @Column(length = 3)
-    private String taxCurrency;
-
-    @Column(precision = 19, scale = 2)
-    private BigDecimal socialEmployeeAmount;
-
-    @Column(length = 3)
-    private String socialEmployeeCurrency;
-
-    @Column(precision = 19, scale = 2)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal netAmount;
 
-    @Column(length = 3)
-    private String netCurrency;
-
-    @Column(precision = 19, scale = 2)
-    private BigDecimal employerContributionsAmount;
-
-    @Column(length = 3)
-    private String employerContributionsCurrency;
-
-    @Column(precision = 19, scale = 2)
+    @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal employerCostAmount;
-
-    @Column(length = 3)
-    private String employerCostCurrency;
 
     @Column(name = "calculated_at")
     private LocalDateTime calculatedAt;
@@ -87,6 +63,9 @@ public class PayrollJpaEntity {
     @Column(name = "approved_by")
     private Long approvedBy;
 
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
     @OneToMany(mappedBy = "payroll", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PayrollDeductionJpaEntity> deductions = new ArrayList<>();
+    private List<PayrollLineJpaEntity> lines = new ArrayList<>();
 }

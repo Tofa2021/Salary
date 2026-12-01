@@ -1,14 +1,16 @@
 package com.example.backend.payroll.infrastructure.persistence.core;
 
 import com.example.backend.payroll.domain.core.model.Payroll;
+import com.example.backend.payroll.domain.core.model.PayrollLine;
+import com.example.backend.payroll.domain.core.model.PayrollLineType;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
+import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Period;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
@@ -25,14 +27,15 @@ class JpaPayrollRepository implements PayrollRepository {
 
     @Override
     public Payroll save(Payroll payroll) {
-        PayrollJpaEntity entity = toEntity(payroll);
-        PayrollJpaEntity saved = springDataPayrollRepository.save(entity);
+        PayrollJpaEntity saved = springDataPayrollRepository.save(toEntity(payroll));
         return toDomain(saved);
     }
 
     @Override
     public void delete(Payroll payroll) {
-        springDataPayrollRepository.deleteById(payroll.getId());
+        if (payroll != null && payroll.getId() != null) {
+            springDataPayrollRepository.deleteById(payroll.getId());
+        }
     }
 
     @Override
@@ -48,66 +51,73 @@ class JpaPayrollRepository implements PayrollRepository {
     }
 
     private Payroll toDomain(PayrollJpaEntity entity) {
+        Currency currency = Currency.getInstance(entity.getCurrency());
+        LocalDate start = LocalDate.of(entity.getPeriodYear(), entity.getPeriodMonth(), 1);
+        DateRange period = new DateRange(start, start.withDayOfMonth(start.lengthOfMonth()));
+
+        List<PayrollLine> lines = entity.getLines().stream()
+                .map(this::toLineDomain)
+                .toList();
+
         return Payroll.rehydrate(
-                entity.getId(), entity.getEmployeeId(),
-                Period.of(entity.getPeriodYear(), entity.getPeriodMonth()),
+                entity.getId(),
+                entity.getContractId(),
+                entity.getEmployeeId(),
+                period,
+                currency,
                 entity.getStatus(),
-                money(entity.getBaseAmount(), entity.getBaseCurrency()),
-                money(entity.getGrossAmount(), entity.getGrossCurrency()),
-                money(entity.getTaxAmount(), entity.getTaxCurrency()),
-                money(entity.getSocialEmployeeAmount(), entity.getSocialEmployeeCurrency()),
-                entity.getDeductions().stream().map(this::toDeductionResult).toList(),
-                money(entity.getNetAmount(), entity.getNetCurrency()),
-                money(entity.getEmployerContributionsAmount(), entity.getEmployerContributionsCurrency()),
-                money(entity.getEmployerCostAmount(), entity.getEmployerCostCurrency()),
-                entity.getCalculatedAt(), entity.getApprovedAt(), entity.getApprovedBy()
+                lines,
+                entity.getCalculatedAt(),
+                entity.getApprovedAt(),
+                entity.getApprovedBy(),
+                entity.getPaidAt()
         );
     }
 
     private PayrollJpaEntity toEntity(Payroll payroll) {
         PayrollJpaEntity entity = new PayrollJpaEntity();
         entity.setId(payroll.getId());
+        entity.setContractId(payroll.getContractId());
         entity.setEmployeeId(payroll.getEmployeeId());
-        entity.setPeriodYear(payroll.getPeriod().year());
-        entity.setPeriodMonth(payroll.getPeriod().month());
+        entity.setPeriodYear(payroll.getPeriod().start().getYear());
+        entity.setPeriodMonth(payroll.getPeriod().start().getMonthValue());
+        entity.setPeriodYear(payroll.getPeriod().start().getYear());
+        entity.setPeriodMonth(payroll.getPeriod().start().getMonthValue());
+        entity.setCurrency(payroll.getCurrency().getCurrencyCode());
         entity.setStatus(payroll.getStatus());
-        entity.setBaseAmount(payroll.getBase() != null ? payroll.getBase().amount() : null);
-        entity.setBaseCurrency(payroll.getBase() != null ? payroll.getBase().currency().getCurrencyCode() : null);
         entity.setGrossAmount(payroll.getGross().amount());
-        entity.setGrossCurrency(payroll.getGross().currency().getCurrencyCode());
-        entity.setTaxAmount(payroll.getTax().amount());
-        entity.setTaxCurrency(payroll.getTax().currency().getCurrencyCode());
-        entity.setSocialEmployeeAmount(payroll.getSocialEmployee().amount());
-        entity.setSocialEmployeeCurrency(payroll.getSocialEmployee().currency().getCurrencyCode());
+        entity.setWithholdingsAmount(payroll.getWithholdings().amount());
         entity.setNetAmount(payroll.getNet().amount());
-        entity.setNetCurrency(payroll.getNet().currency().getCurrencyCode());
-        entity.setEmployerContributionsAmount(payroll.getEmployerContributions().amount());
-        entity.setEmployerContributionsCurrency(payroll.getEmployerContributions().currency().getCurrencyCode());
         entity.setEmployerCostAmount(payroll.getEmployerCost().amount());
-        entity.setEmployerCostCurrency(payroll.getEmployerCost().currency().getCurrencyCode());
         entity.setCalculatedAt(payroll.getCalculatedAt());
         entity.setApprovedAt(payroll.getApprovedAt());
         entity.setApprovedBy(payroll.getApprovedBy());
-        entity.getDeductions().clear();
-        payroll.getDeductions().forEach(d -> entity.getDeductions().add(toDeductionEntity(d, entity)));
+        entity.setPaidAt(payroll.getPaidAt());
+
+        entity.getLines().clear();
+        for (PayrollLine line : payroll.getLines()) {
+            entity.getLines().add(toLineEntity(line, entity));
+        }
         return entity;
     }
 
-    private DeductionResult toDeductionResult(PayrollDeductionJpaEntity entity) {
-        return new DeductionResult(entity.getCode(), entity.getDescription(), entity.getAmount());
+    private PayrollLine toLineDomain(PayrollLineJpaEntity entity) {
+        return new PayrollLine(
+                PayrollLineType.valueOf(entity.getLineType()),
+                entity.getCode(),
+                entity.getDescription(),
+                Money.of(entity.getAmount(), Currency.getInstance(entity.getCurrency()))
+        );
     }
 
-    private PayrollDeductionJpaEntity toDeductionEntity(DeductionResult deductionResult, PayrollJpaEntity payroll) {
-        PayrollDeductionJpaEntity entity = new PayrollDeductionJpaEntity();
+    private PayrollLineJpaEntity toLineEntity(PayrollLine line, PayrollJpaEntity payroll) {
+        PayrollLineJpaEntity entity = new PayrollLineJpaEntity();
         entity.setPayroll(payroll);
-        entity.setCode(deductionResult.code());
-        entity.setDescription(deductionResult.description());
-        entity.setAmount(deductionResult.amount());
-        entity.setCurrency(payroll.getBaseCurrency());
+        entity.setLineType(line.type().name());
+        entity.setCode(line.code());
+        entity.setDescription(line.description());
+        entity.setAmount(line.amount().amount());
+        entity.setCurrency(line.amount().currency().getCurrencyCode());
         return entity;
-    }
-
-    private Money money(BigDecimal amount, String currency) {
-        return amount != null && currency != null ? Money.of(amount, Currency.getInstance(currency)) : null;
     }
 }

@@ -24,7 +24,7 @@ class StatutoryRateTest {
     private static final Currency USD = Currency.getInstance("USD");
     private static final LocalDate START = LocalDate.of(2026, 1, 1);
     private static final LocalDate END = LocalDate.of(2026, 12, 31);
-    private static final DateRange VALID_PERIOD = DateRange.of(START, END);
+    private static final DateRange VALID_PERIOD = new DateRange(START, END);
 
     private static Money money(String amount) {
         return Money.of(new BigDecimal(amount), BYN);

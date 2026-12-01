@@ -32,10 +32,8 @@ public class EmployerContributionPolicy {
             }
 
             Money amount = gross.multiply(contribution.getRate());
-            if (!amount.isZero()) {
-                lines.add(new EmployerLine(contribution.getCode(), description(contribution), amount));
-                total = total.add(amount);
-            }
+            lines.add(new EmployerLine(contribution.getCode(), description(contribution), amount));
+            total = total.add(amount);
         }
 
         Money cost = gross.add(total);

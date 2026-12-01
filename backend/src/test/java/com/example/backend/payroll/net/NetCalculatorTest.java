@@ -1,10 +1,11 @@
 package com.example.backend.payroll.net;
 
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
+import com.example.backend.payroll.domain.deduction.model.DeductionLine;
+import com.example.backend.payroll.domain.deduction.model.DeductionSummary;
+import com.example.backend.payroll.domain.deduction.model.DeductionType;
 import com.example.backend.payroll.domain.net.exception.InvalidNetException;
 import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
-import com.example.backend.payroll.domain.shared.exception.InvalidMoneyException;
 import com.example.backend.payroll.domain.shared.model.Money;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -27,8 +28,16 @@ class NetCalculatorTest {
         return Money.of(new BigDecimal(amount), BYN);
     }
 
-    private static DeductionResult deduction(String code, String amount) {
-        return new DeductionResult(code, "Description for " + code, new BigDecimal(amount));
+    private static DeductionLine deductionLine(DeductionType type, String code, String amount) {
+        return new DeductionLine(type, code, "Description for " + code, money(amount));
+    }
+
+    private static DeductionSummary summary(DeductionLine... lines) {
+        List<DeductionLine> list = List.of(lines);
+        Money total = list.stream()
+                .map(DeductionLine::amount)
+                .reduce(money("0.00"), Money::add);
+        return new DeductionSummary(list, total);
     }
 
     @BeforeEach
@@ -44,9 +53,9 @@ class NetCalculatorTest {
             Money gross = money("2500.00");
             Money tax = money("325.00");
             Money socialEmployee = money("25.00");
-            List<DeductionResult> deductions = List.of(
-                    deduction("ALIMONY", "543.75"),
-                    deduction("UNION", "25.00")
+            DeductionSummary deductions = summary(
+                    deductionLine(DeductionType.ALIMONY, "ALIMONY", "543.75"),
+                    deductionLine(DeductionType.UNION, "UNION", "25.00")
             );
 
             NetResult result = calculator.calculate(gross, tax, socialEmployee, deductions);
@@ -61,9 +70,9 @@ class NetCalculatorTest {
             Money tax = money("260.00");
             Money socialEmployee = money("20.00");
 
-            assertThat(calculator.calculate(gross, tax, socialEmployee, null).net())
+            assertThat(calculator.calculate(gross, tax, socialEmployee, (DeductionSummary) null).net())
                     .isEqualTo(money("1720.00"));
-            assertThat(calculator.calculate(gross, tax, socialEmployee, List.of()).net())
+            assertThat(calculator.calculate(gross, tax, socialEmployee, summary()).net())
                     .isEqualTo(money("1720.00"));
         }
 
@@ -71,7 +80,7 @@ class NetCalculatorTest {
         void returnsGrossWhenNoWithholdings() {
             Money gross = money("1500.00");
 
-            NetResult result = calculator.calculate(gross, money("0.00"), money("0.00"), List.of());
+            NetResult result = calculator.calculate(gross, money("0.00"), money("0.00"), summary());
 
             assertThat(result.totalWithholding()).isEqualTo(money("0.00"));
             assertThat(result.net()).isEqualTo(money("1500.00"));
@@ -81,7 +90,7 @@ class NetCalculatorTest {
         void returnsZeroWhenGrossIsZero() {
             Money zero = money("0.00");
 
-            NetResult result = calculator.calculate(zero, zero, zero, List.of());
+            NetResult result = calculator.calculate(zero, zero, zero, summary());
 
             assertThat(result.totalWithholding()).isEqualTo(zero);
             assertThat(result.net()).isEqualTo(zero);
@@ -97,7 +106,7 @@ class NetCalculatorTest {
             Money gross = money("2000.00");
             Money tax = money("260.00");
             Money socialEmployee = money("20.00");
-            List<DeductionResult> deductions = List.of(deduction("ALIMONY", "860.00"));
+            DeductionSummary deductions = summary(deductionLine(DeductionType.ALIMONY, "ALIMONY", "860.00"));
 
             NetResult result = calculator.calculate(gross, tax, socialEmployee, deductions);
 
@@ -110,12 +119,12 @@ class NetCalculatorTest {
             Money gross = money("100.01");
             Money tax = money("13.00");
             Money socialEmployee = money("1.00");
-            List<DeductionResult> deductions = List.of(deduction("COURT", "43.01"));
+            DeductionSummary validDeductions = summary(deductionLine(DeductionType.COURT, "COURT", "43.01"));
 
-            NetResult result = calculator.calculate(gross, tax, socialEmployee, deductions);
+            NetResult result = calculator.calculate(gross, tax, socialEmployee, validDeductions);
             assertThat(result.net()).isEqualTo(money("43.00"));
 
-            List<DeductionResult> exceedingDeductions = List.of(deduction("COURT", "43.02"));
+            DeductionSummary exceedingDeductions = summary(deductionLine(DeductionType.COURT, "COURT", "43.02"));
             assertThatThrownBy(() -> calculator.calculate(gross, tax, socialEmployee, exceedingDeductions))
                     .isInstanceOf(InvalidNetException.class);
         }
@@ -125,7 +134,7 @@ class NetCalculatorTest {
             Money gross = money("2000.00");
             Money tax = money("260.00");
             Money socialEmployee = money("20.00");
-            List<DeductionResult> deductions = List.of(deduction("ALIMONY", "860.01"));
+            DeductionSummary deductions = summary(deductionLine(DeductionType.ALIMONY, "ALIMONY", "860.01"));
 
             assertThatThrownBy(() -> calculator.calculate(gross, tax, socialEmployee, deductions))
                     .isInstanceOf(InvalidNetException.class);
@@ -137,7 +146,7 @@ class NetCalculatorTest {
             Money tax = money("900.00");
             Money socialEmployee = money("100.01");
 
-            assertThatThrownBy(() -> calculator.calculate(gross, tax, socialEmployee, List.of()))
+            assertThatThrownBy(() -> calculator.calculate(gross, tax, socialEmployee, summary()))
                     .isInstanceOf(InvalidNetException.class);
         }
     }
@@ -149,21 +158,21 @@ class NetCalculatorTest {
         void rejectsNullRequiredArguments() {
             Money valid = money("100.00");
 
-            assertThatThrownBy(() -> calculator.calculate(null, valid, valid, List.of()))
+            assertThatThrownBy(() -> calculator.calculate(null, valid, valid, summary()))
                     .isInstanceOf(InvalidNetException.class);
-            assertThatThrownBy(() -> calculator.calculate(valid, null, valid, List.of()))
+            assertThatThrownBy(() -> calculator.calculate(valid, null, valid, summary()))
                     .isInstanceOf(InvalidNetException.class);
-            assertThatThrownBy(() -> calculator.calculate(valid, valid, null, List.of()))
+            assertThatThrownBy(() -> calculator.calculate(valid, valid, null, summary()))
                     .isInstanceOf(InvalidNetException.class);
         }
 
         @Test
-        void rejectsNetExceedingGross() {
+        void rejectsNegativeTax() {
             Money gross = money("1000.00");
             Money negativeTax = money("-50.00");
             Money socialEmployee = money("0.00");
 
-            assertThatThrownBy(() -> calculator.calculate(gross, negativeTax, socialEmployee, List.of()))
+            assertThatThrownBy(() -> calculator.calculate(gross, negativeTax, socialEmployee, summary()))
                     .isInstanceOf(InvalidNetException.class);
         }
 
@@ -174,12 +183,17 @@ class NetCalculatorTest {
             Money socialByn = money("10.00");
             Money taxUsd = Money.of(new BigDecimal("130.00"), USD);
             Money socialUsd = Money.of(new BigDecimal("10.00"), USD);
+            DeductionSummary usdDeductions = new DeductionSummary(
+                    List.of(new DeductionLine(DeductionType.UNION, "UNION", "Union", Money.of(new BigDecimal("10.00"), USD))),
+                    Money.of(new BigDecimal("10.00"), USD)
+            );
 
-            assertThatThrownBy(() -> calculator.calculate(grossByn, taxUsd, socialByn, List.of()))
-                    .isInstanceOf(InvalidMoneyException.class);
-            assertThatThrownBy(() -> calculator.calculate(grossByn, taxByn, socialUsd, List.of()))
-                    .isInstanceOf(InvalidMoneyException.class);
+            assertThatThrownBy(() -> calculator.calculate(grossByn, taxUsd, socialByn, summary()))
+                    .isInstanceOf(InvalidNetException.class);
+            assertThatThrownBy(() -> calculator.calculate(grossByn, taxByn, socialUsd, summary()))
+                    .isInstanceOf(InvalidNetException.class);
+            assertThatThrownBy(() -> calculator.calculate(grossByn, taxByn, socialByn, usdDeductions))
+                    .isInstanceOf(InvalidNetException.class);
         }
-
     }
 }

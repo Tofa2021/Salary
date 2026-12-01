@@ -109,7 +109,7 @@ public class BonusRule {
                     throw new InvalidBonusRuleException("valid fixedAmount is required for FIXED bonus");
                 }
             }
-            case PERCENT_BASE, PERCENT_GROSS -> {
+            case PERCENT_BASE -> {
                 if (percentage == null) {
                     throw new InvalidBonusRuleException("percentage is required for percentage bonus");
                 }

@@ -22,8 +22,8 @@ public class JpaBonusRuleRepository implements BonusRuleRepository {
     private final BonusRuleSpringDataRepository bonusRuleSpringDataRepository;
 
     @Override
-    public List<BonusRule> findAllActiveByPositionOrEmployeeOnDate(Long positionId, Long employeeId, LocalDate date) {
-        return bonusRuleSpringDataRepository.findAllActiveByPositionOrEmployeeOnDate(positionId, employeeId, date)
+    public List<BonusRule> findAllActiveByPositionOrContractOnDate(Long positionId, Long contractId, LocalDate date) {
+        return bonusRuleSpringDataRepository.findAllActiveByPositionOrContractOnDate(positionId, contractId, date)
                 .stream()
                 .map(this::toDomain)
                 .toList();

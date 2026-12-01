@@ -1,5 +1,6 @@
 package com.example.backend.payroll.domain.core.model;
 
+import com.example.backend.payroll.domain.core.exception.InvalidPayrollException;
 import com.example.backend.payroll.domain.core.exception.InvalidPayrollStatusException;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;

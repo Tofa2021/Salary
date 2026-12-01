@@ -10,13 +10,13 @@ import java.util.List;
 public interface BonusRuleSpringDataRepository extends JpaRepository<BonusRuleJpaEntity, Long> {
     @Query("""
             SELECT b FROM BonusRuleJpaEntity b
-            WHERE (b.positionId = :positionId OR b.employeeId = :employeeId)
+            WHERE (b.positionId = :positionId OR b.contractId = :contractId)
               AND b.validFrom <= :date
               AND (b.validTo IS NULL OR b.validTo >= :date)
             """)
-    List<BonusRuleJpaEntity> findAllActiveByPositionOrEmployeeOnDate(
+    List<BonusRuleJpaEntity> findAllActiveByPositionOrContractOnDate(
             @Param("positionId") Long positionId,
-            @Param("employeeId") Long employeeId,
+            @Param("contractId") Long contractId,
             @Param("date") LocalDate date
     );
 

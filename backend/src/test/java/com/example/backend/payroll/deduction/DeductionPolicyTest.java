@@ -1,9 +1,7 @@
 package com.example.backend.payroll.deduction;
 
-import com.example.backend.payroll.domain.deduction.model.Deduction;
-import com.example.backend.payroll.domain.deduction.model.DeductionBase;
-import com.example.backend.payroll.domain.deduction.model.DeductionResult;
-import com.example.backend.payroll.domain.deduction.model.DeductionType;
+import com.example.backend.payroll.domain.deduction.exception.InvalidDeductionException;
+import com.example.backend.payroll.domain.deduction.model.*;
 import com.example.backend.payroll.domain.deduction.policy.DeductionPolicy;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
@@ -23,7 +21,7 @@ class DeductionPolicyTest {
     private static final Currency BYN = Currency.getInstance("BYN");
     private static final Long EMPLOYEE_ID = 1L;
     private static final LocalDate CALC_DATE = LocalDate.of(2026, 10, 31);
-    private static final DateRange ACTIVE_RANGE = DateRange.of(
+    private static final DateRange ACTIVE_RANGE = new DateRange(
             LocalDate.of(2026, 1, 1),
             LocalDate.of(2026, 12, 31)
     );
@@ -42,13 +40,18 @@ class DeductionPolicyTest {
     @Test
     void rejectsNullGross() {
         assertThatThrownBy(() -> policy.calculate(null, money("100.00"), List.of(), CALC_DATE))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidDeductionException.class);
     }
 
     @Test
     void returnsEmptyWhenNoDeductions() {
-        assertThat(policy.calculate(money("2000.00"), money("260.00"), null, CALC_DATE)).isEmpty();
-        assertThat(policy.calculate(money("2000.00"), money("260.00"), List.of(), CALC_DATE)).isEmpty();
+        DeductionSummary fromNull = policy.calculate(money("2000.00"), money("260.00"), null, CALC_DATE);
+        DeductionSummary fromEmpty = policy.calculate(money("2000.00"), money("260.00"), List.of(), CALC_DATE);
+
+        assertThat(fromNull.lines()).isEmpty();
+        assertThat(fromNull.total()).isEqualTo(money("0.00"));
+        assertThat(fromEmpty.lines()).isEmpty();
+        assertThat(fromEmpty.total()).isEqualTo(money("0.00"));
     }
 
     @Test
@@ -63,16 +66,17 @@ class DeductionPolicyTest {
                 ACTIVE_RANGE
         );
 
-        List<DeductionResult> results = policy.calculate(
+        DeductionSummary summary = policy.calculate(
                 money("2500.00"),
                 money("325.00"),
                 List.of(unionFee),
                 CALC_DATE
         );
 
-        assertThat(results).containsExactly(
-                new DeductionResult("UNION", "Union 1%", new BigDecimal("25.00"))
+        assertThat(summary.lines()).containsExactly(
+                new DeductionLine(DeductionType.UNION, "UNION", "Union 1%", money("25.00"))
         );
+        assertThat(summary.total()).isEqualTo(money("25.00"));
     }
 
     @Test
@@ -87,16 +91,17 @@ class DeductionPolicyTest {
                 ACTIVE_RANGE
         );
 
-        List<DeductionResult> results = policy.calculate(
+        DeductionSummary summary = policy.calculate(
                 money("2500.00"),
                 money("325.00"),
                 List.of(alimony),
                 CALC_DATE
         );
 
-        assertThat(results).containsExactly(
-                new DeductionResult("ALIMONY", "Alimony 25%", new BigDecimal("543.75"))
+        assertThat(summary.lines()).containsExactly(
+                new DeductionLine(DeductionType.ALIMONY, "ALIMONY", "Alimony 25%", money("543.75"))
         );
+        assertThat(summary.total()).isEqualTo(money("543.75"));
     }
 
     @Test
@@ -111,16 +116,17 @@ class DeductionPolicyTest {
                 ACTIVE_RANGE
         );
 
-        List<DeductionResult> results = policy.calculate(
+        DeductionSummary summary = policy.calculate(
                 money("2500.00"),
                 money("325.00"),
                 List.of(insurance),
                 CALC_DATE
         );
 
-        assertThat(results).containsExactly(
-                new DeductionResult("INSURANCE", "Medical insurance", new BigDecimal("120.00"))
+        assertThat(summary.lines()).containsExactly(
+                new DeductionLine(DeductionType.INSURANCE, "INSURANCE", "Medical insurance", money("120.00"))
         );
+        assertThat(summary.total()).isEqualTo(money("120.00"));
     }
 
     @Test
@@ -132,7 +138,7 @@ class DeductionPolicyTest {
                 null,
                 money("50.00"),
                 null,
-                DateRange.of(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 9, 30))
+                new DateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 9, 30))
         );
         Deduction future = Deduction.create(
                 EMPLOYEE_ID,
@@ -141,7 +147,7 @@ class DeductionPolicyTest {
                 Percentage.of(new BigDecimal("10")),
                 null,
                 DeductionBase.GROSS,
-                DateRange.of(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31))
+                new DateRange(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 31))
         );
         Deduction activeFirst = Deduction.create(
                 EMPLOYEE_ID,
@@ -162,17 +168,18 @@ class DeductionPolicyTest {
                 ACTIVE_RANGE
         );
 
-        List<DeductionResult> results = policy.calculate(
+        DeductionSummary summary = policy.calculate(
                 money("2000.00"),
                 money("260.00"),
                 List.of(expired, activeFirst, future, activeSecond),
                 CALC_DATE
         );
 
-        assertThat(results).containsExactly(
-                new DeductionResult("ALIMONY", "Alimony", new BigDecimal("435.00")),
-                new DeductionResult("UNION", "Union", new BigDecimal("20.00"))
+        assertThat(summary.lines()).containsExactly(
+                new DeductionLine(DeductionType.ALIMONY, "ALIMONY", "Alimony", money("435.00")),
+                new DeductionLine(DeductionType.UNION, "UNION", "Union", money("20.00"))
         );
+        assertThat(summary.total()).isEqualTo(money("455.00"));
     }
 
     @Test
@@ -187,15 +194,16 @@ class DeductionPolicyTest {
                 ACTIVE_RANGE
         );
 
-        List<DeductionResult> results = policy.calculate(
+        DeductionSummary summary = policy.calculate(
                 money("1000.00"),
                 money("130.00"),
                 List.of(courtOrder),
                 CALC_DATE
         );
 
-        assertThat(results).containsExactly(
-                new DeductionResult("COURT", "Court 33.33%", new BigDecimal("289.97"))
+        assertThat(summary.lines()).containsExactly(
+                new DeductionLine(DeductionType.COURT, "COURT", "Court 33.33%", money("289.97"))
         );
+        assertThat(summary.total()).isEqualTo(money("289.97"));
     }
 }

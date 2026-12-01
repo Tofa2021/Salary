@@ -7,7 +7,10 @@ import com.example.backend.payroll.domain.core.exception.PayrollNotFoundExceptio
 import com.example.backend.payroll.domain.core.model.Payroll;
 import com.example.backend.payroll.domain.core.model.PayrollStatus;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
+import com.example.backend.payroll.domain.shared.model.Period;
 import lombok.RequiredArgsConstructor;
+
+import java.time.LocalDate;
 
 @RequiredArgsConstructor
 public class RecalculatePayrollUseCase {
@@ -18,11 +21,16 @@ public class RecalculatePayrollUseCase {
         Payroll existing = payrollRepository.findById(command.payrollId())
                 .orElseThrow(() -> new PayrollNotFoundException(command.payrollId()));
 
-        if (existing.getStatus() == PayrollStatus.APPROVED)
+        if (existing.getStatus() == PayrollStatus.APPROVED || existing.getStatus() == PayrollStatus.PAID) {
             throw new PayrollAlreadyApprovedException(command.payrollId());
+        }
 
-        Payroll recalculated = calculatePayroll.execute(new CalculatePayrollCommand(
-                existing.getEmployeeId(), existing.getPeriod()));
-        return payrollRepository.save(recalculated);
+        LocalDate start = existing.getPeriod().start();
+        Period period = Period.of(start.getYear(), start.getMonthValue());
+
+        return calculatePayroll.execute(new CalculatePayrollCommand(
+                existing.getContractId(),
+                period
+        ));
     }
 }
