@@ -30,7 +30,9 @@ import com.example.backend.timesheet.api.dto.TimeSheetSummaryResult;
 import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
@@ -76,10 +78,7 @@ public class CalculatePayrollUseCase {
                 .map(this::toHoursSummary)
                 .orElseThrow(() -> new PayrollCalculationException("timesheet not found for contract " + contract.id()));
 
-        BigDecimal normHours = workNormRepository
-                .findByYearAndMonth(command.period().year(), command.period().month())
-                .map(WorkNorm::normHours)
-                .orElse(null);
+        BigDecimal normHours = resolveNormHours(command, contract);
 
         List<BonusRule> bonusRules = bonusRuleRepository
                 .findAllActiveByPositionOrContractOnDate(contract.positionId(), contract.id(), LocalDate.now(clock));
@@ -131,5 +130,61 @@ public class CalculatePayrollUseCase {
     private HoursSummary toHoursSummary(TimeSheetSummaryResult result) {
         return new HoursSummary(result.totalWorkedHours(), result.surchargeHours().entrySet().stream()
                 .collect(Collectors.toMap(entry -> SurchargeHourType.valueOf(entry.getKey()), Map.Entry::getValue)));
+    }
+
+    private BigDecimal resolveNormHours(CalculatePayrollCommand command, EmploymentContractResult contract) {
+        if (contract.workHoursPerWeek() <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        BigDecimal baseMonthNorm = workNormRepository
+                .findByYearAndMonth(command.period().year(), command.period().month())
+                .map(WorkNorm::normHours)
+                .orElse(null);
+
+        if (baseMonthNorm == null) {
+            return null;
+        }
+
+        BigDecimal scaledByWeeklyHours = baseMonthNorm
+                .multiply(BigDecimal.valueOf(contract.workHoursPerWeek()))
+                .divide(BigDecimal.valueOf(40), 2, RoundingMode.HALF_UP);
+
+        LocalDate periodStart = command.period().start();
+        LocalDate periodEnd = command.period().end();
+        LocalDate effectiveEnd = contract.terminationDate() != null
+                ? contract.terminationDate()
+                : contract.endDate();
+
+        LocalDate activeStart = (contract.startDate() != null && contract.startDate().isAfter(periodStart))
+                ? contract.startDate()
+                : periodStart;
+        LocalDate activeEnd = (effectiveEnd != null && effectiveEnd.isBefore(periodEnd))
+                ? effectiveEnd
+                : periodEnd;
+
+        if (activeStart.isAfter(activeEnd)) {
+            return BigDecimal.ZERO;
+        }
+
+        long totalWeekdays = countWeekdays(periodStart, periodEnd);
+        long activeWeekdays = countWeekdays(activeStart, activeEnd);
+
+        if (totalWeekdays == 0 || activeWeekdays == totalWeekdays) {
+            return scaledByWeeklyHours;
+        }
+
+        return scaledByWeeklyHours
+                .multiply(BigDecimal.valueOf(activeWeekdays))
+                .divide(BigDecimal.valueOf(totalWeekdays), 2, RoundingMode.HALF_UP);
+    }
+
+    private long countWeekdays(LocalDate start, LocalDate end) {
+        return start.datesUntil(end.plusDays(1))
+                .filter(date -> {
+                    DayOfWeek dow = date.getDayOfWeek();
+                    return dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY;
+                })
+                .count();
     }
 }

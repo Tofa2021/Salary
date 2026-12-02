@@ -5,6 +5,7 @@ import com.example.backend.payroll.domain.base.port.WorkNormRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -15,6 +16,11 @@ public class JpaWorkNormRepository implements WorkNormRepository {
     @Override
     public Optional<WorkNorm> findByYearAndMonth(int year, int month) {
         return springDataWorkNormRepository.findByYearAndMonth(year, month).map(this::toDomain);
+    }
+
+    @Override
+    public List<WorkNorm> findAllByYear(int year) {
+        return springDataWorkNormRepository.findAllByYear(year).stream().map(this::toDomain).toList();
     }
 
     @Override

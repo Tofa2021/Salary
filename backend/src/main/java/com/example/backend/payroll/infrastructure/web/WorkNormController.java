@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/work-norms")
 @RequiredArgsConstructor
@@ -23,6 +25,19 @@ public class WorkNormController {
             throw new IllegalArgumentException("path year/month must match body");
         }
         return facade.upsert(command);
+    }
+
+    @GetMapping("/{year}")
+    public List<WorkNormResult> getByYear(@PathVariable int year) {
+        return facade.getByYear(year);
+    }
+
+    @PutMapping("/{year}")
+    public List<WorkNormResult> upsertYear(
+            @PathVariable int year,
+            @RequestBody List<UpsertWorkNormCommand> commands
+    ) {
+        return facade.upsertBatch(year, commands);
     }
 
     @GetMapping("/{year}/{month}")

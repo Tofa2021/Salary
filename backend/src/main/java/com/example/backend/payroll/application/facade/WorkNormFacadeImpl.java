@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class WorkNormFacadeImpl implements WorkNormFacade {
@@ -17,6 +19,16 @@ public class WorkNormFacadeImpl implements WorkNormFacade {
     @Transactional
     public WorkNormResult upsert(UpsertWorkNormCommand command) {
         return normService.upsert(command);
+    }
+
+    @Override
+    public List<WorkNormResult> getByYear(int year) {
+        return normService.getByYear(year);
+    }
+
+    @Override
+    public List<WorkNormResult> upsertBatch(int year, List<UpsertWorkNormCommand> commands) {
+        return normService.upsertBatch(year, commands);
     }
 
     @Override
