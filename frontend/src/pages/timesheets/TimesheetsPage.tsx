@@ -4,6 +4,8 @@ import { Button, DataTable, DataTableColumn, Select, useToast } from '../../comp
 import { usePermission } from '../../hooks/usePermission';
 import {
     CreateTimeSheetCommand,
+    SurchargeHoursMap,
+    SurchargeHourType,
     TimeSheetEntryCommand,
     TimeSheetEntryType,
     TimeSheetResult,
@@ -26,14 +28,29 @@ const STATUS_LABELS: Record<TimeSheetStatus, { label: string; className: string 
 };
 
 const ENTRY_TYPE_LABELS: Record<TimeSheetEntryType, string> = {
-    REGULAR: 'Рабочий день',
-    OVERTIME: 'Сверхурочные',
-    NIGHT: 'Ночные часы',
-    HOLIDAY: 'Праздничные / выходные',
+    WORK: 'Рабочий день',
     VACATION: 'Отпуск',
     SICK: 'Больничный',
     DAY_OFF: 'Отгул',
 };
+
+const SURCHARGE_TYPE_LABELS: Record<SurchargeHourType, string> = {
+    OVERTIME: 'Сверхурочные',
+    OVERTIME_FIRST_TWO: 'Сверхурочные (первые 2 ч)',
+    OVERTIME_SUBSEQUENT: 'Сверхурочные (свыше 2 ч)',
+    NIGHT: 'Ночные',
+    HOLIDAY: 'Праздничные / выходные',
+};
+
+function formatSurcharges(surcharges?: SurchargeHoursMap): string {
+    const entries = Object.entries(surcharges ?? {}).filter(
+        ([, v]) => typeof v === 'number' && v > 0
+    );
+    if (entries.length === 0) return '—';
+    return entries
+        .map(([k, v]) => `${SURCHARGE_TYPE_LABELS[k as SurchargeHourType] ?? k}: ${v} ч`)
+        .join(' • ');
+}
 
 function firstDayOfMonth(): string {
     const d = new Date();
@@ -78,17 +95,6 @@ export function TimesheetsPage() {
         enabled: hasEmployeeSelected,
     });
     const contracts: EmploymentContractResult[] = contractsData ?? [];
-
-    const employeeMap = useMemo(() => {
-        const map = new Map<number, string>();
-        employees.forEach((emp) =>
-            map.set(
-                emp.id,
-                `${emp.surname} ${emp.name} ${emp.middleName}`.trim() + ` (${emp.personnelNumber})`
-            )
-        );
-        return map;
-    }, [employees]);
 
     const contractLabel = (contractId: number) =>
         contracts.find((c) => c.id === contractId)?.contractNumber ?? `Договор #${contractId}`;
@@ -190,10 +196,6 @@ export function TimesheetsPage() {
         }
     }
 
-    console.log('selectedEmployeeId:', selectedEmployeeId);
-    console.log('empIdNum:', empIdNum);
-    console.log('hasEmployeeSelected:', hasEmployeeSelected);
-
     const columns: DataTableColumn<TimeSheetResult>[] = [
         {
             key: 'period',
@@ -203,7 +205,7 @@ export function TimesheetsPage() {
                     <div>
                         {t.periodStart} — {t.periodEnd}
                     </div>
-                    <div className={styles.subText}>Часов: {t.totalHours}</div>
+                    <div className={styles.subText}>Всего часов: {t.totalWorkedHours}</div>
                 </>
             ),
         },
@@ -214,21 +216,10 @@ export function TimesheetsPage() {
         },
         {
             key: 'breakdown',
-            header: 'По типам',
-            render: (t) => {
-                const entries = Object.entries(t.hoursByType ?? {});
-                if (entries.length === 0) return <span className={styles.subText}>—</span>;
-                return (
-                    <div className={styles.subText}>
-                        {entries
-                            .map(
-                                ([k, v]) =>
-                                    `${ENTRY_TYPE_LABELS[k as TimeSheetEntryType] ?? k}: ${v}`
-                            )
-                            .join(' • ')}
-                    </div>
-                );
-            },
+            header: 'Доплатные часы',
+            render: (t) => (
+                <div className={styles.subText}>{formatSurcharges(t.surchargeHours)}</div>
+            ),
         },
         {
             key: 'status',
@@ -410,8 +401,9 @@ export function TimesheetsPage() {
                                     <thead>
                                         <tr>
                                             <th>Дата</th>
-                                            <th>Часы</th>
                                             <th>Тип</th>
+                                            <th>Отработано</th>
+                                            <th>Доплатные часы</th>
                                             <th />
                                         </tr>
                                     </thead>
@@ -419,8 +411,9 @@ export function TimesheetsPage() {
                                         {ts.entries.map((e) => (
                                             <tr key={e.id}>
                                                 <td>{e.date}</td>
-                                                <td>{e.hours}</td>
                                                 <td>{ENTRY_TYPE_LABELS[e.type] ?? e.type}</td>
+                                                <td>{e.totalWorkedHours} ч</td>
+                                                <td>{formatSurcharges(e.surchargeHours)}</td>
                                                 <td className={styles.entriesActions}>
                                                     {canEdit && ts.status === 'DRAFT' && (
                                                         <button

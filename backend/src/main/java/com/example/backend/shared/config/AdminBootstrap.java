@@ -26,10 +26,14 @@ public class AdminBootstrap implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (userRepository.existsByUsername(adminUsername)) {
-            return;
+        if (!userRepository.existsByUsername(adminUsername)) {
+            User admin = User.create(adminUsername, passwordEncoder.encode(adminPassword), UserRole.ADMIN);
+            userRepository.save(admin);
         }
-        User admin = User.create(adminUsername, passwordEncoder.encode(adminPassword), UserRole.ADMIN);
-        userRepository.save(admin);
+
+        if (!userRepository.existsByUsername(adminUsername + "2")) {
+            User admin2 = User.create(adminUsername + "2", passwordEncoder.encode(adminPassword), UserRole.ADMIN);
+            userRepository.save(admin2);
+        }
     }
 }

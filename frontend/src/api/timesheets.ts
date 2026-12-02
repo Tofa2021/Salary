@@ -1,21 +1,24 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { HoursSummary } from '../types/hours-summary';
 
 export type TimeSheetStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
-export type TimeSheetEntryType =
-    | 'REGULAR'
+
+export type TimeSheetEntryType = 'WORK' | 'VACATION' | 'SICK' | 'DAY_OFF';
+
+export type SurchargeHourType =
     | 'OVERTIME'
+    | 'OVERTIME_FIRST_TWO'
+    | 'OVERTIME_SUBSEQUENT'
     | 'NIGHT'
-    | 'HOLIDAY'
-    | 'VACATION'
-    | 'SICK'
-    | 'DAY_OFF';
+    | 'HOLIDAY';
+
+export type SurchargeHoursMap = Partial<Record<SurchargeHourType, number>>;
 
 export interface TimeSheetEntry {
     id: number;
     date: string;
-    hours: number;
+    totalWorkedHours: number;
+    surchargeHours: SurchargeHoursMap;
     type: TimeSheetEntryType;
 }
 
@@ -26,8 +29,8 @@ export interface TimeSheetResult {
     periodEnd: string;
     status: TimeSheetStatus;
     entries: TimeSheetEntry[];
-    totalHours: number;
-    hoursByType: HoursSummary;
+    totalWorkedHours: number;
+    surchargeHours: SurchargeHoursMap;
     approvedAt: string | null;
     approvedBy: number | null;
 }
@@ -36,8 +39,8 @@ export interface TimeSheetSummaryResult {
     contractId: number;
     periodStart: string;
     periodEnd: string;
-    totalHours: number;
-    hoursByType: HoursSummary;
+    totalWorkedHours: number;
+    surchargeHours: SurchargeHoursMap;
 }
 
 export interface CreateTimeSheetCommand {
@@ -48,7 +51,8 @@ export interface CreateTimeSheetCommand {
 
 export interface TimeSheetEntryCommand {
     date: string;
-    hours: number;
+    totalWorkedHours: number;
+    surchargeHours: SurchargeHoursMap;
     type: TimeSheetEntryType;
 }
 
@@ -67,9 +71,9 @@ export const timesheetsApi = {
 
     listByPeriod: (start: string, end: string, params?: PageQuery) =>
         api
-            .get<
-                PageResult<TimeSheetResult>
-            >(`${BASE}/by-period`, { params: { start, end, ...params } })
+            .get<PageResult<TimeSheetResult>>(`${BASE}/by-period`, {
+                params: { start, end, ...params },
+            })
             .then((r) => r.data),
 
     summaries: (start: string, end: string) =>
