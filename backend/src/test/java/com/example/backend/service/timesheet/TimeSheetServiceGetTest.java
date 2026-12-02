@@ -1,5 +1,6 @@
 package com.example.backend.service.timesheet;
 
+import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.TimeSheetResult;
@@ -10,8 +11,10 @@ import com.example.backend.timesheet.domain.model.TimeSheetEntry;
 import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,8 +28,10 @@ class TimeSheetServiceGetTest extends DeductionBaseTimeSheetServiceTest {
     @Test
     void getById_Exists_ReturnsResult() {
         List<TimeSheetEntry> entries = List.of(
-                entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR),
-                entry(11L, LocalDate.of(2026, 1, 16), 2, TimeSheetEntryType.OVERTIME)
+                entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK,
+                        Map.of(HourType.OVERTIME, BigDecimal.valueOf(2))),
+                entry(11L, LocalDate.of(2026, 1, 16), 8, TimeSheetEntryType.WORK,
+                        Map.of(HourType.NIGHT, BigDecimal.valueOf(3)))
         );
         TimeSheet timeSheet = timeSheet(1L, START, END, entries);
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
@@ -35,9 +40,9 @@ class TimeSheetServiceGetTest extends DeductionBaseTimeSheetServiceTest {
 
         assertThat(result.id()).isEqualTo(1L);
         assertThat(result.entries()).hasSize(2);
-        assertThat(result.totalHours()).isEqualByComparingTo("10");
-        assertThat(result.hoursByType().get(TimeSheetEntryType.REGULAR)).isEqualByComparingTo("8");
-        assertThat(result.hoursByType().get(TimeSheetEntryType.OVERTIME)).isEqualByComparingTo("2");
+        assertThat(result.totalWorkedHours()).isEqualByComparingTo("16");
+        assertThat(result.surchargeHours()).containsEntry("OVERTIME", BigDecimal.valueOf(2));
+        assertThat(result.surchargeHours()).containsEntry("NIGHT", BigDecimal.valueOf(3));
     }
 
     @Test
@@ -87,18 +92,19 @@ class TimeSheetServiceGetTest extends DeductionBaseTimeSheetServiceTest {
 
     @Test
     void findHoursSummaryOptional_Approved_Present() {
-        TimeSheet timeSheet = approved(1L, START, END, 1L, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR)));
+        TimeSheet timeSheet = approved(1L, START, END, 99L,
+                List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK)));
         when(timeSheetRepository.findByContractIdAndPeriod(1L, START, END)).thenReturn(Optional.of(timeSheet));
 
         Optional<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaryOptional(1L, START, END);
 
         assertThat(result).isPresent();
-        assertThat(result.get().totalHours()).isEqualByComparingTo("8");
+        assertThat(result.get().totalWorkedHours()).isEqualByComparingTo("8");
     }
 
     @Test
     void findHoursSummaries_Approved_ReturnsList() {
-        TimeSheet timeSheet = approved(1L, START, END, 1L);
+        TimeSheet timeSheet = approved(1L, START, END, 99L);
         when(timeSheetRepository.findAllByPeriod(START, END)).thenReturn(List.of(timeSheet));
 
         List<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaries(START, END);
@@ -113,6 +119,6 @@ class TimeSheetServiceGetTest extends DeductionBaseTimeSheetServiceTest {
 
         List<TimeSheetSummaryResult> result = timeSheetService.findHoursSummaries(START, END);
 
-        assertThat(result).hasSize(0);
+        assertThat(result).isEmpty();
     }
 }

@@ -1,4 +1,4 @@
-package com.example.backend.timesheet.infrastructure.persistance.entity;
+package com.example.backend.timesheet.infrastructure.persistence.entity;
 
 import com.example.backend.timesheet.domain.model.TimeSheetStatus;
 import jakarta.persistence.*;

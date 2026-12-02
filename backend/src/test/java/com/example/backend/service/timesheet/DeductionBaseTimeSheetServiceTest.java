@@ -1,8 +1,8 @@
 package com.example.backend.service.timesheet;
 
-import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
+import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.timesheet.api.dto.CreateTimeSheetCommand;
 import com.example.backend.timesheet.api.dto.TimeSheetEntryCommand;
 import com.example.backend.timesheet.application.service.TimeSheetService;
@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -35,16 +36,13 @@ abstract class DeductionBaseTimeSheetServiceTest {
     protected TimeSheetRepository timeSheetRepository;
 
     @Mock
-    protected EmployeeLookup employeeLookup;
-
-    @Mock
     protected EmploymentContractLookup employmentContractLookup;
 
     protected TimeSheetService timeSheetService;
 
     @BeforeEach
     void setUp() {
-        timeSheetService = new TimeSheetService(timeSheetRepository, employmentContractLookup, employeeLookup, clock);
+        timeSheetService = new TimeSheetService(timeSheetRepository, employmentContractLookup, clock);
         lenient().when(timeSheetRepository.save(any(TimeSheet.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
     }
@@ -62,7 +60,7 @@ abstract class DeductionBaseTimeSheetServiceTest {
                 id,
                 1L, start, end,
                 TimeSheetStatus.DRAFT,
-                entries,
+                new ArrayList<>(entries),
                 null, null);
     }
 
@@ -86,7 +84,7 @@ abstract class DeductionBaseTimeSheetServiceTest {
                 start,
                 end,
                 TimeSheetStatus.SUBMITTED,
-                entries,
+                new ArrayList<>(entries),
                 null,
                 null
         );
@@ -112,14 +110,24 @@ abstract class DeductionBaseTimeSheetServiceTest {
                 start,
                 end,
                 TimeSheetStatus.APPROVED,
-                entries,
+                new ArrayList<>(entries),
                 LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC),
                 approvedBy
         );
     }
 
     protected TimeSheetEntry entry(Long id, LocalDate date, double hours, TimeSheetEntryType type) {
-        return TimeSheetEntry.rehydrate(id, date, WorkHours.of(hours), type);
+        return entry(id, date, hours, type, Map.of());
+    }
+
+    protected TimeSheetEntry entry(
+            Long id,
+            LocalDate date,
+            double hours,
+            TimeSheetEntryType type,
+            Map<HourType, BigDecimal> surchargeHours
+    ) {
+        return TimeSheetEntry.rehydrate(id, date, WorkHours.of(hours), type, surchargeHours);
     }
 
     protected CreateTimeSheetCommand createRequest(LocalDate start, LocalDate end, Long contractId) {
@@ -127,7 +135,16 @@ abstract class DeductionBaseTimeSheetServiceTest {
     }
 
     protected TimeSheetEntryCommand addEntryCommand(LocalDate date, double hours, TimeSheetEntryType type) {
-        return new TimeSheetEntryCommand(date, BigDecimal.valueOf(hours), type.name());
+        return new TimeSheetEntryCommand(date, BigDecimal.valueOf(hours), Map.of(), type.name());
+    }
+
+    protected TimeSheetEntryCommand addEntryCommand(
+            LocalDate date,
+            double hours,
+            Map<String, BigDecimal> surchargeHours,
+            TimeSheetEntryType type
+    ) {
+        return new TimeSheetEntryCommand(date, BigDecimal.valueOf(hours), surchargeHours, type.name());
     }
 
     protected EmploymentContractResult contractResult(LocalDate start, LocalDate end) {

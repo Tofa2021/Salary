@@ -24,8 +24,8 @@ class TimeSheetServiceRemoveEntryTest extends DeductionBaseTimeSheetServiceTest 
 
     @Test
     void removeEntry_Existing_RemovesAndSaves() {
-        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR);
-        TimeSheetEntry e2 = entry(11L, LocalDate.of(2026, 1, 16), 4, TimeSheetEntryType.OVERTIME);
+        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK);
+        TimeSheetEntry e2 = entry(11L, LocalDate.of(2026, 1, 16), 4, TimeSheetEntryType.WORK);
         TimeSheet timeSheet = timeSheet(1L, START, END, List.of(e1, e2));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
@@ -49,7 +49,7 @@ class TimeSheetServiceRemoveEntryTest extends DeductionBaseTimeSheetServiceTest 
 
     @Test
     void removeEntry_ApprovedTimeSheet_Throws() {
-        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR);
+        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK);
         TimeSheet timeSheet = approved(1L, START, END, 99L, List.of(e1));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
@@ -61,7 +61,7 @@ class TimeSheetServiceRemoveEntryTest extends DeductionBaseTimeSheetServiceTest 
 
     @Test
     void removeEntry_SubmittedTimeSheet_Throws() {
-        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR);
+        TimeSheetEntry e1 = entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK);
         TimeSheet timeSheet = submitted(1L, START, END, List.of(e1));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 

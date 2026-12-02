@@ -23,7 +23,7 @@ class TimeSheetServiceSubmitTest extends DeductionBaseTimeSheetServiceTest {
 
     @Test
     void submit_WithEntries_SetsSubmitted() {
-        TimeSheet timeSheet = timeSheet(1L, START, END, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.REGULAR)));
+        TimeSheet timeSheet = timeSheet(1L, START, END, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK)));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 

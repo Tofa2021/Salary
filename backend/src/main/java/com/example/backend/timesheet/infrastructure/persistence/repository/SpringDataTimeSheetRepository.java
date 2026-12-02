@@ -1,6 +1,6 @@
-package com.example.backend.timesheet.infrastructure.persistance.repository;
+package com.example.backend.timesheet.infrastructure.persistence.repository;
 
-import com.example.backend.timesheet.infrastructure.persistance.entity.TimeSheetJpaEntity;
+import com.example.backend.timesheet.infrastructure.persistence.entity.TimeSheetJpaEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

@@ -1,22 +1,22 @@
-package com.example.backend.timesheet.infrastructure.persistance.repository;
+package com.example.backend.timesheet.infrastructure.persistence.repository;
 
+import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.domain.model.TimeSheet;
 import com.example.backend.timesheet.domain.model.TimeSheetEntry;
 import com.example.backend.timesheet.domain.model.WorkHours;
 import com.example.backend.timesheet.domain.port.TimeSheetRepository;
-import com.example.backend.timesheet.infrastructure.persistance.entity.TimeSheetEntryJpaEntity;
-import com.example.backend.timesheet.infrastructure.persistance.entity.TimeSheetJpaEntity;
+import com.example.backend.timesheet.infrastructure.persistence.entity.TimeSheetEntryJpaEntity;
+import com.example.backend.timesheet.infrastructure.persistence.entity.TimeSheetJpaEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Repository
@@ -107,18 +107,25 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
         TimeSheetEntryJpaEntity entity = new TimeSheetEntryJpaEntity();
         entity.setId(entry.getId());
         entity.setDate(entry.getDate());
-        entity.setHours(entry.getHours().value());
+        entity.setTotalWorkedHours(entry.getTotalWorkedHours().value());
         entity.setTimeSheet(timeSheetJpaEntity);
         entity.setType(entry.getType());
+        entity.setSurchargeHours(entry.getSurchargeHours() != null
+                ? new LinkedHashMap<>(entry.getSurchargeHours())
+                : new LinkedHashMap<>());
         return entity;
     }
 
     private TimeSheetEntry toDomainEntry(TimeSheetEntryJpaEntity entity) {
+        Map<HourType, BigDecimal> surcharge = entity.getSurchargeHours() != null
+                ? new LinkedHashMap<>(entity.getSurchargeHours())
+                : Map.of();
         return TimeSheetEntry.rehydrate(
                 entity.getId(),
                 entity.getDate(),
-                new WorkHours(entity.getHours()),
-                entity.getType()
+                WorkHours.of(entity.getTotalWorkedHours()),
+                entity.getType(),
+                surcharge
         );
     }
 
