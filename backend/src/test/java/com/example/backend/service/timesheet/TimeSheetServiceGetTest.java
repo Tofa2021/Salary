@@ -1,6 +1,6 @@
 package com.example.backend.service.timesheet;
 
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.TimeSheetResult;
@@ -29,9 +29,9 @@ class TimeSheetServiceGetTest extends DeductionBaseTimeSheetServiceTest {
     void getById_Exists_ReturnsResult() {
         List<TimeSheetEntry> entries = List.of(
                 entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK,
-                        Map.of(HourType.OVERTIME, BigDecimal.valueOf(2))),
+                        Map.of(SurchargeHourType.OVERTIME, BigDecimal.valueOf(2))),
                 entry(11L, LocalDate.of(2026, 1, 16), 8, TimeSheetEntryType.WORK,
-                        Map.of(HourType.NIGHT, BigDecimal.valueOf(3)))
+                        Map.of(SurchargeHourType.NIGHT, BigDecimal.valueOf(3)))
         );
         TimeSheet timeSheet = timeSheet(1L, START, END, entries);
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));

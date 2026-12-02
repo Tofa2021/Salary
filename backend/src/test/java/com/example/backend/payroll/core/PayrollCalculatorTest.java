@@ -93,11 +93,10 @@ class PayrollCalculatorTest {
     @Test
     void calculatesCompletePayrollAndBuildsLines() {
         Period period = Period.of(2026, 10);
-        HoursSummary hours = HoursSummary.of(Map.of(
-                HourType.REGULAR, new BigDecimal("168"),
-                HourType.OVERTIME, new BigDecimal("4"),
-                HourType.NIGHT, new BigDecimal("0"),
-                HourType.HOLIDAY, new BigDecimal("0")
+        HoursSummary hours = new HoursSummary(new BigDecimal("168"), Map.of(
+                SurchargeHourType.OVERTIME, new BigDecimal("4"),
+                SurchargeHourType.NIGHT, new BigDecimal("0"),
+                SurchargeHourType.HOLIDAY, new BigDecimal("0")
         ));
         BigDecimal normHours = new BigDecimal("168");
         WorkVolumeSummary volume = null;

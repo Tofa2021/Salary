@@ -1,6 +1,6 @@
 package com.example.backend.timesheet.domain.model;
 
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import lombok.Getter;
 
 import java.math.BigDecimal;
@@ -15,13 +15,13 @@ public class TimeSheetEntry {
     private LocalDate date;
     private TimeSheetEntryType type;
     private WorkHours totalWorkedHours;
-    private Map<HourType, BigDecimal> surchargeHours;
+    private Map<SurchargeHourType, BigDecimal> surchargeHours;
 
     public static TimeSheetEntry create(
             LocalDate date,
             TimeSheetEntryType type,
             WorkHours totalWorkedHours,
-            Map<HourType, BigDecimal> surchargeHours
+            Map<SurchargeHourType, BigDecimal> surchargeHours
     ) {
         if (date == null) {
             throw new IllegalArgumentException("date is required");
@@ -32,7 +32,7 @@ public class TimeSheetEntry {
 
         validatePositiveHours(totalWorkedHours);
         validateHoursAndType(totalWorkedHours, type);
-        Map<HourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(type, totalWorkedHours, surchargeHours);
+        Map<SurchargeHourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(type, totalWorkedHours, surchargeHours);
 
         TimeSheetEntry entry = new TimeSheetEntry();
         entry.date = date;
@@ -47,7 +47,7 @@ public class TimeSheetEntry {
             LocalDate date,
             WorkHours totalWorkedHours,
             TimeSheetEntryType type,
-            Map<HourType, BigDecimal> surchargeHours
+            Map<SurchargeHourType, BigDecimal> surchargeHours
     ) {
         TimeSheetEntry entry = new TimeSheetEntry();
         entry.id = id;
@@ -78,43 +78,43 @@ public class TimeSheetEntry {
         }
     }
 
-    private static Map<HourType, BigDecimal> normalizeSurchargeHours(
+    private static Map<SurchargeHourType, BigDecimal> normalizeSurchargeHours(
             TimeSheetEntryType type,
             WorkHours totalWorkedHours,
-            Map<HourType, BigDecimal> surchargeHours
+            Map<SurchargeHourType, BigDecimal> surchargeHours
     ) {
         if (type.isAbsence() || surchargeHours == null || surchargeHours.isEmpty()) {
             return Map.of();
         }
 
-        Map<HourType, BigDecimal> normalized = new LinkedHashMap<>();
-        for (Map.Entry<HourType, BigDecimal> item : surchargeHours.entrySet()) {
-            HourType hourType = item.getKey();
+        Map<SurchargeHourType, BigDecimal> normalized = new LinkedHashMap<>();
+        for (Map.Entry<SurchargeHourType, BigDecimal> item : surchargeHours.entrySet()) {
+            SurchargeHourType surchargeHourType = item.getKey();
             BigDecimal hours = item.getValue();
 
-            if (hourType == null) {
+            if (surchargeHourType == null) {
                 throw new IllegalArgumentException("surchargeHours key is required");
             }
             if (hours == null) {
-                throw new IllegalArgumentException("surchargeHours value is required for " + hourType);
+                throw new IllegalArgumentException("surchargeHours value is required for " + surchargeHourType);
             }
             if (hours.compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("surchargeHours must be >= 0 for " + hourType);
+                throw new IllegalArgumentException("surchargeHours must be >= 0 for " + surchargeHourType);
             }
             if (hours.compareTo(totalWorkedHours.value()) > 0) {
-                throw new IllegalArgumentException("surchargeHours for " + hourType + " cannot exceed totalWorkedHours");
+                throw new IllegalArgumentException("surchargeHours for " + surchargeHourType + " cannot exceed totalWorkedHours");
             }
             if (hours.compareTo(BigDecimal.ZERO) > 0) {
-                normalized.put(hourType, hours);
+                normalized.put(surchargeHourType, hours);
             }
         }
         return Map.copyOf(normalized);
     }
 
-    public void changeHours(WorkHours newTotalWorkedHours, Map<HourType, BigDecimal> newSurchargeHours) {
+    public void changeHours(WorkHours newTotalWorkedHours, Map<SurchargeHourType, BigDecimal> newSurchargeHours) {
         validatePositiveHours(newTotalWorkedHours);
         validateHoursAndType(newTotalWorkedHours, this.type);
-        Map<HourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(this.type, newTotalWorkedHours, newSurchargeHours);
+        Map<SurchargeHourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(this.type, newTotalWorkedHours, newSurchargeHours);
 
         this.totalWorkedHours = newTotalWorkedHours;
         this.surchargeHours = normalizedSurcharge;
@@ -125,7 +125,7 @@ public class TimeSheetEntry {
             throw new IllegalArgumentException("newType is required");
         }
         validateHoursAndType(totalWorkedHours, newType);
-        Map<HourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(newType, totalWorkedHours, this.surchargeHours);
+        Map<SurchargeHourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(newType, totalWorkedHours, this.surchargeHours);
 
         this.type = newType;
         this.surchargeHours = normalizedSurcharge;
@@ -134,14 +134,14 @@ public class TimeSheetEntry {
     public void changeTypeAndHours(
             TimeSheetEntryType newType,
             WorkHours newTotalWorkedHours,
-            Map<HourType, BigDecimal> newSurchargeHours
+            Map<SurchargeHourType, BigDecimal> newSurchargeHours
     ) {
         if (newType == null) {
             throw new IllegalArgumentException("newType is required");
         }
         validatePositiveHours(newTotalWorkedHours);
         validateHoursAndType(newTotalWorkedHours, newType);
-        Map<HourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(newType, newTotalWorkedHours, newSurchargeHours);
+        Map<SurchargeHourType, BigDecimal> normalizedSurcharge = normalizeSurchargeHours(newType, newTotalWorkedHours, newSurchargeHours);
 
         this.type = newType;
         this.totalWorkedHours = newTotalWorkedHours;

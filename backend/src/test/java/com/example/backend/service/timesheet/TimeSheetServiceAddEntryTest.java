@@ -1,8 +1,8 @@
 package com.example.backend.service.timesheet;
 
 import com.example.backend.timesheet.api.dto.TimeSheetResult;
-import com.example.backend.timesheet.domain.exception.DayHoursExceededException;
 import com.example.backend.timesheet.domain.exception.EntryOutsidePeriodException;
+import com.example.backend.timesheet.domain.exception.hours.InvalidWorkHoursException;
 import com.example.backend.timesheet.domain.model.TimeSheet;
 import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import org.junit.jupiter.api.Test;
@@ -60,7 +60,7 @@ class TimeSheetServiceAddEntryTest extends DeductionBaseTimeSheetServiceTest {
 
         assertThatThrownBy(() -> timeSheetService.addEntry(1L,
                 addEntryCommand(LocalDate.of(2026, 1, 15), 25, TimeSheetEntryType.WORK)))
-                .isInstanceOf(DayHoursExceededException.class);
+                .isInstanceOf(InvalidWorkHoursException.class);
 
         verify(timeSheetRepository, never()).save(any());
     }

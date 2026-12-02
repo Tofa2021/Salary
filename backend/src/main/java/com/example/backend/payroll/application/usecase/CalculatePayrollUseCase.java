@@ -17,9 +17,9 @@ import com.example.backend.payroll.domain.deduction.model.Deduction;
 import com.example.backend.payroll.domain.deduction.port.DeductionRepository;
 import com.example.backend.payroll.domain.employer.model.EmployerContribution;
 import com.example.backend.payroll.domain.employer.port.EmployerContributionRepository;
-import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
 import com.example.backend.payroll.domain.statutory.model.TaxScale;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
@@ -27,16 +27,15 @@ import com.example.backend.position.api.PositionLookup;
 import com.example.backend.position.api.dto.PositionResult;
 import com.example.backend.timesheet.api.TimeSheetLookup;
 import com.example.backend.timesheet.api.dto.TimeSheetSummaryResult;
-import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Currency;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public class CalculatePayrollUseCase {
@@ -130,19 +129,7 @@ public class CalculatePayrollUseCase {
     }
 
     private HoursSummary toHoursSummary(TimeSheetSummaryResult result) {
-        Map<String, BigDecimal> raw = result.hoursByType() != null
-                ? result.hoursByType()
-                : Map.of();
-
-        Map<HourType, BigDecimal> mapped = new EnumMap<>(HourType.class);
-        mapped.put(HourType.REGULAR, valueOrZero(raw.get(TimeSheetEntryType.REGULAR.name())));
-        mapped.put(HourType.OVERTIME, valueOrZero(raw.get(TimeSheetEntryType.OVERTIME.name())));
-        mapped.put(HourType.NIGHT, valueOrZero(raw.get(TimeSheetEntryType.NIGHT.name())));
-        mapped.put(HourType.HOLIDAY, valueOrZero(raw.get(TimeSheetEntryType.HOLIDAY.name())));
-        return HoursSummary.of(mapped);
-    }
-
-    private BigDecimal valueOrZero(BigDecimal value) {
-        return value != null ? value : BigDecimal.ZERO;
+        return new HoursSummary(result.totalWorkedHours(), result.surchargeHours().entrySet().stream()
+                .collect(Collectors.toMap(entry -> SurchargeHourType.valueOf(entry.getKey()), Map.Entry::getValue)));
     }
 }

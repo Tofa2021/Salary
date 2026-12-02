@@ -2,7 +2,7 @@ package com.example.backend.service.timesheet;
 
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.timesheet.api.dto.CreateTimeSheetCommand;
 import com.example.backend.timesheet.api.dto.TimeSheetEntryCommand;
 import com.example.backend.timesheet.application.service.TimeSheetService;
@@ -125,7 +125,7 @@ abstract class DeductionBaseTimeSheetServiceTest {
             LocalDate date,
             double hours,
             TimeSheetEntryType type,
-            Map<HourType, BigDecimal> surchargeHours
+            Map<SurchargeHourType, BigDecimal> surchargeHours
     ) {
         return TimeSheetEntry.rehydrate(id, date, WorkHours.of(hours), type, surchargeHours);
     }

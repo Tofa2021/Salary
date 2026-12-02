@@ -1,6 +1,6 @@
 package com.example.backend.timesheet.domain.model;
 
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.timesheet.domain.exception.*;
 import lombok.Getter;
 
@@ -11,6 +11,7 @@ import java.util.*;
 
 @Getter
 public class TimeSheet {
+    private static final BigDecimal OVERTIME_DAILY_THRESHOLD = BigDecimal.valueOf(2);
     private Long id;
     private Long contractId;
     private LocalDate periodStart;
@@ -80,7 +81,7 @@ public class TimeSheet {
     public void updateEntry(
             Long entryId,
             WorkHours newTotalWorkedHours,
-            Map<HourType, BigDecimal> newSurchargeHours,
+            Map<SurchargeHourType, BigDecimal> newSurchargeHours,
             TimeSheetEntryType newType
     ) {
         ensureEditable();
@@ -97,7 +98,7 @@ public class TimeSheet {
         WorkHours effectiveHours = newTotalWorkedHours != null
                 ? newTotalWorkedHours
                 : (effectiveType.isAbsence() ? WorkHours.of(BigDecimal.ZERO) : target.getTotalWorkedHours());
-        Map<HourType, BigDecimal> effectiveSurchargeHours = newSurchargeHours != null
+        Map<SurchargeHourType, BigDecimal> effectiveSurchargeHours = newSurchargeHours != null
                 ? newSurchargeHours
                 : (effectiveType.isAbsence() ? Map.of() : target.getSurchargeHours());
 
@@ -172,24 +173,24 @@ public class TimeSheet {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public BigDecimal totalSpecialHours(HourType hourType) {
-        if (hourType == null) {
+    public BigDecimal totalSpecialHours(SurchargeHourType surchargeHourType) {
+        if (surchargeHourType == null) {
             throw new IllegalArgumentException("hourType is required");
         }
         return entries.stream()
-                .map(e -> e.getSurchargeHours().getOrDefault(hourType, BigDecimal.ZERO))
+                .map(e -> e.getSurchargeHours().getOrDefault(surchargeHourType, BigDecimal.ZERO))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public Map<HourType, BigDecimal> totalSurchargeHours() {
-        Map<HourType, BigDecimal> result = new EnumMap<>(HourType.class);
+    public Map<SurchargeHourType, BigDecimal> totalSurchargeHours() {
+        Map<SurchargeHourType, BigDecimal> result = new EnumMap<>(SurchargeHourType.class);
 
         for (TimeSheetEntry timeSheetEntry : entries) {
-            Map<HourType, BigDecimal> current = timeSheetEntry.getSurchargeHours();
+            Map<SurchargeHourType, BigDecimal> current = timeSheetEntry.getSurchargeHours();
             if (current == null || current.isEmpty()) {
                 continue;
             }
-            for (Map.Entry<HourType, BigDecimal> entry : current.entrySet()) {
+            for (Map.Entry<SurchargeHourType, BigDecimal> entry : current.entrySet()) {
                 result.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
             }
         }
@@ -238,5 +239,40 @@ public class TimeSheet {
         if (hours.value().compareTo(BigDecimal.valueOf(24)) > 0) {
             throw new DayHoursExceededException(date, hours.value());
         }
+    }
+
+    public Map<SurchargeHourType, BigDecimal> summarySurchargeHours() {
+        Map<SurchargeHourType, BigDecimal> result = new EnumMap<>(SurchargeHourType.class);
+
+        for (TimeSheetEntry entry : entries) {
+            Map<SurchargeHourType, BigDecimal> current = entry.getSurchargeHours();
+            if (current == null || current.isEmpty()) {
+                continue;
+            }
+
+            for (Map.Entry<SurchargeHourType, BigDecimal> item : current.entrySet()) {
+                SurchargeHourType type = item.getKey();
+                BigDecimal hours = item.getValue();
+                if (hours == null || hours.signum() <= 0) {
+                    continue;
+                }
+
+                if (type == SurchargeHourType.OVERTIME) {
+                    BigDecimal firstTwo = hours.min(OVERTIME_DAILY_THRESHOLD);
+                    BigDecimal subsequent = hours.subtract(firstTwo).max(BigDecimal.ZERO);
+
+                    if (firstTwo.signum() > 0) {
+                        result.merge(SurchargeHourType.OVERTIME_FIRST_TWO, firstTwo, BigDecimal::add);
+                    }
+                    if (subsequent.signum() > 0) {
+                        result.merge(SurchargeHourType.OVERTIME_SUBSEQUENT, subsequent, BigDecimal::add);
+                    }
+                } else {
+                    result.merge(type, hours, BigDecimal::add);
+                }
+            }
+        }
+
+        return Collections.unmodifiableMap(result);
     }
 }

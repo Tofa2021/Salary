@@ -2,7 +2,7 @@ package com.example.backend.timesheet.application.service;
 
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.*;
@@ -74,7 +74,7 @@ public class TimeSheetService {
         TimeSheet timeSheet = findById(timeSheetId);
         WorkHours newTotalWorkedHours = command.totalWorkedHours() != null ? WorkHours.of(command.totalWorkedHours()) : null;
         TimeSheetEntryType newType = command.type() != null ? TimeSheetEntryType.from(command.type()) : null;
-        Map<HourType, BigDecimal> newSurchargeHours = command.surchargeHours() != null ? parseSurchargeHours(command.surchargeHours()) : null;
+        Map<SurchargeHourType, BigDecimal> newSurchargeHours = command.surchargeHours() != null ? parseSurchargeHours(command.surchargeHours()) : null;
         timeSheet.updateEntry(entryId, newTotalWorkedHours, newSurchargeHours, newType);
         return toResult(timeSheetRepository.save(timeSheet));
     }
@@ -193,29 +193,35 @@ public class TimeSheetService {
                 timeSheet.getPeriodStart(),
                 timeSheet.getPeriodEnd(),
                 timeSheet.totalHours(),
-                parseToSurchargeHoursResult(timeSheet.totalSurchargeHours())
+                parseToSurchargeHoursResult(timeSheet.summarySurchargeHours())
         );
     }
 
-    private Map<HourType, BigDecimal> parseSurchargeHours(Map<String, BigDecimal> raw) {
+    private Map<SurchargeHourType, BigDecimal> parseSurchargeHours(Map<String, BigDecimal> raw) {
         if (raw == null) {
             return null;
         }
         if (raw.isEmpty()) {
             return Map.of();
         }
-        Map<HourType, BigDecimal> result = new LinkedHashMap<>();
+        Map<SurchargeHourType, BigDecimal> result = new LinkedHashMap<>();
         for (Map.Entry<String, BigDecimal> entry : raw.entrySet()) {
             if (entry.getKey() == null || entry.getKey().isBlank()) {
                 throw new IllegalArgumentException("surchargeHours key is required");
             }
-            HourType hourType = HourType.valueOf(entry.getKey().trim().toUpperCase());
-            result.put(hourType, entry.getValue());
+            if (entry.getValue() == null) {
+                throw new IllegalArgumentException("surchargeHours value is required for " + entry.getKey());
+            }
+            SurchargeHourType surchargeHourType = SurchargeHourType.valueOf(entry.getKey().trim().toUpperCase());
+            if (result.containsKey(surchargeHourType)) {
+                throw new IllegalArgumentException("Duplicate surchargeHourType: " + surchargeHourType);
+            }
+            result.put(surchargeHourType, entry.getValue());
         }
         return result;
     }
 
-    private Map<String, BigDecimal> parseToSurchargeHoursResult(Map<HourType, BigDecimal> surchargeHours) {
+    private Map<String, BigDecimal> parseToSurchargeHoursResult(Map<SurchargeHourType, BigDecimal> surchargeHours) {
         return surchargeHours.entrySet().stream()
                 .collect(Collectors.toMap(e -> e.getKey().name(), Map.Entry::getValue));
     }

@@ -3,6 +3,7 @@ package com.example.backend.service.timesheet;
 import com.example.backend.timesheet.api.dto.TimeSheetResult;
 import com.example.backend.timesheet.domain.exception.InvalidTimeSheetStatusException;
 import com.example.backend.timesheet.domain.exception.TimeSheetAlreadyApprovedException;
+import com.example.backend.timesheet.domain.exception.TimeSheetEntryNotFoundException;
 import com.example.backend.timesheet.domain.exception.TimeSheetNotFoundException;
 import com.example.backend.timesheet.domain.model.TimeSheet;
 import com.example.backend.timesheet.domain.model.TimeSheetEntry;
@@ -42,7 +43,7 @@ class TimeSheetServiceRemoveEntryTest extends DeductionBaseTimeSheetServiceTest 
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.removeEntry(1L, 999L))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(TimeSheetEntryNotFoundException.class);
 
         verify(timeSheetRepository, never()).save(any());
     }

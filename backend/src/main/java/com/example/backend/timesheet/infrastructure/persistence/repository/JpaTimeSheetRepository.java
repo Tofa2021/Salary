@@ -1,6 +1,6 @@
 package com.example.backend.timesheet.infrastructure.persistence.repository;
 
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.domain.model.TimeSheet;
@@ -117,7 +117,7 @@ public class JpaTimeSheetRepository implements TimeSheetRepository {
     }
 
     private TimeSheetEntry toDomainEntry(TimeSheetEntryJpaEntity entity) {
-        Map<HourType, BigDecimal> surcharge = entity.getSurchargeHours() != null
+        Map<SurchargeHourType, BigDecimal> surcharge = entity.getSurchargeHours() != null
                 ? new LinkedHashMap<>(entity.getSurchargeHours())
                 : Map.of();
         return TimeSheetEntry.rehydrate(

@@ -7,31 +7,35 @@ import java.math.BigDecimal;
 
 public class OvertimePolicy {
     private static final BigDecimal TWO_HOURS_THRESHOLD = BigDecimal.valueOf(2);
-    private final BigDecimal firstTwoMultiplier;
-    private final BigDecimal subsequentMultiplier;
+    private final BigDecimal firstTwoSurchargeMultiplier;
+    private final BigDecimal subsequentSurchargeMultiplier;
 
-    public OvertimePolicy(BigDecimal firstTwoMultiplier, BigDecimal subsequentMultiplier) {
-        if (firstTwoMultiplier == null || firstTwoMultiplier.signum() <= 0) {
-            throw new InvalidBonusRuleException("firstTwoMultiplier must be > 0");
+    public OvertimePolicy(BigDecimal firstTwoSurchargeMultiplier, BigDecimal subsequentSurchargeMultiplier) {
+        if (firstTwoSurchargeMultiplier == null || firstTwoSurchargeMultiplier.signum() <= 0) {
+            throw new InvalidBonusRuleException("firstTwoSurchargeMultiplier must be > 0");
         }
-        if (subsequentMultiplier == null || subsequentMultiplier.signum() <= 0) {
-            throw new InvalidBonusRuleException("subsequentMultiplier must be > 0");
+        if (subsequentSurchargeMultiplier == null || subsequentSurchargeMultiplier.signum() <= 0) {
+            throw new InvalidBonusRuleException("subsequentSurchargeMultiplier must be > 0");
         }
-        this.firstTwoMultiplier = firstTwoMultiplier;
-        this.subsequentMultiplier = subsequentMultiplier;
+        this.firstTwoSurchargeMultiplier = firstTwoSurchargeMultiplier;
+        this.subsequentSurchargeMultiplier = subsequentSurchargeMultiplier;
     }
 
-    public Money calculate(Money hourlyRate, BigDecimal overtimeHours) {
-        if (hourlyRate == null || overtimeHours == null) {
-            throw new InvalidBonusRuleException("hourlyRate and overtimeHours are required");
+    public Money calculateFirstTwo(Money hourlyRate, BigDecimal hours) {
+        return calculateForHours(hourlyRate, hours, firstTwoSurchargeMultiplier);
+    }
+
+    public Money calculateSubsequent(Money hourlyRate, BigDecimal hours) {
+        return calculateForHours(hourlyRate, hours, subsequentSurchargeMultiplier);
+    }
+
+    private Money calculateForHours(Money hourlyRate, BigDecimal hours, BigDecimal multiplier) {
+        if (hourlyRate == null || hours == null) {
+            throw new InvalidBonusRuleException("hourlyRate and hours are required");
         }
-        if (overtimeHours.signum() <= 0) {
+        if (hours.signum() <= 0) {
             return Money.zero(hourlyRate.currency());
         }
-
-        BigDecimal first = overtimeHours.min(TWO_HOURS_THRESHOLD);
-        BigDecimal rest = overtimeHours.subtract(first).max(BigDecimal.ZERO);
-
-        return hourlyRate.multiply(first).multiply(firstTwoMultiplier).add(hourlyRate.multiply(rest).multiply(subsequentMultiplier));
+        return hourlyRate.multiply(hours).multiply(multiplier);
     }
 }

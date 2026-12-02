@@ -2,7 +2,11 @@ package com.example.backend.service.timesheet;
 
 import com.example.backend.timesheet.api.dto.TimeSheetEntryCommand;
 import com.example.backend.timesheet.api.dto.TimeSheetResult;
-import com.example.backend.timesheet.domain.exception.*;
+import com.example.backend.timesheet.domain.exception.InvalidTimeSheetStatusException;
+import com.example.backend.timesheet.domain.exception.TimeSheetAlreadyApprovedException;
+import com.example.backend.timesheet.domain.exception.TimeSheetEntryNotFoundException;
+import com.example.backend.timesheet.domain.exception.TimeSheetNotFoundException;
+import com.example.backend.timesheet.domain.exception.hours.InvalidWorkHoursException;
 import com.example.backend.timesheet.domain.model.TimeSheet;
 import com.example.backend.timesheet.domain.model.TimeSheetEntry;
 import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
@@ -67,7 +71,7 @@ class TimeSheetServiceUpdateEntryTest extends DeductionBaseTimeSheetServiceTest 
         var command = new TimeSheetEntryCommand(null, BigDecimal.valueOf(25), null, null);
 
         assertThatThrownBy(() -> timeSheetService.updateEntry(1L, 10L, command))
-                .isInstanceOf(DayHoursExceededException.class);
+                .isInstanceOf(InvalidWorkHoursException.class);
 
         verify(timeSheetRepository, never()).save(any());
     }

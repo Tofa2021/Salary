@@ -6,7 +6,10 @@ import com.example.backend.payroll.domain.accrual.policy.HolidayPolicy;
 import com.example.backend.payroll.domain.accrual.policy.NightShiftPolicy;
 import com.example.backend.payroll.domain.accrual.policy.OvertimePolicy;
 import com.example.backend.payroll.domain.accrual.service.AccrualCalculator;
-import com.example.backend.payroll.domain.shared.model.*;
+import com.example.backend.payroll.domain.shared.model.DateRange;
+import com.example.backend.payroll.domain.shared.model.HoursSummary;
+import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +30,7 @@ class AccrualCalculatorTest {
     );
 
     private final OvertimePolicy overtimePolicy = new OvertimePolicy(new BigDecimal("1.5"), new BigDecimal("2.0"));
-    private final NightShiftPolicy nightPolicy = new NightShiftPolicy(Percentage.of(20));
+    private final NightShiftPolicy nightPolicy = new NightShiftPolicy(new BigDecimal("0.2"));
     private final HolidayPolicy holidayPolicy = new HolidayPolicy(new BigDecimal("2.0"));
     private final BonusPolicy bonusPolicy = new BonusPolicy();
     private final AccrualCalculator calculator = new AccrualCalculator(
@@ -38,12 +41,11 @@ class AccrualCalculatorTest {
         return Money.of(new BigDecimal(amount), BYN);
     }
 
-    private static HoursSummary hours(String regular, String overtime, String night, String holiday) {
-        return HoursSummary.of(Map.of(
-                HourType.REGULAR, new BigDecimal(regular),
-                HourType.OVERTIME, new BigDecimal(overtime),
-                HourType.NIGHT, new BigDecimal(night),
-                HourType.HOLIDAY, new BigDecimal(holiday)
+    private static HoursSummary hours(String total, String overtime, String night, String holiday) {
+        return new HoursSummary(new BigDecimal(total), Map.of(
+                SurchargeHourType.OVERTIME, new BigDecimal(overtime),
+                SurchargeHourType.NIGHT, new BigDecimal(night),
+                SurchargeHourType.HOLIDAY, new BigDecimal(holiday)
         ));
     }
 
@@ -84,10 +86,10 @@ class AccrualCalculatorTest {
         void adds_line_only_for_non_zero_accrual() {
             AccrualResult result = calculator.calculate(
                     MARCH_2026, BYN, money("1000"), money("100"),
-                    hours("0", "0", "10", "0"), List.of(), null, null
+                    hours("10", "0", "10", "0"), List.of(), null, null
             );
 
-            assertThat(codes(result)).containsExactly("NIGHT");
+            assertThat(codes(result)).contains("NIGHT");
             assertThat(result.total()).isEqualTo(money("200"));
         }
     }

@@ -6,13 +6,13 @@ import com.example.backend.payroll.domain.shared.model.Money;
 import java.math.BigDecimal;
 
 public class HolidayPolicy {
-    private final BigDecimal multiplier;
+    private final BigDecimal surchargeMultiplier;
 
-    public HolidayPolicy(BigDecimal multiplier) {
-        if (multiplier == null || multiplier.signum() <= 0) {
-            throw new InvalidBonusRuleException("multiplier must be > 0");
+    public HolidayPolicy(BigDecimal surchargeMultiplier) {
+        if (surchargeMultiplier == null || surchargeMultiplier.signum() <= 0) {
+            throw new InvalidBonusRuleException("surchargeMultiplier must be > 0");
         }
-        this.multiplier = multiplier;
+        this.surchargeMultiplier = surchargeMultiplier;
     }
 
     public Money calculate(Money hourlyRate, BigDecimal holidayHours) {
@@ -25,6 +25,6 @@ public class HolidayPolicy {
         if (holidayHours.signum() <= 0) {
             return Money.zero(hourlyRate.currency());
         }
-        return hourlyRate.multiply(holidayHours).multiply(multiplier);
+        return hourlyRate.multiply(holidayHours).multiply(surchargeMultiplier);
     }
 }

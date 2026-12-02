@@ -18,7 +18,6 @@ import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
 import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.DateRange;
-import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
@@ -119,7 +118,7 @@ public class PayrollCalculator {
 
     private BasePayResult resolveBase(PayrollInput input, DateRange periodRange) {
         BigDecimal regularHours = input.hours() != null
-                ? input.hours().get(HourType.REGULAR)
+                ? input.hours().totalWorkedHours()
                 : null;
 
         BasePayInput basePayInput = new BasePayInput(
@@ -142,7 +141,7 @@ public class PayrollCalculator {
             return PayrollLineType.BONUS;
         }
         return switch (line.code().toUpperCase(Locale.ROOT)) {
-            case "OVERTIME" -> PayrollLineType.OVERTIME;
+            case "OVERTIME", "OVERTIME_FIRST_TWO", "OVERTIME_SUBSEQUENT" -> PayrollLineType.OVERTIME;
             case "NIGHT" -> PayrollLineType.NIGHT;
             case "HOLIDAY" -> PayrollLineType.HOLIDAY;
             default -> PayrollLineType.BONUS;

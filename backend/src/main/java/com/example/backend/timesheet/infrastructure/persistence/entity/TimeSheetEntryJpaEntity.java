@@ -1,6 +1,6 @@
 package com.example.backend.timesheet.infrastructure.persistence.entity;
 
-import com.example.backend.payroll.domain.shared.model.HourType;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -44,5 +44,5 @@ public class TimeSheetEntryJpaEntity {
     @MapKeyEnumerated(EnumType.STRING)
     @MapKeyColumn(name = "hour_type", nullable = false)
     @Column(name = "hours", nullable = false, precision = 5, scale = 2)
-    private Map<HourType, BigDecimal> surchargeHours = new LinkedHashMap<>();
+    private Map<SurchargeHourType, BigDecimal> surchargeHours = new LinkedHashMap<>();
 }
