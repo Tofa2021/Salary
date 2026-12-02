@@ -8,6 +8,7 @@ import com.example.backend.payroll.api.dto.employer.EmployerContributionResult;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.payroll.infrastructure.web.dto.ChangeContributionRateRequest;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeEmployerContributionPeriodRequest;
 import com.example.backend.payroll.infrastructure.web.dto.CreateContributionRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
@@ -66,9 +67,12 @@ public class EmployerContributionController {
     @PatchMapping("/{id}/period")
     public EmployerContributionResult changePeriod(
             @PathVariable Long id,
-            @RequestBody ChangeEmployerContributionPeriodCommand cmd
+            @RequestBody ChangeEmployerContributionPeriodRequest request
     ) {
-        return facade.changePeriod(id, cmd);
+        return facade.changePeriod(id, new ChangeEmployerContributionPeriodCommand(new DateRange(
+                request.validPeriodStart(),
+                request.validPeriodEnd()
+        )));
     }
 
     @DeleteMapping("/{id}")

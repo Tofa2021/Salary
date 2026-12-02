@@ -1,18 +1,22 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { DateRange } from '../types/date-range';
 
 export interface EmployerContributionResult {
     id: number;
     code: string;
     rate: number;
-    validPeriod: DateRange;
+    validPeriod?: { start?: string; end?: string | null; from?: string; to?: string | null };
+    validFrom?: string | null;
+    validTo?: string | null;
+    from?: string | null;
+    to?: string | null;
 }
 
 export interface CreateEmployerContributionRequest {
     code: string;
     rate: number;
-    validPeriod: DateRange;
+    validFrom: string;
+    validTo: string | null;
 }
 
 export interface ChangeEmployerContributionRateRequest {
@@ -20,7 +24,16 @@ export interface ChangeEmployerContributionRateRequest {
 }
 
 export interface ChangeEmployerContributionPeriodRequest {
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
+}
+
+import { DateRange } from '../types/date-range';
+
+export function extractContributionPeriod(r: EmployerContributionResult): DateRange {
+    const from = r.validFrom ?? r.from ?? r.validPeriod?.start ?? r.validPeriod?.from ?? '';
+    const to = r.validTo ?? r.to ?? r.validPeriod?.end ?? r.validPeriod?.to ?? null;
+    return { from, to };
 }
 
 const BASE = '/employer-contributions';
@@ -31,11 +44,12 @@ export const employerContributionsApi = {
 
     get: (id: number) => api.get<EmployerContributionResult>(`${BASE}/${id}`).then((r) => r.data),
 
-    list: (code?: string, params?: PageQuery) =>
+    list: (params?: PageQuery) =>
+        api.get<PageResult<EmployerContributionResult>>(BASE, { params }).then((r) => r.data),
+
+    listActiveOnDate: (date: string) =>
         api
-            .get<PageResult<EmployerContributionResult>>(BASE, {
-                params: { ...(code ? { code } : {}), ...params },
-            })
+            .get<EmployerContributionResult[]>(`${BASE}/active`, { params: { date } })
             .then((r) => r.data),
 
     changeRate: (id: number, body: ChangeEmployerContributionRateRequest) =>
