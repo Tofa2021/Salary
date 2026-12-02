@@ -1,4 +1,7 @@
 .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
     display: flex;
     flex-direction: column;
     width: 248px;
@@ -97,6 +100,7 @@
         position: fixed;
         top: 0;
         left: 0;
+        height: 100dvh;
         z-index: var(--z-overlay);
         transform: translateX(-100%);
         box-shadow: var(--shadow-lg);
