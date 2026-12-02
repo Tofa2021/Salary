@@ -1,8 +1,10 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Button, FormField, Input, Modal, Select } from '../../components/ui';
 import { CreateTimeSheetCommand } from '../../api/timesheets';
 import { EmployeeResult } from '../../api/employees';
 import styles from './TimesheetsPage.module.css';
+import { contractsApi } from '../../api/contracts';
+import { useQuery } from '@tanstack/react-query';
 
 interface TimeSheetFormModalProps {
     open: boolean;
@@ -34,21 +36,39 @@ export function TimeSheetFormModal({
     onClose,
     onCreate,
 }: TimeSheetFormModalProps) {
-    const [employeeId, setEmployeeId] = useState(
-        defaultEmployeeId ? String(defaultEmployeeId) : ''
-    );
     const [periodStart, setPeriodStart] = useState(firstDayOfMonth());
     const [periodEnd, setPeriodEnd] = useState(lastDayOfMonth());
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [employeeId, setEmployeeId] = useState(
+        defaultEmployeeId ? String(defaultEmployeeId) : ''
+    );
+    const [manualContractId, setManualContractId] = useState<string>('');
+
+    const empIdNum = Number(employeeId);
+    const hasEmployee = employeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+
+    const { data: contractsData, isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', empIdNum],
+        queryFn: () => contractsApi.listByEmployee(empIdNum),
+        enabled: hasEmployee,
+    });
+
+    const employeeContracts = (contractsData ?? []).filter(
+        (c) => Number(c.employeeId) === empIdNum && c.active
+    );
+
+    const effectiveContractId =
+        manualContractId || (employeeContracts.length === 1 ? String(employeeContracts[0].id) : '');
 
     function validate(): boolean {
         const next: Record<string, string> = {};
-        if (!employeeId) next.employeeId = 'Выберите сотрудника';
+        if (!hasEmployee) next.employeeId = 'Выберите сотрудника';
         if (!periodStart) next.periodStart = 'Укажите начало периода';
         if (!periodEnd) next.periodEnd = 'Укажите конец периода';
         if (periodStart && periodEnd && periodEnd < periodStart) {
             next.periodEnd = 'Конец периода должен быть позже начала';
         }
+        if (!effectiveContractId) next.contractId = 'Выберите договор';
         setErrors(next);
         return Object.keys(next).length === 0;
     }
@@ -57,7 +77,7 @@ export function TimeSheetFormModal({
         e.preventDefault();
         if (!validate()) return;
         onCreate({
-            employeeId: Number(employeeId),
+            contractId: Number(effectiveContractId),
             periodStart,
             periodEnd,
         });
@@ -97,7 +117,10 @@ export function TimeSheetFormModal({
                             <Select
                                 {...p}
                                 value={employeeId}
-                                onChange={(e) => setEmployeeId(e.target.value)}
+                                onChange={(e) => {
+                                    setEmployeeId(e.target.value);
+                                    setManualContractId('');
+                                }}
                                 invalid={Boolean(errors.employeeId)}
                                 disabled={loading}
                             >
@@ -106,6 +129,32 @@ export function TimeSheetFormModal({
                                     <option key={emp.id} value={emp.id}>
                                         {emp.personnelNumber} — {emp.surname} {emp.name}{' '}
                                         {emp.middleName}
+                                    </option>
+                                ))}
+                            </Select>
+                        )}
+                    </FormField>
+
+                    <FormField label="Договор" required error={errors.contractId}>
+                        {(p) => (
+                            <Select
+                                {...p}
+                                value={effectiveContractId}
+                                onChange={(e) => setManualContractId(e.target.value)}
+                                disabled={loading || !hasEmployee || contractsLoading}
+                            >
+                                <option value="">
+                                    {!hasEmployee
+                                        ? 'Сначала выберите сотрудника'
+                                        : contractsLoading
+                                          ? 'Загрузка договоров...'
+                                          : employeeContracts.length === 0
+                                            ? 'Нет активных договоров'
+                                            : 'Выберите договор...'}
+                                </option>
+                                {employeeContracts.map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                        {c.contractNumber} ({c.startDate} — {c.endDate ?? '∞'})
                                     </option>
                                 ))}
                             </Select>

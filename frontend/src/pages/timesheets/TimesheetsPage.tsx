@@ -14,6 +14,7 @@ import { employeesApi } from '../../api/employees';
 import { TimeSheetFormModal } from './TimeSheetFormModal';
 import { TimesheetEntryModal } from './TimesheetEntryModal';
 import styles from './TimesheetsPage.module.css';
+import { contractsApi, EmploymentContractResult } from '../../api/contracts';
 
 type ViewMode = 'employee' | 'period';
 
@@ -63,9 +64,20 @@ export function TimesheetsPage() {
 
     const { data: employeesData } = useQuery({
         queryKey: ['employees', 'all'],
-        queryFn: () => employeesApi.list({ page: 0, size: 500 }),
+        queryFn: () => employeesApi.list({ page: 0, size: 200 }),
     });
     const employees = employeesData?.items ?? [];
+
+    const empIdNum = Number(selectedEmployeeId);
+    const hasEmployeeSelected =
+        selectedEmployeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+
+    const { data: contractsData } = useQuery({
+        queryKey: ['contracts', 'by-employee', empIdNum],
+        queryFn: () => contractsApi.listByEmployee(empIdNum),
+        enabled: hasEmployeeSelected,
+    });
+    const contracts: EmploymentContractResult[] = contractsData ?? [];
 
     const employeeMap = useMemo(() => {
         const map = new Map<number, string>();
@@ -78,9 +90,8 @@ export function TimesheetsPage() {
         return map;
     }, [employees]);
 
-    const empIdNum = Number(selectedEmployeeId);
-    const hasEmployeeSelected =
-        selectedEmployeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+    const contractLabel = (contractId: number) =>
+        contracts.find((c) => c.id === contractId)?.contractNumber ?? `Договор #${contractId}`;
 
     const {
         data: page,
@@ -110,7 +121,8 @@ export function TimesheetsPage() {
             invalidate();
             setFormModalOpen(false);
             setMode('employee');
-            setSelectedEmployeeId(String(created.employeeId));
+            const contract = contracts.find((c) => c.id === created.contractId);
+            if (contract) setSelectedEmployeeId(String(contract.employeeId));
         },
         onError: () => toast.show({ title: 'Не удалось создать табель', variant: 'error' }),
     });
@@ -178,6 +190,10 @@ export function TimesheetsPage() {
         }
     }
 
+    console.log('selectedEmployeeId:', selectedEmployeeId);
+    console.log('empIdNum:', empIdNum);
+    console.log('hasEmployeeSelected:', hasEmployeeSelected);
+
     const columns: DataTableColumn<TimeSheetResult>[] = [
         {
             key: 'period',
@@ -192,9 +208,9 @@ export function TimesheetsPage() {
             ),
         },
         {
-            key: 'employee',
-            header: 'Сотрудник',
-            render: (t) => employeeMap.get(t.employeeId) ?? `Сотрудник #${t.employeeId}`,
+            key: 'contract',
+            header: 'Договор',
+            render: (t) => <span className={styles.subText}>{contractLabel(t.contractId)}</span>,
         },
         {
             key: 'breakdown',
@@ -378,7 +394,6 @@ export function TimesheetsPage() {
                 emptyText={emptyText}
             />
 
-            {/* Раскрывающийся список записей */}
             {expandedId !== null &&
                 (() => {
                     const ts = timesheets.find((x) => x.id === expandedId);

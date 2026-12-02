@@ -21,7 +21,7 @@ export interface TimeSheetEntry {
 
 export interface TimeSheetResult {
     id: number;
-    employeeId: number;
+    contractId: number;
     periodStart: string;
     periodEnd: string;
     status: TimeSheetStatus;
@@ -33,7 +33,7 @@ export interface TimeSheetResult {
 }
 
 export interface TimeSheetSummaryResult {
-    employeeId: number;
+    contractId: number;
     periodStart: string;
     periodEnd: string;
     totalHours: number;
@@ -43,7 +43,7 @@ export interface TimeSheetSummaryResult {
 export interface CreateTimeSheetCommand {
     periodStart: string;
     periodEnd: string;
-    employeeId: number;
+    contractId: number;
 }
 
 export interface TimeSheetEntryCommand {
