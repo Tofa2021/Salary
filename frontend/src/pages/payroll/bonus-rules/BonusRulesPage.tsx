@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, DataTable, DataTableColumn, useToast } from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
@@ -11,7 +11,7 @@ import {
     BonusRuleFormModal,
 } from './BonusRuleFormModal';
 import styles from './BonusRulesPage.module.css';
-import { percentage } from '../../../types/percentage';
+import { PositionResult, positionsApi } from '../../../api/positions';
 
 const TYPE_LABELS = Object.fromEntries(BONUS_TYPE_OPTIONS.map((o) => [o.value, o.label]));
 const PERIODICITY_LABELS = Object.fromEntries(
@@ -20,13 +20,11 @@ const PERIODICITY_LABELS = Object.fromEntries(
 
 function formatBonusValue(r: BonusRuleResult): string {
     switch (r.type) {
-        case 'PERCENT_SALARY':
-        case 'PERCENT_GROSS':
-            return r.percentage != null ? `${r.percentage}%` : '—';
+        case 'PERCENT_BASE':
         case 'FIXED':
             return r.fixedAmount != null ? `${r.fixedAmount} ${r.currency ?? 'BYN'}` : '—';
-        case 'VOLUME':
-        case 'SALES':
+        case 'PER_UNIT':
+        case 'PERCENT_SALES':
             return r.ratePerUnit != null ? String(r.ratePerUnit) : '—';
         default:
             return '—';
@@ -52,6 +50,14 @@ export function BonusRulesPage() {
     });
     const rules = pageData?.items ?? [];
 
+    const { data: positions = [] } = useQuery({
+        queryKey: ['positions', 'for-bonus-rules'],
+        queryFn: async () => (await positionsApi.list({ page: 0, size: 200 })).content ?? [],
+    });
+    const positionMap = useMemo(() => {
+        return new Map<number, string>(positions.map((pos: PositionResult) => [pos.id, pos.name]));
+    }, [positions]);
+
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['bonus-rules'] });
 
     const createMutation = useMutation({
@@ -70,12 +76,11 @@ export function BonusRulesPage() {
                 type: payload.type,
                 percentage: payload.percentage,
                 fixedAmount: payload.fixedAmount,
-                currency: payload.fixedAmount != null ? payload.currency : null,
                 ratePerUnit: payload.ratePerUnit,
             });
             await bonusRulesApi.changeBinding(id, {
                 positionId: payload.positionId,
-                employeeId: payload.employeeId,
+                contractId: payload.contractId,
             });
             return bonusRulesApi.changePeriod(id, { validPeriod: payload.validPeriod });
         },
@@ -118,13 +123,21 @@ export function BonusRulesPage() {
         {
             key: 'target',
             header: 'Назначение',
-            render: (r) =>
-                r.employeeId != null ? `Сотрудник #${r.employeeId}` : `Должность #${r.positionId}`,
+            render: (r) => {
+                if (r.contractId != null) {
+                    return `Договор #${r.contractId}`;
+                }
+                if (r.positionId != null) {
+                    const posName = positionMap.get(r.positionId);
+                    return posName ? `${posName} (#${r.positionId})` : `Должность #${r.positionId}`;
+                }
+                return '—';
+            },
         },
         {
             key: 'period',
             header: 'Период',
-            render: (r) => formatDateRange(r.validPeriod),
+            render: (r) => formatDateRange({ from: r.from ?? '', to: r.to }),
         },
         ...(canEdit
             ? [

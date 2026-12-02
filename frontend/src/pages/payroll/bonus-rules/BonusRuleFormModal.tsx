@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
 import {
     BonusPeriodicity,
@@ -8,13 +9,15 @@ import {
 } from '../../../api/bonus-rules';
 import { DateRange } from '../../../types/date-range';
 import styles from './BonusRulesPage.module.css';
+import { PositionResult, positionsApi } from '../../../api/positions';
+import { EmployeeResult, employeesApi } from '../../../api/employees';
+import { contractsApi, EmploymentContractResult } from '../../../api/contracts';
 
 export const BONUS_TYPE_OPTIONS: { value: BonusType; label: string }[] = [
-    { value: 'PERCENT_SALARY', label: 'Процент от оклада' },
-    { value: 'PERCENT_GROSS', label: 'Процент от начислений (Gross)' },
+    { value: 'PERCENT_BASE', label: 'Процент от оклада' },
     { value: 'FIXED', label: 'Фиксированная сумма' },
-    { value: 'VOLUME', label: 'За объём выработки' },
-    { value: 'SALES', label: 'Процент / ставка с продаж' },
+    { value: 'PER_UNIT', label: 'За объём выработки' },
+    { value: 'PERCENT_SALES', label: 'Процент / ставка с продаж' },
 ];
 
 export const BONUS_PERIODICITY_OPTIONS: { value: BonusPeriodicity; label: string }[] = [
@@ -26,7 +29,7 @@ export const BONUS_PERIODICITY_OPTIONS: { value: BonusPeriodicity; label: string
 
 const TARGET_TYPE_OPTIONS = [
     { value: 'POSITION', label: 'По должности' },
-    { value: 'EMPLOYEE', label: 'Конкретному сотруднику' },
+    { value: 'CONTRACT', label: 'По трудовому договору' },
 ];
 
 export interface BonusRuleFormData {
@@ -34,11 +37,10 @@ export interface BonusRuleFormData {
     type: BonusType;
     periodicity: BonusPeriodicity;
     percentage: number | null;
-    fixedAmount: number | null;
-    currency: string;
+    fixedAmount: { amount: number; currency: string } | null;
     ratePerUnit: number | null;
     positionId: number | null;
-    employeeId: number | null;
+    contractId: number | null;
     validPeriod: DateRange;
 }
 
@@ -54,7 +56,7 @@ interface Props {
 export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onUpdate }: Props) {
     const isEdit = Boolean(rule);
     const [name, setName] = useState(rule?.name ?? '');
-    const [type, setType] = useState<BonusType>(rule?.type ?? 'PERCENT_SALARY');
+    const [type, setType] = useState<BonusType>(rule?.type ?? 'PERCENT_BASE');
     const [periodicity, setPeriodicity] = useState<BonusPeriodicity>(
         rule?.periodicity ?? 'MONTHLY'
     );
@@ -69,24 +71,66 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
         rule?.ratePerUnit != null ? String(rule.ratePerUnit) : ''
     );
 
-    const [targetType, setTargetType] = useState<'POSITION' | 'EMPLOYEE'>(
-        rule?.employeeId != null ? 'EMPLOYEE' : 'POSITION'
+    const [targetType, setTargetType] = useState<'POSITION' | 'CONTRACT'>(
+        rule?.contractId != null ? 'CONTRACT' : 'POSITION'
     );
-    const [targetId, setTargetId] = useState(
-        rule?.employeeId != null
-            ? String(rule.employeeId)
-            : rule?.positionId != null
-              ? String(rule.positionId)
-              : ''
+    const [positionId, setPositionId] = useState(
+        rule?.positionId != null ? String(rule.positionId) : ''
+    );
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+    const [contractId, setContractId] = useState(
+        rule?.contractId != null ? String(rule.contractId) : ''
     );
 
-    const [validStart, setValidStart] = useState(rule?.validPeriod?.from ?? '');
-    const [validEnd, setValidEnd] = useState(rule?.validPeriod?.to ?? '');
+    const [validStart, setValidStart] = useState(rule?.from ?? '');
+    const [validEnd, setValidEnd] = useState(rule?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const isPercentage = type === 'PERCENT_SALARY' || type === 'PERCENT_GROSS';
+    const { data: positions = [], isLoading: positionsLoading } = useQuery({
+        queryKey: ['positions', 'for-bonus-rules'],
+        queryFn: async () => (await positionsApi.list({ page: 0, size: 200 })).content ?? [],
+        enabled: open,
+    });
+
+    const { data: employees = [], isLoading: employeesLoading } = useQuery({
+        queryKey: ['employees', 'for-bonus-rules'],
+        queryFn: async () => (await employeesApi.list({ page: 0, size: 200 })).items ?? [],
+        enabled: open && targetType === 'CONTRACT',
+    });
+
+    const parsedEmployeeId = selectedEmployeeId ? Number(selectedEmployeeId) : null;
+
+    const { data: contracts = [], isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', parsedEmployeeId],
+        queryFn: () => contractsApi.listByEmployee(parsedEmployeeId!),
+        enabled:
+            open && targetType === 'CONTRACT' && parsedEmployeeId != null && parsedEmployeeId > 0,
+    });
+
+    const positionOptions = useMemo(() => {
+        return positions.map((pos: PositionResult) => ({
+            value: String(pos.id),
+            label: `${pos.name} (разряд ${pos.tariffCategory}) · #${pos.id}`,
+        }));
+    }, [positions]);
+
+    const employeeOptions = useMemo(() => {
+        return employees.map((emp: EmployeeResult) => ({
+            value: String(emp.id),
+            label: formatEmployeeOptionLabel(emp),
+        }));
+    }, [employees]);
+
+    const contractOptions = useMemo(() => {
+        return contracts.map((c: EmploymentContractResult) => ({
+            value: String(c.id),
+            label: formatContractOptionLabel(c),
+        }));
+    }, [contracts]);
+
+    const isPercentage = type === 'PERCENT_BASE';
     const isFixed = type === 'FIXED';
-    const isUnitBased = type === 'VOLUME' || type === 'SALES';
+    const isUnitBased = type === 'PER_UNIT' || type === 'PERCENT_SALES';
 
     function validate(): boolean {
         const next: Record<string, string> = {};
@@ -112,23 +156,52 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
             }
         }
 
-        const tid = Number(targetId);
-        if (!targetId.trim() || Number.isNaN(tid) || tid <= 0) {
-            next.targetId =
-                targetType === 'POSITION' ? 'Укажите ID должности' : 'Укажите ID сотрудника';
+        if (targetType === 'POSITION') {
+            const pid = Number(positionId);
+            if (!positionId.trim() || Number.isNaN(pid) || pid <= 0) {
+                next.positionId = 'Выберите должность';
+            }
+        } else {
+            const cid = Number(contractId);
+            if (!contractId.trim() || Number.isNaN(cid) || cid <= 0) {
+                next.contractId = 'Выберите договор';
+            }
         }
 
         if (!validStart) next.validStart = 'Укажите начало периода';
+        if (validStart && validEnd && validEnd < validStart) {
+            next.validEnd = 'Дата окончания не может быть раньше начала';
+        }
 
         setErrors(next);
         return Object.keys(next).length === 0;
+    }
+
+    function formatEmployeeFullName(
+        emp: Pick<EmployeeResult, 'surname' | 'name' | 'middleName'>
+    ): string {
+        return [emp.surname, emp.name, emp.middleName].filter(Boolean).join(' ').trim();
+    }
+
+    function formatEmployeeOptionLabel(emp: EmployeeResult): string {
+        const fullName = formatEmployeeFullName(emp) || `Сотрудник #${emp.id}`;
+        const tabNumber = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
+        return `${fullName}${tabNumber} (#${emp.id})`;
+    }
+
+    function formatContractOptionLabel(contract: EmploymentContractResult): string {
+        const numberPart = contract.contractNumber
+            ? `Договор № ${contract.contractNumber}`
+            : `Договор #${contract.id}`;
+        const periodPart = contract.startDate ? ` · с ${contract.startDate}` : '';
+        const statusPart = contract.active ? '' : ' · неактивен';
+        return `${numberPart}${periodPart}${statusPart}`;
     }
 
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
         if (!validate()) return;
 
-        const tid = Number(targetId);
         const validPeriod: DateRange = { from: validStart, to: validEnd || null };
         const curr = currency.trim().toUpperCase() || 'BYN';
 
@@ -137,16 +210,27 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
             type,
             periodicity,
             percentage: isPercentage ? Number(percentage) : null,
-            fixedAmount: isFixed ? Number(fixedAmount) : null,
-            currency: curr,
+            fixedAmount: isFixed ? { amount: Number(fixedAmount), currency: curr } : null,
             ratePerUnit: isUnitBased ? Number(ratePerUnit) : null,
-            positionId: targetType === 'POSITION' ? tid : null,
-            employeeId: targetType === 'EMPLOYEE' ? tid : null,
+            positionId: targetType === 'POSITION' ? Number(positionId) : null,
+            contractId: targetType === 'CONTRACT' ? Number(contractId) : null,
             validPeriod,
         };
 
         if (isEdit && rule) onUpdate(rule.id, payload);
-        else onCreate(payload);
+        else
+            onCreate({
+                name: payload.name,
+                type: payload.type,
+                periodicity: payload.periodicity,
+                percentage: payload.percentage,
+                fixedAmount: payload.fixedAmount,
+                ratePerUnit: payload.ratePerUnit,
+                contractId: payload.contractId,
+                positionId: payload.positionId,
+                validPeriodStart: payload.validPeriod.from,
+                validPeriodEnd: payload.validPeriod.to,
+            });
     }
 
     return (
@@ -266,7 +350,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                     {isUnitBased && (
                         <FormField
                             label={
-                                type === 'VOLUME'
+                                type === 'PER_UNIT'
                                     ? 'Расценка за единицу'
                                     : 'Коэффициент / ставка с продаж'
                             }
@@ -293,32 +377,138 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                             <Select
                                 {...p}
                                 value={targetType}
-                                onChange={(e) =>
-                                    setTargetType(e.target.value as 'POSITION' | 'EMPLOYEE')
-                                }
+                                onChange={(e) => {
+                                    const nextType = e.target.value as 'POSITION' | 'CONTRACT';
+                                    setTargetType(nextType);
+                                    if (nextType === 'POSITION') {
+                                        setContractId('');
+                                    } else {
+                                        setPositionId('');
+                                    }
+                                }}
                                 options={TARGET_TYPE_OPTIONS}
                                 disabled={loading}
                             />
                         )}
                     </FormField>
 
-                    <FormField
-                        label={targetType === 'POSITION' ? 'ID должности' : 'ID сотрудника'}
-                        required
-                        error={errors.targetId}
-                    >
-                        {(p) => (
-                            <Input
-                                {...p}
-                                type="number"
-                                min="1"
-                                value={targetId}
-                                onChange={(e) => setTargetId(e.target.value)}
-                                invalid={Boolean(errors.targetId)}
-                                disabled={loading}
-                            />
-                        )}
-                    </FormField>
+                    {targetType === 'POSITION' ? (
+                        <FormField label="Должность" required error={errors.positionId}>
+                            {(p) =>
+                                positionOptions.length > 0 ? (
+                                    <Select
+                                        {...p}
+                                        value={positionId}
+                                        onChange={(e) => setPositionId(e.target.value)}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: positionsLoading
+                                                    ? 'Загрузка должностей...'
+                                                    : 'Выберите должность',
+                                            },
+                                            ...positionOptions,
+                                        ]}
+                                        invalid={Boolean(errors.positionId)}
+                                        disabled={loading || positionsLoading}
+                                    />
+                                ) : (
+                                    <Input
+                                        {...p}
+                                        type="number"
+                                        min="1"
+                                        placeholder={
+                                            positionsLoading ? 'Загрузка...' : 'ID должности'
+                                        }
+                                        value={positionId}
+                                        onChange={(e) => setPositionId(e.target.value)}
+                                        invalid={Boolean(errors.positionId)}
+                                        disabled={loading || positionsLoading}
+                                    />
+                                )
+                            }
+                        </FormField>
+                    ) : (
+                        <>
+                            <FormField label="Сотрудник">
+                                {(p) =>
+                                    employeeOptions.length > 0 ? (
+                                        <Select
+                                            {...p}
+                                            value={selectedEmployeeId}
+                                            onChange={(e) => {
+                                                setSelectedEmployeeId(e.target.value);
+                                                setContractId('');
+                                            }}
+                                            options={[
+                                                {
+                                                    value: '',
+                                                    label: employeesLoading
+                                                        ? 'Загрузка сотрудников...'
+                                                        : 'Выберите сотрудника для списка договоров',
+                                                },
+                                                ...employeeOptions,
+                                            ]}
+                                            disabled={loading || employeesLoading}
+                                        />
+                                    ) : (
+                                        <Input
+                                            {...p}
+                                            type="number"
+                                            min="1"
+                                            placeholder="ID сотрудника"
+                                            value={selectedEmployeeId}
+                                            onChange={(e) => {
+                                                setSelectedEmployeeId(e.target.value);
+                                                setContractId('');
+                                            }}
+                                            disabled={loading}
+                                        />
+                                    )
+                                }
+                            </FormField>
+
+                            <FormField label="Трудовой договор" required error={errors.contractId}>
+                                {(p) =>
+                                    contractOptions.length > 0 ? (
+                                        <Select
+                                            {...p}
+                                            value={contractId}
+                                            onChange={(e) => setContractId(e.target.value)}
+                                            options={[
+                                                {
+                                                    value: '',
+                                                    label: contractsLoading
+                                                        ? 'Загрузка договоров...'
+                                                        : 'Выберите договор',
+                                                },
+                                                ...contractOptions,
+                                            ]}
+                                            invalid={Boolean(errors.contractId)}
+                                            disabled={loading || contractsLoading}
+                                        />
+                                    ) : (
+                                        <Input
+                                            {...p}
+                                            type="number"
+                                            min="1"
+                                            placeholder={
+                                                contractsLoading
+                                                    ? 'Загрузка договоров...'
+                                                    : parsedEmployeeId
+                                                      ? 'У сотрудника нет договоров (или введите ID вручную)'
+                                                      : 'Выберите сотрудника или введите ID договора'
+                                            }
+                                            value={contractId}
+                                            onChange={(e) => setContractId(e.target.value)}
+                                            invalid={Boolean(errors.contractId)}
+                                            disabled={loading || contractsLoading}
+                                        />
+                                    )
+                                }
+                            </FormField>
+                        </>
+                    )}
 
                     <FormField label="Действует с" required error={errors.validStart}>
                         {(p) => (
@@ -333,7 +523,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                         )}
                     </FormField>
 
-                    <FormField label="Действует по">
+                    <FormField label="Действует по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}
@@ -341,6 +531,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                                 value={validEnd}
                                 min={validStart || undefined}
                                 onChange={(e) => setValidEnd(e.target.value)}
+                                invalid={Boolean(errors.validEnd)}
                                 disabled={loading}
                             />
                         )}

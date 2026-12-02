@@ -2,22 +2,27 @@ import api from './client';
 import { PageQuery, PageResult } from '../types/common';
 import { DateRange } from '../types/date-range';
 
-export type BonusType = 'PERCENT_SALARY' | 'PERCENT_GROSS' | 'FIXED' | 'VOLUME' | 'SALES';
-
+export type BonusType = 'FIXED' | 'PERCENT_BASE' | 'PER_UNIT' | 'PERCENT_SALES';
 export type BonusPeriodicity = 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'ONE_TIME';
+
+export interface MoneyPayload {
+    amount: number;
+    currency: string;
+}
 
 export interface BonusRuleResult {
     id: number;
     name: string;
+    contractId: number | null;
     positionId: number | null;
-    employeeId: number | null;
     type: BonusType;
     periodicity: BonusPeriodicity;
     percentage: number | null;
     fixedAmount: number | null;
-    currency: string | null;
+    currency?: string | null;
     ratePerUnit: number | null;
-    validPeriod: DateRange;
+    from: string | null;
+    to: string | null;
 }
 
 export interface CreateBonusRuleRequest {
@@ -25,25 +30,24 @@ export interface CreateBonusRuleRequest {
     type: BonusType;
     periodicity: BonusPeriodicity;
     percentage?: number | null;
-    fixedAmount?: number | null;
-    currency?: string | null;
+    fixedAmount?: MoneyPayload | null;
     ratePerUnit?: number | null;
+    contractId?: number | null;
     positionId?: number | null;
-    employeeId?: number | null;
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 export interface ChangeBonusRuleValueRequest {
     type: BonusType;
     percentage?: number | null;
-    fixedAmount?: number | null;
-    currency?: string | null;
+    fixedAmount?: MoneyPayload | null;
     ratePerUnit?: number | null;
 }
 
 export interface ChangeBonusRuleBindingRequest {
+    contractId?: number | null;
     positionId?: number | null;
-    employeeId?: number | null;
 }
 
 export interface ChangeBonusRulePeriodRequest {

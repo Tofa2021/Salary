@@ -2,11 +2,19 @@ package com.example.backend.payroll.infrastructure.web;
 
 import com.example.backend.payroll.api.BonusRuleFacade;
 import com.example.backend.payroll.api.dto.bonusrule.*;
+import com.example.backend.payroll.domain.accrual.model.BonusPeriodicity;
+import com.example.backend.payroll.domain.accrual.model.BonusType;
+import com.example.backend.payroll.domain.shared.model.DateRange;
+import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.Percentage;
+import com.example.backend.payroll.infrastructure.web.dto.CreateBonusRuleRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Currency;
 
 @RestController
 @RequestMapping("/api/v1/bonus-rules")
@@ -16,8 +24,18 @@ public class BonusRuleController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public BonusRuleResult create(@RequestBody CreateBonusRuleCommand command) {
-        return bonusRuleFacade.create(command);
+    public BonusRuleResult create(@RequestBody CreateBonusRuleRequest request) {
+        return bonusRuleFacade.create(new CreateBonusRuleCommand(
+                request.name(),
+                BonusType.valueOf(request.type()),
+                BonusPeriodicity.valueOf(request.periodicity()),
+                Percentage.of(request.percentage()),
+                request.fixedAmount() != null ? Money.of(request.fixedAmount(), Currency.getInstance("BYN")) : null,
+                request.ratePerUnit(),
+                request.contractId(),
+                request.positionId(),
+                new DateRange(request.validPeriodStart(), request.validPeriodEnd())
+        ));
     }
 
     @GetMapping("/{id}")
