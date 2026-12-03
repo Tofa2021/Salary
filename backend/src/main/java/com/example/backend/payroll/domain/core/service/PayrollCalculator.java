@@ -21,6 +21,7 @@ import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
 import lombok.RequiredArgsConstructor;
 
@@ -77,8 +78,9 @@ public class PayrollCalculator {
 
         Money gross = accrualCalculator.calculateGross(base, accrual);
 
+        TaxReliefInput reliefInput = buildTaxReliefInput(input);
         StatutoryResult statutory = statutoryCalculator.calculate(
-                gross, input.incomeTaxRate(), input.socialRate());
+                gross, input.incomeTaxRate(), input.socialRate(), reliefInput);
 
         DeductionSummary deductions = deductionCalculator.calculate(
                 gross, statutory.tax(), input.deductions(), input.period().end());
@@ -146,5 +148,11 @@ public class PayrollCalculator {
             case "HOLIDAY" -> PayrollLineType.HOLIDAY;
             default -> PayrollLineType.BONUS;
         };
+    }
+
+    private TaxReliefInput buildTaxReliefInput(PayrollInput input) {
+        return input.taxRelief() != null
+                ? input.taxRelief()
+                : TaxReliefInput.none(input.currency());
     }
 }

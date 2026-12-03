@@ -9,6 +9,7 @@ public record EmployeeResult(
         String name,
         String middleName,
         LocalDate hireDate,
-        LocalDate dismissalDate
+        LocalDate dismissalDate,
+        int dependentChildrenCount
 ) {
 }

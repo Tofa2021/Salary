@@ -1,6 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
-import { CreateStatutoryRateRequest, StatutoryRateResult } from '../../../api/statutory-rates';
+import {
+    CreateStatutoryRateRequest,
+    MoneyPayload,
+    StatutoryRateResult,
+} from '../../../api/statutory-rates';
 import { DateRange } from '../../../types/date-range';
 import styles from './StatutoryRatesPage.module.css';
 
@@ -12,8 +16,7 @@ export const STATUTORY_RATE_OPTIONS = [
 export interface StatutoryRateFormData {
     code: string;
     rate: number;
-    threshold: number | null;
-    currency: string;
+    threshold: MoneyPayload | null;
     validPeriod: DateRange;
 }
 
@@ -43,8 +46,8 @@ export function StatutoryRateFormModal({
         rateItem?.threshold != null ? String(rateItem.threshold) : ''
     );
     const [currency, setCurrency] = useState(rateItem?.currency ?? 'BYN');
-    const [validStart, setValidStart] = useState(rateItem?.validPeriod?.from ?? '');
-    const [validEnd, setValidEnd] = useState(rateItem?.validPeriod?.to ?? '');
+    const [validStart, setValidStart] = useState(rateItem?.from ?? '');
+    const [validEnd, setValidEnd] = useState(rateItem?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     function validate(): boolean {
@@ -67,6 +70,9 @@ export function StatutoryRateFormModal({
         }
 
         if (!validStart) next.validStart = 'Укажите начало периода';
+        if (validStart && validEnd && validEnd < validStart) {
+            next.validEnd = 'Дата окончания не может быть раньше начала';
+        }
 
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -76,12 +82,22 @@ export function StatutoryRateFormModal({
         e.preventDefault();
         if (!validate()) return;
 
-        const validPeriod: DateRange = { from: validStart, to: validEnd || null };
+        const validPeriod: DateRange = {
+            from: validStart,
+            to: validEnd || null,
+        };
+
+        const thresholdMoney: MoneyPayload | null = threshold.trim()
+            ? {
+                  amount: Number(threshold),
+                  currency: currency.trim().toUpperCase() || 'BYN',
+              }
+            : null;
+
         const payload: StatutoryRateFormData = {
             code,
             rate: Number(rate),
-            threshold: threshold.trim() ? Number(threshold) : null,
-            currency: currency.trim().toUpperCase() || 'BYN',
+            threshold: thresholdMoney,
             validPeriod,
         };
 
@@ -182,7 +198,7 @@ export function StatutoryRateFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Период по">
+                    <FormField label="Период по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}
@@ -190,6 +206,7 @@ export function StatutoryRateFormModal({
                                 value={validEnd}
                                 min={validStart || undefined}
                                 onChange={(e) => setValidEnd(e.target.value)}
+                                invalid={Boolean(errors.validEnd)}
                                 disabled={loading}
                             />
                         )}

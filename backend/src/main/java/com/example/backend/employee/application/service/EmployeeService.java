@@ -110,7 +110,8 @@ public class EmployeeService {
                 employee.getName(),
                 employee.getMiddleName(),
                 employee.getHireDate(),
-                employee.getDismissalDate()
+                employee.getDismissalDate(),
+                employee.getDependentChildrenCount()
         );
     }
 }

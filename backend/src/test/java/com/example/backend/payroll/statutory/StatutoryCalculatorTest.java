@@ -47,7 +47,7 @@ class StatutoryCalculatorTest {
 
         when(incomeTaxRate.getRate()).thenReturn(Percentage.of(13));
         when(socialRate.getRate()).thenReturn(Percentage.of(1));
-        when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("325.00"));
+        when(incomeTaxPolicy.calculate(gross, incomeTaxRate, null)).thenReturn(money("325.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("25.00"));
 
         StatutoryResult result = calculator.calculate(gross, incomeTaxRate, socialRate);
@@ -74,7 +74,7 @@ class StatutoryCalculatorTest {
 
         when(incomeTaxRate.getRate()).thenReturn(Percentage.of(13));
         when(socialRate.getRate()).thenReturn(Percentage.of(1));
-        when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("0.00"));
+        when(incomeTaxPolicy.calculate(gross, incomeTaxRate, null)).thenReturn(money("0.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("5.00"));
 
         StatutoryResult result = calculator.calculate(gross, incomeTaxRate, socialRate);
@@ -93,7 +93,7 @@ class StatutoryCalculatorTest {
         StatutoryRate socialRate = mock(StatutoryRate.class);
 
         when(incomeTaxRate.getRate()).thenReturn(Percentage.of(0));
-        when(incomeTaxPolicy.calculate(gross, incomeTaxRate)).thenReturn(money("0.00"));
+        when(incomeTaxPolicy.calculate(gross, incomeTaxRate, null)).thenReturn(money("0.00"));
         when(socialPolicy.calculate(gross, socialRate)).thenReturn(money("0.00"));
 
         StatutoryResult result = calculator.calculate(gross, incomeTaxRate, socialRate);

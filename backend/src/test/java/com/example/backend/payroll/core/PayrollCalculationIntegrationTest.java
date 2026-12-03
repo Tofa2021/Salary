@@ -26,6 +26,7 @@ import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.*;
 import com.example.backend.payroll.domain.shared.model.Period;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
@@ -114,6 +115,18 @@ class PayrollCalculationIntegrationTest {
         return EmployerContribution.create("FSZN_EMPLOYER", Percentage.of(34), activeRange());
     }
 
+    private static TaxReliefInput taxReliefInput(int childrenCount) {
+        Money zero = Money.zero(BYN);
+        return new TaxReliefInput(
+                Money.of(216, BYN),
+                Money.of(1308, BYN),
+                false,
+                Math.max(0, childrenCount),
+                Money.of(120, BYN),
+                zero
+        );
+    }
+
     private static PayrollInput input(
             PaymentSystem system,
             Money rate,
@@ -144,6 +157,7 @@ class PayrollCalculationIntegrationTest {
                 bonuses,
                 tax,
                 social,
+                taxReliefInput(0),
                 deductions,
                 employerContribs,
                 CLOCK
@@ -436,7 +450,7 @@ class PayrollCalculationIntegrationTest {
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE, null,
                     Period.of(2026, 3),
                     hours("160", "0", "0", "0", "0"), null, null, null,
-                    List.of(quarterly), incomeTax0(), socialEmployee0(), List.of(), List.of(), CLOCK);
+                    List.of(quarterly), incomeTax0(), socialEmployee0(), taxReliefInput(0), List.of(), List.of(), CLOCK);
             assertThat(calculator.calculate(march).getLines())
                     .extracting(PayrollLine::code)
                     .contains("BONUS_FIXED");
@@ -446,7 +460,7 @@ class PayrollCalculationIntegrationTest {
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE, null,
                     Period.of(2026, 4),
                     hours("160", "0", "0", "0", "0"), null, null, null,
-                    List.of(quarterly), incomeTax0(), socialEmployee0(), List.of(), List.of(), CLOCK);
+                    List.of(quarterly), incomeTax0(), socialEmployee0(), taxReliefInput(0), List.of(), List.of(), CLOCK);
             assertThat(calculator.calculate(april).getLines())
                     .extracting(PayrollLine::code)
                     .doesNotContain("BONUS_FIXED");
@@ -612,6 +626,58 @@ class PayrollCalculationIntegrationTest {
                             PayrollLineType.STATUTORY_WITHHOLDING,
                             PayrollLineType.EMPLOYER_CONTRIBUTION
                     );
+        }
+    }
+
+    @Nested
+    class TaxRelief {
+
+        @Test
+        void applies_self_and_children_deductions_when_gross_within_limit() {
+            // gross = 1000.00 (<= 1308.00)
+            // relief = 216.00 (self) + 2 * 120.00 (children) = 456.00
+            // taxableBase = 1000.00 - 456.00 = 544.00
+            // tax = 544.00 * 13% = 70.72
+            // social = 1000.00 * 1% = 10.00
+            // withholdings = 80.72, net = 919.28
+            PayrollInput reliefInput = new PayrollInput(
+                    CONTRACT_ID, EMPLOYEE_ID, BYN,
+                    PaymentSystem.MONTHLY_SALARY, byn("1000"), BigDecimal.ONE, null,
+                    Period.of(2026, 10),
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    List.of(), incomeTax13(), socialEmployee1(),
+                    taxReliefInput(2), List.of(), List.of(), CLOCK
+            );
+
+            Payroll p = calculator.calculate(reliefInput);
+
+            assertThat(p.getGross()).isEqualTo(byn("1000.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("80.72"));
+            assertThat(p.getNet()).isEqualTo(byn("919.28"));
+        }
+
+        @Test
+        void skips_self_deduction_above_limit_but_keeps_children_deduction() {
+            // gross = 2000.00 (> 1308.00) -> selfDeduction skipped
+            // relief = 2 * 120.00 = 240.00
+            // taxableBase = 2000.00 - 240.00 = 1760.00
+            // tax = 1760.00 * 13% = 228.80
+            // social = 2000.00 * 1% = 20.00
+            // withholdings = 248.80, net = 1751.20
+            PayrollInput reliefInput = new PayrollInput(
+                    CONTRACT_ID, EMPLOYEE_ID, BYN,
+                    PaymentSystem.MONTHLY_SALARY, byn("2000"), BigDecimal.ONE, null,
+                    Period.of(2026, 10),
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    List.of(), incomeTax13(), socialEmployee1(),
+                    taxReliefInput(2), List.of(), List.of(), CLOCK
+            );
+
+            Payroll p = calculator.calculate(reliefInput);
+
+            assertThat(p.getGross()).isEqualTo(byn("2000.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("248.80"));
+            assertThat(p.getNet()).isEqualTo(byn("1751.20"));
         }
     }
 }

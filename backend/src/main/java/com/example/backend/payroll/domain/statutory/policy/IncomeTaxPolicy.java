@@ -3,12 +3,17 @@ package com.example.backend.payroll.domain.statutory.policy;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.statutory.exception.InvalidStatutoryRateException;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
-import com.example.backend.payroll.domain.statutory.model.TaxScale;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 
 import java.util.Currency;
 
 public class IncomeTaxPolicy {
+
     public Money calculate(Money gross, StatutoryRate statutoryRate) {
+        return calculate(gross, statutoryRate, null);
+    }
+
+    public Money calculate(Money gross, StatutoryRate statutoryRate, TaxReliefInput reliefInput) {
         if (gross == null) {
             throw new InvalidStatutoryRateException("gross is required");
         }
@@ -16,34 +21,28 @@ public class IncomeTaxPolicy {
             throw new InvalidStatutoryRateException("statutoryRate is required");
         }
 
-        Money taxableBase = computeTaxableBase(gross, statutoryRate.getThreshold());
+        Money taxableBase = computeTaxableBase(gross, statutoryRate.getThreshold(), reliefInput);
         return taxableBase.multiply(statutoryRate.getRate());
     }
 
-    public Money calculate(Money gross, TaxScale scale) {
-        return calculate(gross, scale, null);
-    }
-
-    public Money calculate(Money gross, TaxScale scale, Money threshold) {
-        if (gross == null) {
-            throw new InvalidStatutoryRateException("gross is required");
-        }
-        if (scale == null) {
-            throw new InvalidStatutoryRateException("scale is required");
-        }
-
-        Money taxableBase = computeTaxableBase(gross, threshold);
-        return scale.calculateTax(taxableBase);
-    }
-
-    private Money computeTaxableBase(Money gross, Money threshold) {
+    private Money computeTaxableBase(Money gross, Money threshold, TaxReliefInput reliefInput) {
         Currency currency = gross.currency();
+        Money relief = reliefInput != null
+                ? reliefInput.totalMonthlyRelief(gross, currency)
+                : Money.zero(currency);
+
+        Money afterRelief = gross.isGreaterThan(relief)
+                ? gross.subtract(relief)
+                : Money.zero(currency);
+
         if (threshold == null) {
-            return gross;
+            return afterRelief;
         }
         if (!threshold.currency().equals(currency)) {
             throw new InvalidStatutoryRateException("threshold currency must match gross currency");
         }
-        return gross.isGreaterThan(threshold) ? gross.subtract(threshold) : Money.zero(currency);
+        return afterRelief.isGreaterThan(threshold)
+                ? afterRelief.subtract(threshold)
+                : Money.zero(currency);
     }
 }

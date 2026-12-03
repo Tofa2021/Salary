@@ -2,6 +2,7 @@ package com.example.backend.payroll.application.usecase;
 
 import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.employee.api.EmploymentContractLookup;
+import com.example.backend.employee.api.dto.EmployeeResult;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.payroll.api.dto.payroll.CalculatePayrollCommand;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
@@ -21,6 +22,7 @@ import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.model.TaxScale;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
 import com.example.backend.position.api.PositionLookup;
@@ -41,7 +43,7 @@ import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 public class CalculatePayrollUseCase {
-    private static final Currency DEFAULT_CURRENCY = Currency.getInstance("RUB");
+    private static final Currency DEFAULT_CURRENCY = Currency.getInstance("BYN");
 
     private final PayrollCalculator payrollCalculator;
     private final PayrollRepository payrollRepository;
@@ -64,7 +66,7 @@ public class CalculatePayrollUseCase {
         EmploymentContractResult contract = contractLookup.findById(command.contractId())
                 .orElseThrow(() -> new PayrollCalculationException("contract not found: " + command.contractId()));
 
-        employeeLookup.findById(contract.employeeId())
+        EmployeeResult employee = employeeLookup.findById(contract.employeeId())
                 .orElseThrow(() -> new PayrollCalculationException("employee not found: " + contract.employeeId()));
 
         BigDecimal tariffCoefficient = contract.positionId() != null
@@ -118,6 +120,7 @@ public class CalculatePayrollUseCase {
                 bonusRules,
                 incomeTaxRate,
                 socialRate,
+                buildTaxReliefInput(employee.dependentChildrenCount()),
                 deductions,
                 employerContributions,
                 clock
@@ -186,5 +189,19 @@ public class CalculatePayrollUseCase {
                     return dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY;
                 })
                 .count();
+    }
+
+    private TaxReliefInput buildTaxReliefInput(
+            int childrenCount
+    ) {
+        Money zero = Money.zero(DEFAULT_CURRENCY);
+        return new TaxReliefInput(
+                Money.of(216, DEFAULT_CURRENCY),
+                Money.of(1308, DEFAULT_CURRENCY),
+                false,
+                Math.max(0, childrenCount),
+                Money.of(120, DEFAULT_CURRENCY),
+                zero
+        );
     }
 }

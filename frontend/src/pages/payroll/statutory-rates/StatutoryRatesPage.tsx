@@ -1,6 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, DataTable, DataTableColumn, Select, useToast } from '../../../components/ui';
+import {
+    Button,
+    DataTable,
+    DataTableColumn,
+    Input,
+    Select,
+    useToast,
+} from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
 import {
     CreateStatutoryRateRequest,
@@ -14,7 +21,6 @@ import {
     StatutoryRateFormModal,
 } from './StatutoryRateFormModal';
 import styles from './StatutoryRatesPage.module.css';
-import { percentage } from '../../../types/percentage';
 
 const CODE_LABELS: Record<string, string> = {
     INCOME_TAX: 'Подоходный налог (INCOME_TAX)',
@@ -27,19 +33,50 @@ export function StatutoryRatesPage() {
     const { canEdit } = usePermission('/payrolls/statutory-rates');
 
     const [selectedCode, setSelectedCode] = useState<string>('INCOME_TAX');
+    const [actualDate, setActualDate] = useState<string>('');
+    const [searchQuery, setSearchQuery] = useState<string>('');
     const [page, setPage] = useState(0);
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [editing, setEditing] = useState<StatutoryRateResult | null>(null);
 
     const {
-        data: pageData,
+        data: ratesList = [],
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['statutory-rates', selectedCode, page],
-        queryFn: () => statutoryRatesApi.list(selectedCode, { page, size: 20 }),
+        queryKey: ['statutory-rates', selectedCode, actualDate || 'all', page],
+        queryFn: async () => {
+            if (actualDate) {
+                try {
+                    const actual = await statutoryRatesApi.getActual(selectedCode, actualDate);
+                    return actual ? [actual] : [];
+                } catch {
+                    return [];
+                }
+            }
+            const res = await statutoryRatesApi.list(selectedCode, { page, size: 50 });
+            return res.items ?? [];
+        },
     });
-    const rates = pageData?.items ?? [];
+
+    const filteredRates = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return ratesList;
+        return ratesList.filter((r) => {
+            const label = (CODE_LABELS[r.code] ?? r.code).toLowerCase();
+            const rateStr = `${r.rate}%`.toLowerCase();
+            const thresholdStr = r.threshold != null ? `${r.threshold}` : 'нет порога';
+            const periodStr = `${r.from ?? ''} ${r.to ?? ''}`.toLowerCase();
+            return (
+                label.includes(q) ||
+                rateStr.includes(q) ||
+                thresholdStr.includes(q) ||
+                periodStr.includes(q)
+            );
+        });
+    }, [ratesList, searchQuery]);
+
+    const hasActiveFilters = Boolean(actualDate || searchQuery.trim());
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['statutory-rates'] });
 
@@ -58,7 +95,6 @@ export function StatutoryRatesPage() {
             await statutoryRatesApi.changeRate(id, {
                 rate: payload.rate,
                 threshold: payload.threshold,
-                currency: payload.threshold != null ? payload.currency : null,
             });
             return statutoryRatesApi.changePeriod(id, { validPeriod: payload.validPeriod });
         },
@@ -99,7 +135,7 @@ export function StatutoryRatesPage() {
         {
             key: 'period',
             header: 'Период',
-            render: (r) => formatDateRange(r.validPeriod),
+            render: (r) => formatDateRange({ from: r.from ?? '', to: r.to }),
         },
         ...(canEdit
             ? [
@@ -153,6 +189,34 @@ export function StatutoryRatesPage() {
                         }}
                         options={STATUTORY_RATE_OPTIONS}
                     />
+                    <Input
+                        type="search"
+                        placeholder="Поиск по ставке, порогу, дате..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    <Input
+                        type="date"
+                        aria-label="Актуальна на дату"
+                        title="Актуальная ставка на дату"
+                        value={actualDate}
+                        onChange={(e) => {
+                            setActualDate(e.target.value);
+                            setPage(0);
+                        }}
+                    />
+                    {hasActiveFilters && (
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setActualDate('');
+                                setSearchQuery('');
+                                setPage(0);
+                            }}
+                        >
+                            Сбросить
+                        </Button>
+                    )}
                 </div>
                 {canEdit && (
                     <Button
@@ -168,13 +232,17 @@ export function StatutoryRatesPage() {
 
             <DataTable
                 columns={columns}
-                data={rates}
+                data={filteredRates}
                 rowKey={(r) => r.id}
                 minWidth={750}
                 isLoading={isLoading}
                 isError={isError}
                 loadingText="Загрузка ставок..."
-                emptyText="Ставок по выбранному коду пока нет"
+                emptyText={
+                    hasActiveFilters
+                        ? 'По заданным фильтрам ставок не найдено'
+                        : 'Ставок по выбранному коду пока нет'
+                }
             />
 
             <StatutoryRateFormModal

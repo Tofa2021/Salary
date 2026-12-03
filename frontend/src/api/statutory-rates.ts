@@ -4,27 +4,31 @@ import { DateRange } from '../types/date-range';
 
 export type StatutoryRateCode = 'INCOME_TAX' | 'SOCIAL_EMPLOYEE';
 
+export interface MoneyPayload {
+    amount: number;
+    currency: string;
+}
+
 export interface StatutoryRateResult {
     id: number;
     code: StatutoryRateCode | string;
     rate: number;
     threshold: number | null;
-    currency: string | null;
-    validPeriod: DateRange;
+    currency?: string | null;
+    from: string | null;
+    to: string | null;
 }
 
 export interface CreateStatutoryRateRequest {
     code: string;
     rate: number;
-    threshold?: number | null;
-    currency?: string | null;
+    threshold?: MoneyPayload | null;
     validPeriod: DateRange;
 }
 
 export interface ChangeStatutoryRateRequest {
     rate: number;
-    threshold?: number | null;
-    currency?: string | null;
+    threshold?: MoneyPayload | null;
 }
 
 export interface ChangeStatutoryRatePeriodRequest {
