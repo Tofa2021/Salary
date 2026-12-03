@@ -14,7 +14,6 @@ export interface StatutoryRateResult {
     code: StatutoryRateCode | string;
     rate: number;
     threshold: number | null;
-    currency?: string | null;
     from: string | null;
     to: string | null;
 }
@@ -22,8 +21,8 @@ export interface StatutoryRateResult {
 export interface CreateStatutoryRateRequest {
     code: string;
     rate: number;
-    threshold?: MoneyPayload | null;
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 export interface ChangeStatutoryRateRequest {

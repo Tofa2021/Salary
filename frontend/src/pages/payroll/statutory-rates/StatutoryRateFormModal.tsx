@@ -45,7 +45,6 @@ export function StatutoryRateFormModal({
     const [threshold, setThreshold] = useState(
         rateItem?.threshold != null ? String(rateItem.threshold) : ''
     );
-    const [currency, setCurrency] = useState(rateItem?.currency ?? 'BYN');
     const [validStart, setValidStart] = useState(rateItem?.from ?? '');
     const [validEnd, setValidEnd] = useState(rateItem?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -64,9 +63,6 @@ export function StatutoryRateFormModal({
             if (Number.isNaN(t) || t < 0) {
                 next.threshold = 'Укажите корректный порог (≥ 0)';
             }
-            if (!currency.trim()) {
-                next.currency = 'Укажите валюту';
-            }
         }
 
         if (!validStart) next.validStart = 'Укажите начало периода';
@@ -82,27 +78,29 @@ export function StatutoryRateFormModal({
         e.preventDefault();
         if (!validate()) return;
 
-        const validPeriod: DateRange = {
-            from: validStart,
-            to: validEnd || null,
-        };
+        if (isEdit && rateItem) {
+            const thresholdMoney: MoneyPayload | null = threshold.trim()
+                ? { amount: Number(threshold), currency: 'BYN' }
+                : null;
 
-        const thresholdMoney: MoneyPayload | null = threshold.trim()
-            ? {
-                  amount: Number(threshold),
-                  currency: currency.trim().toUpperCase() || 'BYN',
-              }
-            : null;
+            onUpdate(rateItem.id, {
+                code,
+                rate: Number(rate),
+                threshold: thresholdMoney,
+                validPeriod: {
+                    from: validStart,
+                    to: validEnd || null,
+                },
+            });
+            return;
+        }
 
-        const payload: StatutoryRateFormData = {
+        onCreate({
             code,
             rate: Number(rate),
-            threshold: thresholdMoney,
-            validPeriod,
-        };
-
-        if (isEdit && rateItem) onUpdate(rateItem.id, payload);
-        else onCreate(payload);
+            validPeriodStart: validStart,
+            validPeriodEnd: validEnd || null,
+        });
     }
 
     return (
@@ -160,32 +158,23 @@ export function StatutoryRateFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Необлагаемый порог / вычет" error={errors.threshold}>
-                        {(p) => (
-                            <Input
-                                {...p}
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                placeholder="Нет порога"
-                                value={threshold}
-                                onChange={(e) => setThreshold(e.target.value)}
-                                invalid={Boolean(errors.threshold)}
-                                disabled={loading}
-                            />
-                        )}
-                    </FormField>
-                    <FormField label="Валюта порога" error={errors.currency}>
-                        {(p) => (
-                            <Input
-                                {...p}
-                                value={currency}
-                                onChange={(e) => setCurrency(e.target.value)}
-                                invalid={Boolean(errors.currency)}
-                                disabled={loading}
-                            />
-                        )}
-                    </FormField>
+                    {isEdit && (
+                        <FormField label="Порог" error={errors.threshold}>
+                            {(p) => (
+                                <Input
+                                    {...p}
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="Нет порога"
+                                    value={threshold}
+                                    onChange={(e) => setThreshold(e.target.value)}
+                                    invalid={Boolean(errors.threshold)}
+                                    disabled={loading}
+                                />
+                            )}
+                        </FormField>
+                    )}
                     <FormField label="Период с" required error={errors.validStart}>
                         {(p) => (
                             <Input

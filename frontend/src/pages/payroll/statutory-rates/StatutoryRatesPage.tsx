@@ -130,7 +130,7 @@ export function StatutoryRatesPage() {
         {
             key: 'threshold',
             header: 'Порог',
-            render: (r) => (r.threshold != null ? `${r.threshold} ${r.currency ?? 'BYN'}` : '—'),
+            render: (r) => (r.threshold != null ? `${r.threshold}` : '—'),
         },
         {
             key: 'period',

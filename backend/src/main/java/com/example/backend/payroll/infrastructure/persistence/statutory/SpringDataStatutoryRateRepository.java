@@ -28,7 +28,7 @@ public interface SpringDataStatutoryRateRepository extends JpaRepository<Statuto
             SELECT COUNT(s) > 0 FROM StatutoryRateJpaEntity s
             WHERE s.code = :code
               AND (:excludeId IS NULL OR s.id <> :excludeId)
-              AND (:to IS NULL OR s.validFrom <= :to)
+              AND (CAST(:to AS LocalDate) IS NULL OR s.validFrom <= CAST(:to AS LocalDate))
               AND (s.validTo IS NULL OR s.validTo >= :from)
             """)
     boolean existsOverlapping(
