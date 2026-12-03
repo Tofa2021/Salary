@@ -3,6 +3,7 @@ package com.example.backend.payroll.infrastructure.web;
 import com.example.backend.auth.api.CurrentUser;
 import com.example.backend.payroll.api.PayrollApprovalFacade;
 import com.example.backend.payroll.api.PayrollCalculationFacade;
+import com.example.backend.payroll.api.PayrollFacade;
 import com.example.backend.payroll.api.PayrollQueryFacade;
 import com.example.backend.payroll.api.dto.payroll.*;
 import com.example.backend.payroll.domain.shared.model.Period;
@@ -22,6 +23,7 @@ public class PayrollController {
     private final PayrollApprovalFacade payrollApprovalFacade;
     private final PayrollCalculationFacade payrollCalculationFacade;
     private final PayrollQueryFacade payrollQueryFacade;
+    private final PayrollFacade payrollFacade;
 
     @PostMapping("/{id}/approve")
     public ResponseEntity<PayrollResult> approve(@PathVariable Long id, Authentication authentication) {
@@ -41,7 +43,7 @@ public class PayrollController {
     @ResponseStatus(HttpStatus.CREATED)
     public PayrollResult calculate(@RequestBody CalculatePayrollRequest request) {
         return payrollCalculationFacade.calculate(
-                new CalculatePayrollCommand(request.employeeId(), Period.of(request.year(), request.month()))
+                new CalculatePayrollCommand(request.contractId(), Period.of(request.year(), request.month()))
         );
     }
 
@@ -64,5 +66,11 @@ public class PayrollController {
             @RequestParam int month
     ) {
         return payrollQueryFacade.getByPeriod(Period.of(year, month));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        payrollFacade.delete(id);
     }
 }

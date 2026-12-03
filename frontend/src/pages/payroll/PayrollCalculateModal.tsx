@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Input, Modal, Select } from '../../components/ui';
 import { CalculatePayrollCommand } from '../../api/payrolls';
 import { EmployeeResult } from '../../api/employees';
+import { contractsApi, EmploymentContractResult } from '../../api/contracts';
 import styles from './PayrollPage.module.css';
 
 const MONTHS = [
@@ -29,6 +31,12 @@ interface Props {
     onConfirm: (payload: CalculatePayrollCommand) => void;
 }
 
+function formatContractLabel(c: EmploymentContractResult): string {
+    const mainBadge = c.mainJob ? ' • Основное' : ' • Совместительство';
+    const statusBadge = c.active ? '' : ' (неактивен)';
+    return `№ ${c.contractNumber || c.id} • ${c.paymentSystem} • ${c.rateAmount} BYN${mainBadge}${statusBadge}`;
+}
+
 export function PayrollCalculateModal({
     open,
     employees,
@@ -39,29 +47,76 @@ export function PayrollCalculateModal({
     onConfirm,
 }: Props) {
     const now = new Date();
-    const [employeeId, setEmployeeId] = useState(employees[0]?.id ? String(employees[0].id) : '');
-    const [year, setYear] = useState(defaultYear ?? now.getFullYear());
-    const [month, setMonth] = useState(defaultMonth ?? now.getMonth() + 1);
+    const initialEmployeeId = employees[0]?.id ? String(employees[0].id) : '';
 
-    const employeeOptions = employees.map((emp) => ({
-        value: String(emp.id),
-        label: `${emp.surname} ${emp.name} ${emp.middleName}`.trim() + ` (${emp.personnelNumber})`,
-    }));
+    const [employeeId, setEmployeeId] = useState<string>(initialEmployeeId);
+    const [selectedContractId, setSelectedContractId] = useState<string>('');
+    const [year, setYear] = useState<number>(defaultYear ?? now.getFullYear());
+    const [month, setMonth] = useState<number>(defaultMonth ?? now.getMonth() + 1);
+
+    const effectiveEmployeeId = employeeId || initialEmployeeId;
+    const numericEmployeeId = Number(effectiveEmployeeId);
+
+    const {
+        data: contracts = [],
+        isLoading: contractsLoading,
+        isError: contractsError,
+    } = useQuery({
+        queryKey: ['contracts', 'by-employee', numericEmployeeId],
+        queryFn: () => contractsApi.listByEmployee(numericEmployeeId),
+        enabled: open && numericEmployeeId > 0,
+    });
+
+    const effectiveContractId = useMemo(() => {
+        if (!contracts.length) return '';
+        const matched = contracts.find((c) => String(c.id) === selectedContractId);
+        if (matched) return String(matched.id);
+        const preferred = contracts.find((c) => c.active) ?? contracts[0];
+        return String(preferred.id);
+    }, [contracts, selectedContractId]);
+
+    const employeeOptions = useMemo(
+        () =>
+            employees.map((emp) => ({
+                value: String(emp.id),
+                label:
+                    `${emp.surname} ${emp.name} ${emp.middleName}`.trim() +
+                    ` (${emp.personnelNumber})`,
+            })),
+        [employees]
+    );
+
+    const contractOptions = useMemo(
+        () =>
+            contracts.map((c) => ({
+                value: String(c.id),
+                label: formatContractLabel(c),
+            })),
+        [contracts]
+    );
 
     const monthOptions = MONTHS.map((label, idx) => ({
         value: String(idx + 1),
         label,
     }));
 
+    const handleEmployeeChange = (value: string) => {
+        setEmployeeId(value);
+        setSelectedContractId('');
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!employeeId) return;
+        if (!effectiveContractId) return;
         onConfirm({
-            employeeId: Number(employeeId),
+            contractId: Number(effectiveContractId),
             year,
             month,
         });
     };
+
+    const canSubmit =
+        Boolean(effectiveEmployeeId && effectiveContractId) && !contractsLoading && !loading;
 
     return (
         <Modal
@@ -77,7 +132,7 @@ export function PayrollCalculateModal({
                         variant="primary"
                         onClick={handleSubmit}
                         loading={loading}
-                        disabled={!employeeId}
+                        disabled={!canSubmit}
                     >
                         Рассчитать
                     </Button>
@@ -88,12 +143,39 @@ export function PayrollCalculateModal({
                 <label className={styles.modalForm}>
                     <span className={styles.subText}>Сотрудник</span>
                     <Select
-                        value={employeeId}
+                        value={effectiveEmployeeId}
                         options={employeeOptions}
-                        onChange={(e) => setEmployeeId(e.target.value)}
+                        onChange={(e) => handleEmployeeChange(e.target.value)}
+                        disabled={loading}
                         required
                     />
                 </label>
+
+                <label className={styles.modalForm}>
+                    <span className={styles.subText}>Договор</span>
+                    <Select
+                        value={effectiveContractId}
+                        options={contractOptions}
+                        onChange={(e) => setSelectedContractId(e.target.value)}
+                        disabled={loading || contractsLoading || contractOptions.length === 0}
+                        required
+                    />
+                    {contractsLoading && (
+                        <span className={styles.subText}>Загрузка договоров сотрудника...</span>
+                    )}
+                    {!contractsLoading && contractsError && (
+                        <span className={styles.subText}>Не удалось загрузить договоры</span>
+                    )}
+                    {!contractsLoading &&
+                        !contractsError &&
+                        effectiveEmployeeId &&
+                        contractOptions.length === 0 && (
+                            <span className={styles.subText}>
+                                У выбранного сотрудника нет договоров
+                            </span>
+                        )}
+                </label>
+
                 <div className={styles.row2}>
                     <label className={styles.modalForm}>
                         <span className={styles.subText}>Год</span>
@@ -101,6 +183,7 @@ export function PayrollCalculateModal({
                             type="number"
                             value={String(year)}
                             onChange={(e) => setYear(Number(e.target.value))}
+                            disabled={loading}
                             required
                         />
                     </label>
@@ -110,6 +193,7 @@ export function PayrollCalculateModal({
                             value={String(month)}
                             options={monthOptions}
                             onChange={(e) => setMonth(Number(e.target.value))}
+                            disabled={loading}
                             required
                         />
                     </label>

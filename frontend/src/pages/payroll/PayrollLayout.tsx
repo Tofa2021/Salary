@@ -6,7 +6,6 @@ const TABS = [
     { to: '/payrolls/bonus-rules', label: 'Бонусные правила' },
     { to: '/payrolls/deductions', label: 'Удержания' },
     { to: '/payrolls/employer-contributions', label: 'Взносы работодателя' },
-    { to: '/payrolls/tariff-rates', label: 'Тарифные ставки' },
     { to: '/payrolls/work-norms', label: 'Нормы времени' },
     { to: '/payrolls/statutory-rates', label: 'Законодательные ставки' },
 ];

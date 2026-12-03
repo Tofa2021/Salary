@@ -19,7 +19,6 @@ import { PayrollPage } from './pages/payroll/PayrollPage';
 import { BonusRulesPage } from './pages/payroll/bonus-rules/BonusRulesPage';
 import { DeductionsPage } from './pages/payroll/deductions/DeductionsPage';
 import { EmployerContributionsPage } from './pages/payroll/employer-contributions/EmployerContributionsPage';
-import { TariffRatesPage } from './pages/payroll/tariff-rates/TariffRatesPage';
 import { WorkNormsPage } from './pages/payroll/work-norms/WorkNormsPage';
 import { StatutoryRatesPage } from './pages/payroll/statutory-rates/StatutoryRatesPage';
 
@@ -87,7 +86,6 @@ export function App() {
                             path="/payrolls/employer-contributions"
                             element={<EmployerContributionsPage />}
                         />
-                        <Route path="/payrolls/tariff-rates" element={<TariffRatesPage />} />
                         <Route path="/payrolls/work-norms" element={<WorkNormsPage />} />
                         <Route path="/payrolls/statutory-rates" element={<StatutoryRatesPage />} />
                         <Route path="*" element={<NotFoundPage />} />

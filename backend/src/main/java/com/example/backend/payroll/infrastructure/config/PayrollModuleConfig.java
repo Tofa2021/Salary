@@ -143,6 +143,11 @@ public class PayrollModuleConfig {
     }
 
     @Bean
+    public PayrollDeleteUseCase payrollDeleteUseCase(PayrollRepository payrollRepository) {
+        return new PayrollDeleteUseCase(payrollRepository);
+    }
+
+    @Bean
     public CalculatePayrollUseCase calculatePayrollUseCase(
             PayrollCalculator payrollCalculator,
             PayrollRepository payrollRepository,

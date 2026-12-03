@@ -1,36 +1,44 @@
 import api from './client';
-import { Money } from '../types/moneys';
 
 export type PayrollStatus = 'DRAFT' | 'CALCULATED' | 'APPROVED' | 'CANCELLED';
 
-export interface PayrollDeductionItem {
-    id?: number;
-    type?: string;
-    description?: string;
-    amount: number | Money;
+export type PayrollLineType =
+    | 'BASE'
+    | 'OVERTIME'
+    | 'NIGHT'
+    | 'HOLIDAY'
+    | 'BONUS'
+    | 'STATUTORY_WITHHOLDING'
+    | 'DEDUCTION'
+    | 'EMPLOYER_CONTRIBUTION';
+
+export interface PayrollLineView {
+    type: PayrollLineType | string;
+    code: string;
+    description: string;
+    amount: number;
 }
 
 export interface PayrollResult {
     id: number;
+    contractId: number;
     employeeId: number;
-    year: number;
-    month: number;
-    status: PayrollStatus;
-    base: number;
+    periodStart: string;
+    periodEnd: string;
+    currency: string;
+    status: PayrollStatus | string;
     gross: number;
-    tax: number;
-    socialEmployee: number;
-    deductions: PayrollDeductionItem[];
+    withholdings: number;
     net: number;
-    employerContributions: number;
     employerCost: number;
+    lines: PayrollLineView[];
     calculatedAt: string;
     approvedAt: string | null;
     approvedBy: number | null;
 }
 
 export interface CalculatePayrollCommand {
-    employeeId: number;
+    contractId: number;
     year: number;
     month: number;
 }
@@ -44,7 +52,7 @@ export const payrollsApi = {
     get: (id: number) => api.get<PayrollResult>(`${BASE}/${id}`).then((r) => r.data),
 
     calculate: (body: CalculatePayrollCommand) =>
-        api.post<PayrollResult>(`${BASE}`, body).then((r) => r.data),
+        api.post<PayrollResult>(BASE, body).then((r) => r.data),
 
     recalculate: (id: number) =>
         api.post<PayrollResult>(`${BASE}/${id}/recalculate`).then((r) => r.data),
@@ -52,4 +60,6 @@ export const payrollsApi = {
     approve: (id: number) => api.post<PayrollResult>(`${BASE}/${id}/approve`).then((r) => r.data),
 
     cancel: (id: number) => api.post<PayrollResult>(`${BASE}/${id}/cancel`).then((r) => r.data),
+
+    remove: (id: number) => api.delete(`${BASE}/${id}`).then(() => undefined),
 };
