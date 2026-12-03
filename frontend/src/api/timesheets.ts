@@ -90,6 +90,9 @@ export const timesheetsApi = {
     addEntry: (id: number, body: TimeSheetEntryCommand) =>
         api.post<TimeSheetResult>(`${BASE}/${id}/entries`, body).then((r) => r.data),
 
+    updateEntry: (id: number, entryId: number, body: TimeSheetEntryCommand) =>
+        api.patch<TimeSheetResult>(`${BASE}/${id}/entries/${entryId}`, body).then((r) => r.data),
+
     removeEntry: (id: number, entryId: number) =>
         api.delete<TimeSheetResult>(`${BASE}/${id}/entries/${entryId}`).then((r) => r.data),
 

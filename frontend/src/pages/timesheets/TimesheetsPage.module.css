@@ -59,7 +59,6 @@
     min-width: 220px;
 }
 
-/* Диапазон дат для режима "По периоду" */
 .periodRange {
     display: inline-flex;
     align-items: center;
@@ -92,7 +91,6 @@
     margin-top: 2px;
 }
 
-/* Статусы табеля */
 .badge {
     display: inline-flex;
     align-items: center;
@@ -123,7 +121,6 @@
     color: var(--color-danger);
 }
 
-/* Кнопки действий — 1:1 как в ContractsPage */
 .actionsCell {
     display: flex;
     align-items: center;
@@ -157,7 +154,6 @@
     color: var(--color-danger);
 }
 
-/* Формы в модалках */
 .formBody {
     display: flex;
     flex-direction: column;
@@ -176,7 +172,6 @@
     }
 }
 
-/* Панель записей табеля (раскрывающаяся) */
 .entriesPanel {
     padding: var(--space-4) var(--space-5);
     background: var(--color-surface);

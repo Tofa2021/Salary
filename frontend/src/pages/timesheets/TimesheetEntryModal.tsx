@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { Button, FormField, Input, Modal, Select } from '../../components/ui';
 import { SurchargeHoursMap, TimeSheetEntryCommand, TimeSheetEntryType } from '../../api/timesheets';
+import { ABSENCE_TYPES, ENTRY_TYPE_OPTIONS } from './TimesheetEntryTypes';
 import styles from './TimesheetsPage.module.css';
 
 interface TimesheetEntryModalProps {
@@ -9,15 +10,6 @@ interface TimesheetEntryModalProps {
     onClose: () => void;
     onConfirm: (data: TimeSheetEntryCommand) => void;
 }
-
-export const ENTRY_TYPE_OPTIONS: { value: TimeSheetEntryType; label: string }[] = [
-    { value: 'WORK', label: 'Рабочий день' },
-    { value: 'VACATION', label: 'Отпуск' },
-    { value: 'SICK', label: 'Больничный' },
-    { value: 'DAY_OFF', label: 'Отгул' },
-];
-
-const ABSENCE_TYPES: ReadonlySet<TimeSheetEntryType> = new Set(['VACATION', 'SICK', 'DAY_OFF']);
 
 export function TimesheetEntryModal({
     open,
