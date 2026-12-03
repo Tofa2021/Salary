@@ -10,8 +10,8 @@ public record DateRange(LocalDate start, LocalDate end) {
         if (start == null) {
             throw new InvalidDateRangeException("start must not be null");
         }
-        if (end != null && end.isBefore(start)) {
-            throw new InvalidDateRangeException("end must not be before start");
+        if (end == null) {
+            throw new InvalidDateRangeException("end must not be null");
         }
         if (end.isBefore(start)) {
             throw new InvalidDateRangeException("end must not be before start");

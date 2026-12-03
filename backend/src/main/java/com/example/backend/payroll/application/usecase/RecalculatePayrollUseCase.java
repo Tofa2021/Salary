@@ -21,7 +21,9 @@ public class RecalculatePayrollUseCase {
         Payroll existing = payrollRepository.findById(command.payrollId())
                 .orElseThrow(() -> new PayrollNotFoundException(command.payrollId()));
 
-        if (existing.getStatus() == PayrollStatus.APPROVED || existing.getStatus() == PayrollStatus.PAID) {
+        if (existing.getStatus() == PayrollStatus.APPROVED
+                || existing.getStatus() == PayrollStatus.PAID
+                || existing.getStatus() == PayrollStatus.CANCELLED) {
             throw new PayrollAlreadyApprovedException(command.payrollId());
         }
 

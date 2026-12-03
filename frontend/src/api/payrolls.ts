@@ -41,6 +41,8 @@ export interface CalculatePayrollCommand {
     contractId: number;
     year: number;
     month: number;
+    unitsProduced?: number;
+    salesAmount?: number;
 }
 
 const BASE = '/payrolls';

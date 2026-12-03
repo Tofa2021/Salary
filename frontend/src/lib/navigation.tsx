@@ -1,4 +1,6 @@
 import { ReactNode } from 'react';
+import { canRoleView } from '../hooks/usePermission';
+import { Role } from '../types/common';
 
 export interface NavItem {
     to: string;
@@ -126,11 +128,6 @@ export const NAV_ITEMS: NavItem[] = [
                 icon: noIcon,
             },
             {
-                to: '/payrolls/tariff-rates',
-                label: 'Тарифные ставки',
-                icon: noIcon,
-            },
-            {
                 to: '/payrolls/work-norms',
                 label: 'Нормы времени',
                 icon: noIcon,
@@ -155,10 +152,10 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export function navItemsForRole(role: string | null | undefined): NavItem[] {
-    if (role === 'ADMIN') {
-        return NAV_ITEMS;
-    }
-    return NAV_ITEMS.filter((i) => !i.adminOnly);
+    const r = (role ?? null) as Role | null;
+    return NAV_ITEMS.filter((i) => canRoleView(r, i.to)).map((i) =>
+        i.children ? { ...i, children: i.children.filter((c) => canRoleView(r, c.to)) } : i
+    );
 }
 
 export function flattenNavItems(items: NavItem[] = NAV_ITEMS): NavItem[] {

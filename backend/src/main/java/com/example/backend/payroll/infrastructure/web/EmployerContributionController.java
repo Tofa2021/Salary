@@ -15,6 +15,7 @@ import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -30,6 +31,7 @@ public class EmployerContributionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public EmployerContributionResult create(@RequestBody CreateContributionRequest request) {
         return facade.create(new CreateEmployerContributionCommand(
                 request.code(),
@@ -39,16 +41,19 @@ public class EmployerContributionController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public EmployerContributionResult get(@PathVariable Long id) {
         return facade.getById(id);
     }
 
     @GetMapping("/active")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public List<EmployerContributionResult> getAllActiveOnDate(@RequestParam @DateTimeFormat(iso = DATE) LocalDate date) {
         return facade.getAllActiveOnDate(date);
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PageResult<EmployerContributionResult> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -57,6 +62,7 @@ public class EmployerContributionController {
     }
 
     @PatchMapping("/{id}/rate")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public EmployerContributionResult changeRate(
             @PathVariable Long id,
             @RequestBody ChangeContributionRateRequest request
@@ -65,6 +71,7 @@ public class EmployerContributionController {
     }
 
     @PatchMapping("/{id}/period")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public EmployerContributionResult changePeriod(
             @PathVariable Long id,
             @RequestBody ChangeEmployerContributionPeriodRequest request
@@ -77,6 +84,7 @@ public class EmployerContributionController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public void delete(@PathVariable Long id) {
         facade.delete(id);
     }

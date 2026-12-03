@@ -14,6 +14,8 @@ public interface PayrollRepository {
     void delete(Payroll payroll);
 
     Optional<Payroll> findByEmployeeIdAndPeriod(Long employeeId, Period period);
+    
+    Optional<Payroll> findByContractIdAndPeriod(Long contractId, Period period);
 
     List<Payroll> findByPeriod(Period period);
 }

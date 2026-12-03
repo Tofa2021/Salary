@@ -12,6 +12,7 @@ import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Currency;
@@ -24,6 +25,7 @@ public class BonusRuleController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult create(@RequestBody CreateBonusRuleRequest request) {
         return bonusRuleFacade.create(new CreateBonusRuleCommand(
                 request.name(),
@@ -39,11 +41,13 @@ public class BonusRuleController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public BonusRuleResult get(@PathVariable Long id) {
         return bonusRuleFacade.getById(id);
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PageResult<BonusRuleResult> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -52,6 +56,7 @@ public class BonusRuleController {
     }
 
     @PatchMapping("/{id}/binding")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult changeBinding(
             @PathVariable Long id,
             @RequestBody ChangeBonusRuleBindingCommand command
@@ -60,6 +65,7 @@ public class BonusRuleController {
     }
 
     @PatchMapping("/{id}/value")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult changeValue(
             @PathVariable Long id,
             @RequestBody ChangeBonusRuleValueCommand command
@@ -68,6 +74,7 @@ public class BonusRuleController {
     }
 
     @PatchMapping("/{id}/period")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult changePeriod(
             @PathVariable Long id,
             @RequestBody ChangeBonusRulePeriodCommand command
@@ -77,6 +84,7 @@ public class BonusRuleController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public void delete(@PathVariable Long id) {
         bonusRuleFacade.delete(id);
     }

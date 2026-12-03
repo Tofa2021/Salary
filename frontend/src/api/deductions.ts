@@ -1,6 +1,5 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { DateRange } from '../types/date-range';
 
 export type DeductionType = 'ALIMONY' | 'UNION' | 'COURT' | 'INSURANCE' | 'CHARITY';
 export type DeductionBase = 'GROSS' | 'GROSS_MINUS_TAX';

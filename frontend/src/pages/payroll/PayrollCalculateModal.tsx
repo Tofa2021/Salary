@@ -5,6 +5,7 @@ import { CalculatePayrollCommand } from '../../api/payrolls';
 import { EmployeeResult } from '../../api/employees';
 import { contractsApi, EmploymentContractResult } from '../../api/contracts';
 import styles from './PayrollPage.module.css';
+import { PaymentSystem } from '../../types/contracts';
 
 const MONTHS = [
     'Январь',
@@ -53,6 +54,8 @@ export function PayrollCalculateModal({
     const [selectedContractId, setSelectedContractId] = useState<string>('');
     const [year, setYear] = useState<number>(defaultYear ?? now.getFullYear());
     const [month, setMonth] = useState<number>(defaultMonth ?? now.getMonth() + 1);
+    const [unitsProduced, setUnitsProduced] = useState<string>('');
+    const [salesAmount, setSalesAmount] = useState<string>('');
 
     const effectiveEmployeeId = employeeId || initialEmployeeId;
     const numericEmployeeId = Number(effectiveEmployeeId);
@@ -74,6 +77,13 @@ export function PayrollCalculateModal({
         const preferred = contracts.find((c) => c.active) ?? contracts[0];
         return String(preferred.id);
     }, [contracts, selectedContractId]);
+
+    const selectedContract = useMemo(
+        () => contracts.find((c) => String(c.id) === effectiveContractId),
+        [contracts, effectiveContractId]
+    );
+    const isPiecework = selectedContract?.paymentSystem === PaymentSystem.PIECEWORK;
+    const isCommission = selectedContract?.paymentSystem === PaymentSystem.COMMISSION;
 
     const employeeOptions = useMemo(
         () =>
@@ -112,11 +122,17 @@ export function PayrollCalculateModal({
             contractId: Number(effectiveContractId),
             year,
             month,
+            ...(isPiecework ? { unitsProduced: Number(unitsProduced) } : {}),
+            ...(isCommission ? { salesAmount: Number(salesAmount) } : {}),
         });
     };
 
     const canSubmit =
-        Boolean(effectiveEmployeeId && effectiveContractId) && !contractsLoading && !loading;
+        Boolean(effectiveEmployeeId && effectiveContractId) &&
+        !contractsLoading &&
+        !loading &&
+        (!isPiecework || (unitsProduced !== '' && Number(unitsProduced) >= 0)) &&
+        (!isCommission || (salesAmount !== '' && Number(salesAmount) >= 0));
 
     return (
         <Modal
@@ -198,6 +214,36 @@ export function PayrollCalculateModal({
                         />
                     </label>
                 </div>
+
+                {isPiecework && (
+                    <label className={styles.modalForm}>
+                        <span className={styles.subText}>Объём выработки (ед.)</span>
+                        <Input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={unitsProduced}
+                            onChange={(e) => setUnitsProduced(e.target.value)}
+                            disabled={loading}
+                            required
+                        />
+                    </label>
+                )}
+
+                {isCommission && (
+                    <label className={styles.modalForm}>
+                        <span className={styles.subText}>Сумма продаж (BYN)</span>
+                        <Input
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={salesAmount}
+                            onChange={(e) => setSalesAmount(e.target.value)}
+                            disabled={loading}
+                            required
+                        />
+                    </label>
+                )}
             </form>
         </Modal>
     );

@@ -11,6 +11,7 @@ import com.example.backend.payroll.infrastructure.web.dto.CalculatePayrollReques
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,6 +27,7 @@ public class PayrollController {
     private final PayrollFacade payrollFacade;
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasAuthority('payroll.approve')")
     public ResponseEntity<PayrollResult> approve(@PathVariable Long id, Authentication authentication) {
         if (!(authentication.getPrincipal() instanceof CurrentUser user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -35,12 +37,14 @@ public class PayrollController {
     }
 
     @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('payroll.calculate')")
     public ResponseEntity<PayrollResult> cancel(@PathVariable Long id) {
         return ResponseEntity.ok(payrollApprovalFacade.cancel(new CancelPayrollCommand(id)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('payroll.calculate')")
     public PayrollResult calculate(@RequestBody CalculatePayrollRequest request) {
         return payrollCalculationFacade.calculate(
                 new CalculatePayrollCommand(request.contractId(), Period.of(request.year(), request.month()))
@@ -49,18 +53,21 @@ public class PayrollController {
 
     @PostMapping("/{id}/recalculate")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('payroll.calculate')")
     public PayrollResult recalculate(@PathVariable Long id) {
         return payrollCalculationFacade.recalculate(new RecalculatePayrollCommand(id));
     }
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PayrollResult getById(@PathVariable Long id) {
         return payrollQueryFacade.getById(id);
     }
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('payroll.view')")
     public List<PayrollResult> getByPeriod(
             @RequestParam int year,
             @RequestParam int month
@@ -70,6 +77,7 @@ public class PayrollController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('payroll.calculate')")
     public void delete(@PathVariable Long id) {
         payrollFacade.delete(id);
     }

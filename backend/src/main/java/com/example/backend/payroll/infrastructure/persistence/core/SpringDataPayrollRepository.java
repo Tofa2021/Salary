@@ -9,4 +9,6 @@ public interface SpringDataPayrollRepository extends JpaRepository<PayrollJpaEnt
     Optional<PayrollJpaEntity> findByEmployeeIdAndPeriodYearAndPeriodMonth(Long employeeId, int periodYear, int periodMonth);
 
     List<PayrollJpaEntity> findByPeriodYearAndPeriodMonth(int periodYear, int periodMonth);
+
+    Optional<PayrollJpaEntity> findByContractIdAndPeriodYearAndPeriodMonth(Long contractId, int periodYear, int periodMonth);
 }

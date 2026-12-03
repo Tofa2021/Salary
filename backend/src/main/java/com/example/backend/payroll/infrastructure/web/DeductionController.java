@@ -17,6 +17,7 @@ import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Currency;
@@ -29,6 +30,7 @@ public class DeductionController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public DeductionResultDto create(@RequestBody CreateDeductionRequest request) {
         return facade.create(new CreateDeductionCommand(
                 request.contractId(),
@@ -46,11 +48,13 @@ public class DeductionController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public DeductionResultDto getById(@PathVariable Long id) {
         return facade.getById(id);
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PageResult<DeductionResultDto> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
@@ -59,6 +63,7 @@ public class DeductionController {
     }
 
     @GetMapping("/contract/{contractId}")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PageResult<DeductionResultDto> getByContract(
             @PathVariable Long contractId,
             @RequestParam(defaultValue = "0") int page,
@@ -68,6 +73,7 @@ public class DeductionController {
     }
 
     @PatchMapping("/{id}/value")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public DeductionResultDto changeValue(
             @PathVariable Long id,
             @RequestBody ChangeDeductionValueRequest request
@@ -82,6 +88,7 @@ public class DeductionController {
     }
 
     @PatchMapping("/{id}/period")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public DeductionResultDto changePeriod(
             @PathVariable Long id,
             @RequestBody ChangeDeductionPeriodRequest request
@@ -90,6 +97,7 @@ public class DeductionController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('rate.edit')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         facade.delete(id);

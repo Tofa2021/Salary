@@ -24,7 +24,6 @@ class TimeSheetServiceApproveTest extends DeductionBaseTimeSheetServiceTest {
     @Test
     void approve_Submitted_SetsApproved() {
         TimeSheet timeSheet = submitted(1L, START, END, List.of(entry(10L, LocalDate.of(2026, 1, 15), 8, TimeSheetEntryType.WORK)));
-        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
         when(timeSheetRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -47,7 +46,6 @@ class TimeSheetServiceApproveTest extends DeductionBaseTimeSheetServiceTest {
     @Test
     void approve_Draft_Throws() {
         TimeSheet timeSheet = timeSheet(1L, START, END);
-        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.approve(1L, 99L))
@@ -59,7 +57,6 @@ class TimeSheetServiceApproveTest extends DeductionBaseTimeSheetServiceTest {
     @Test
     void approve_AlreadyApproved_Throws() {
         TimeSheet timeSheet = approved(1L, START, END, 99L);
-        when(employmentContractLookup.findById(1L)).thenReturn(Optional.of(contractResult(LocalDate.of(2024, 1, 1), LocalDate.of(2030, 1, 1))));
         when(timeSheetRepository.findById(1L)).thenReturn(Optional.of(timeSheet));
 
         assertThatThrownBy(() -> timeSheetService.approve(1L, 99L))

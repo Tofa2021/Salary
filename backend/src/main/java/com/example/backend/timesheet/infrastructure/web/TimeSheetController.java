@@ -11,6 +11,7 @@ import com.example.backend.timesheet.api.dto.TimeSheetSummaryResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,18 +26,21 @@ public class TimeSheetController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult create(@RequestBody CreateTimeSheetCommand command) {
         return timeSheetFacade.create(command);
     }
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.view')")
     public TimeSheetResult getById(@PathVariable Long id) {
         return timeSheetFacade.getById(id);
     }
 
     @GetMapping("/by-contract/{contractId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.view')")
     public PageResult<TimeSheetResult> getByContract(
             @PathVariable Long contractId,
             @RequestParam(defaultValue = "0") int page,
@@ -47,6 +51,7 @@ public class TimeSheetController {
 
     @GetMapping("/by-employee/{employeeId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.view')")
     public PageResult<TimeSheetResult> getByEmployee(
             @PathVariable Long employeeId,
             @RequestParam(defaultValue = "0") int page,
@@ -57,6 +62,7 @@ public class TimeSheetController {
 
     @GetMapping("/by-period")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.view')")
     public PageResult<TimeSheetResult> getByPeriod(
             @RequestParam LocalDate start,
             @RequestParam LocalDate end,
@@ -68,6 +74,7 @@ public class TimeSheetController {
 
     @GetMapping("/hours-summaries")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.view')")
     public List<TimeSheetSummaryResult> getSummaries(
             @RequestParam LocalDate start,
             @RequestParam LocalDate end
@@ -76,6 +83,7 @@ public class TimeSheetController {
     }
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasAuthority('timesheet.approve')")
     public ResponseEntity<TimeSheetResult> approve(@PathVariable Long id, Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -86,30 +94,35 @@ public class TimeSheetController {
 
     @PostMapping("/{id}/reject")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.approve')")
     public TimeSheetResult reject(@PathVariable Long id) {
         return timeSheetFacade.reject(id);
     }
 
     @PostMapping("/{id}/submit")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult submit(@PathVariable Long id) {
         return timeSheetFacade.submit(id);
     }
 
     @PostMapping("/{id}/reopen")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult reopen(@PathVariable Long id) {
         return timeSheetFacade.reopen(id);
     }
 
     @PostMapping("/{id}/entries")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult addEntry(@PathVariable Long id, @RequestBody TimeSheetEntryCommand command) {
         return timeSheetFacade.addEntry(id, command);
     }
 
     @PatchMapping("/{id}/entries/{entryId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult updateEntry(
             @PathVariable Long id,
             @PathVariable Long entryId,
@@ -120,12 +133,14 @@ public class TimeSheetController {
 
     @DeleteMapping("/{id}/entries/{entryId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public TimeSheetResult removeEntry(@PathVariable Long id, @PathVariable Long entryId) {
         return timeSheetFacade.removeEntry(id, entryId);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('timesheet.edit')")
     public void delete(@PathVariable Long id) {
         timeSheetFacade.delete(id);
     }

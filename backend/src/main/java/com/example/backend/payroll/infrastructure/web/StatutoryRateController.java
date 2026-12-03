@@ -13,6 +13,7 @@ import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -27,6 +28,7 @@ public class StatutoryRateController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public StatutoryRateResult create(@RequestBody CreateStatutoryRateRequest request) {
         return facade.create(new CreateStatutoryRateCommand(
                 request.code(),
@@ -37,11 +39,13 @@ public class StatutoryRateController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public StatutoryRateResult get(@PathVariable Long id) {
         return facade.getById(id);
     }
 
     @GetMapping("/actual")
+    @PreAuthorize("hasAuthority('payroll.view')")
     public StatutoryRateResult actual(
             @RequestParam String code,
             @RequestParam @DateTimeFormat(iso = DATE) LocalDate date
@@ -50,6 +54,7 @@ public class StatutoryRateController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('payroll.view')")
     public PageResult<StatutoryRateResult> list(
             @RequestParam String code,
             @RequestParam(defaultValue = "0") int page,
@@ -59,6 +64,7 @@ public class StatutoryRateController {
     }
 
     @PatchMapping("/{id}/rate")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public StatutoryRateResult changeRate(
             @PathVariable Long id,
             @RequestBody ChangeStatutoryRateCommand command
@@ -67,6 +73,7 @@ public class StatutoryRateController {
     }
 
     @PatchMapping("/{id}/period")
+    @PreAuthorize("hasAuthority('rate.edit')")
     public StatutoryRateResult changePeriod(
             @PathVariable Long id,
             @RequestBody ChangeStatutoryRatePeriodCommand command
@@ -76,6 +83,7 @@ public class StatutoryRateController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('rate.edit')")
     public void delete(@PathVariable Long id) {
         facade.delete(id);
     }

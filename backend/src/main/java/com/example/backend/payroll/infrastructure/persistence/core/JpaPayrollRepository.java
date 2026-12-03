@@ -45,6 +45,12 @@ class JpaPayrollRepository implements PayrollRepository {
     }
 
     @Override
+    public Optional<Payroll> findByContractIdAndPeriod(Long contractId, Period period) {
+        return springDataPayrollRepository.findByContractIdAndPeriodYearAndPeriodMonth(
+                contractId, period.year(), period.month()).map(this::toDomain);
+    }
+
+    @Override
     public List<Payroll> findByPeriod(Period period) {
         return springDataPayrollRepository.findByPeriodYearAndPeriodMonth(period.year(), period.month())
                 .stream().map(this::toDomain).toList();
@@ -79,8 +85,6 @@ class JpaPayrollRepository implements PayrollRepository {
         entity.setId(payroll.getId());
         entity.setContractId(payroll.getContractId());
         entity.setEmployeeId(payroll.getEmployeeId());
-        entity.setPeriodYear(payroll.getPeriod().start().getYear());
-        entity.setPeriodMonth(payroll.getPeriod().start().getMonthValue());
         entity.setPeriodYear(payroll.getPeriod().start().getYear());
         entity.setPeriodMonth(payroll.getPeriod().start().getMonthValue());
         entity.setCurrency(payroll.getCurrency().getCurrencyCode());

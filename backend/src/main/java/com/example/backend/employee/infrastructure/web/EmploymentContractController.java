@@ -10,6 +10,7 @@ import com.example.backend.employee.infrastructure.web.dto.TerminateContractRequ
 import com.example.backend.employee.infrastructure.web.dto.TransferRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,42 +26,49 @@ public class EmploymentContractController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('employee.create')")
     public EmploymentContractResult create(@RequestBody CreateEmploymentContractCommand command) {
         return employmentContractFacade.create(command);
     }
 
     @GetMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.view')")
     public EmploymentContractResult getById(@PathVariable Long id) {
         return employmentContractFacade.getById(id);
     }
 
     @GetMapping("/by-employee/{employeeId}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.view')")
     public List<EmploymentContractResult> getByEmployee(@PathVariable Long employeeId) {
         return employmentContractFacade.findByEmployee(employeeId);
     }
 
     @PostMapping("/{id}/transfer")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public EmploymentContractResult transfer(@PathVariable Long id, @RequestBody TransferRequest request) {
         return employmentContractFacade.transfer(id, request.newDepartmentId(), request.newPositionId());
     }
 
     @PostMapping("/{id}/extend")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public EmploymentContractResult extend(@PathVariable Long id, @RequestBody ExtendContractRequest request) {
         return employmentContractFacade.extend(id, request.newEndDate());
     }
 
     @PostMapping("/{id}/terminate")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public EmploymentContractResult terminate(@PathVariable Long id, @RequestBody TerminateContractRequest request) {
         return employmentContractFacade.terminate(id, request.terminationDate());
     }
 
     @PostMapping("/{id}/promote-to-main-job")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public EmploymentContractResult promoteToMainJob(
             @PathVariable Long id,
             @RequestBody(required = false) PromoteToMainJobRequest request
@@ -71,12 +79,14 @@ public class EmploymentContractController {
 
     @GetMapping("/expiring")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.view')")
     public List<EmploymentContractResult> findExpiring(@RequestParam int days) {
         return employmentContractFacade.findExpiring(days);
     }
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.view')")
     public EmploymentContractResult findActiveMainOnDate(
             @RequestParam Long employeeId,
             @RequestParam LocalDate date
@@ -86,12 +96,14 @@ public class EmploymentContractController {
 
     @PatchMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public EmploymentContractResult update(@PathVariable Long id, @RequestBody UpdateEmploymentContractCommand command) {
         return employmentContractFacade.update(id, command);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('employee.edit')")
     public void delete(@PathVariable Long id) {
         employmentContractFacade.delete(id);
     }

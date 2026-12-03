@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { Button, FormField, Input, Modal, Select } from '../../components/ui';
 import { CreateTimeSheetCommand } from '../../api/timesheets';
 import { EmployeeResult } from '../../api/employees';

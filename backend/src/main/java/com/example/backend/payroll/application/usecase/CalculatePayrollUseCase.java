@@ -7,11 +7,15 @@ import com.example.backend.employee.api.dto.EmploymentContractResult;
 import com.example.backend.payroll.api.dto.payroll.CalculatePayrollCommand;
 import com.example.backend.payroll.domain.accrual.model.BonusRule;
 import com.example.backend.payroll.domain.accrual.port.BonusRuleRepository;
+import com.example.backend.payroll.domain.base.model.SalesSummary;
 import com.example.backend.payroll.domain.base.model.WorkNorm;
+import com.example.backend.payroll.domain.base.model.WorkVolumeSummary;
 import com.example.backend.payroll.domain.base.port.WorkNormRepository;
+import com.example.backend.payroll.domain.core.exception.InvalidPayrollStatusException;
 import com.example.backend.payroll.domain.core.exception.PayrollCalculationException;
 import com.example.backend.payroll.domain.core.model.Payroll;
 import com.example.backend.payroll.domain.core.model.PayrollInput;
+import com.example.backend.payroll.domain.core.model.PayrollStatus;
 import com.example.backend.payroll.domain.core.port.PayrollRepository;
 import com.example.backend.payroll.domain.core.service.PayrollCalculator;
 import com.example.backend.payroll.domain.deduction.model.Deduction;
@@ -39,6 +43,7 @@ import java.time.LocalDate;
 import java.util.Currency;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
@@ -82,8 +87,16 @@ public class CalculatePayrollUseCase {
 
         BigDecimal normHours = resolveNormHours(command, contract);
 
+        Optional<Payroll> existing = payrollRepository.findByContractIdAndPeriod(contract.id(), command.period());
+        if (existing.isPresent()) {
+            PayrollStatus status = existing.get().getStatus();
+            if (status == PayrollStatus.APPROVED || status == PayrollStatus.PAID || status == PayrollStatus.CANCELLED) {
+                throw new InvalidPayrollStatusException(existing.get().getId(), status, PayrollStatus.CALCULATED);
+            }
+        }
+
         List<BonusRule> bonusRules = bonusRuleRepository
-                .findAllActiveByPositionOrContractOnDate(contract.positionId(), contract.id(), LocalDate.now(clock));
+                .findAllActiveByPositionOrContractOnDate(contract.positionId(), contract.id(), command.period().end());
 
         TaxScale incomeTaxScale = null;
         StatutoryRate incomeTaxRate = statutoryRateRepository
@@ -115,8 +128,8 @@ public class CalculatePayrollUseCase {
                 command.period(),
                 hours,
                 normHours,
-                null,
-                null,
+                buildWorkVolume(command, contract),
+                buildSales(command, contract),
                 bonusRules,
                 incomeTaxRate,
                 socialRate,
@@ -126,8 +139,13 @@ public class CalculatePayrollUseCase {
                 clock
         );
 
-        Payroll payroll = payrollCalculator.calculate(input);
-        return payrollRepository.save(payroll);
+        Payroll calculated = payrollCalculator.calculate(input);
+        if (existing.isPresent()) {
+            Payroll current = existing.get();
+            current.replaceLines(calculated.getLines(), calculated.getCalculatedAt());
+            return payrollRepository.save(current);
+        }
+        return payrollRepository.save(calculated);
     }
 
     private HoursSummary toHoursSummary(TimeSheetSummaryResult result) {
@@ -203,5 +221,19 @@ public class CalculatePayrollUseCase {
                 Money.of(120, DEFAULT_CURRENCY),
                 zero
         );
+    }
+
+    private WorkVolumeSummary buildWorkVolume(CalculatePayrollCommand command, EmploymentContractResult contract) {
+        if (command.unitsProduced() == null) {
+            return null;
+        }
+        return new WorkVolumeSummary(contract.id(), command.period().dateRange(), command.unitsProduced());
+    }
+
+    private SalesSummary buildSales(CalculatePayrollCommand command, EmploymentContractResult contract) {
+        if (command.salesAmount() == null) {
+            return null;
+        }
+        return new SalesSummary(contract.id(), command.period().dateRange(), Money.of(command.salesAmount(), DEFAULT_CURRENCY));
     }
 }

@@ -17,7 +17,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
@@ -93,13 +96,6 @@ public class TimeSheetService {
 
     public TimeSheetResult approve(Long timeSheetId, Long approvedBy) {
         TimeSheet timeSheet = findById(timeSheetId);
-        EmploymentContractResult contract = employmentContractLookup.findById(timeSheet.getContractId())
-                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + timeSheet.getContractId()));
-
-        if (Objects.equals(approvedBy, contract.employeeId())) {
-            throw new IllegalArgumentException("Employee cannot approve own timesheet");
-        }
-
         timeSheet.approve(approvedBy, LocalDateTime.now(clock));
         return toResult(timeSheetRepository.save(timeSheet));
     }
