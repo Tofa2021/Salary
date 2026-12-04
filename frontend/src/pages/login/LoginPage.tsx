@@ -50,7 +50,7 @@ export function LoginPage() {
 
         setLoading(true);
         try {
-            const authData = await login({ username: username.trim(), password });
+            const authData = await login({ username: username.trim(), password, remember });
 
             setAuth(authData.username, authData.role);
 
