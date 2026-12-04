@@ -3,8 +3,14 @@ import { tokenStorage } from '../lib/token';
 import { AuthResponse, CurrentUser, LoginRequest } from '../types/auth';
 import api from './client';
 
-export async function login(request: LoginRequest): Promise<AuthResponse> {
-    const { data } = await api.post<AuthResponse>('/auth/login', request);
+export interface LoginWithRemember extends LoginRequest {
+    remember?: boolean;
+}
+
+export async function login(request: LoginWithRemember): Promise<AuthResponse> {
+    const { remember = true, ...credentials } = request;
+    const { data } = await api.post<AuthResponse>('/auth/login', credentials);
+    await tokenStorage.setRememberMe(remember);
     await tokenStorage.setAccess(data.accessToken);
     await tokenStorage.setRefresh(data.refreshToken);
     return data;

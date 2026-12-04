@@ -80,8 +80,8 @@ export function ContractFormModal({
             if (!employeeId) next.employeeId = 'Выберите сотрудника';
             if (!contractNumber.trim()) next.contractNumber = 'Укажите номер договора';
             if (!startDate) next.startDate = 'Укажите дату начала';
-            if (departmentId == null) next.departmentId = 'Выберите подразделение'; // ←
-            if (positionId == null) next.positionId = 'Выберите должность'; // ←
+            if (departmentId == null) next.departmentId = 'Выберите подразделение';
+            if (positionId == null) next.positionId = 'Выберите должность';
 
             if (!isIndefinite && !endDate) {
                 next.endDate = 'Укажите дату окончания';
@@ -207,9 +207,7 @@ export function ContractFormModal({
                                     >
                                         <option value={ContractType.INDEFINITE}>Бессрочный</option>
                                         <option value={ContractType.FIXED_TERM}>Срочный</option>
-                                        <option value={ContractType.CONTRACT}>
-                                            Договор подряда
-                                        </option>
+                                        <option value={ContractType.CONTRACT}>Контракт</option>
                                     </Select>
                                 )}
                             </FormField>
