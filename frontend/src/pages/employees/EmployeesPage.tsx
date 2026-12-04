@@ -16,7 +16,6 @@ export function EmployeesPage() {
     const { canEdit } = usePermission('/employees');
 
     const [page, setPage] = useState(0);
-    const pageSize = 15;
     const [search, setSearch] = useState('');
 
     const [formModalOpen, setFormModalOpen] = useState(false);
