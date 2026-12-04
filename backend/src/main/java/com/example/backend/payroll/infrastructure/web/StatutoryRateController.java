@@ -6,8 +6,12 @@ import com.example.backend.payroll.api.dto.statutory.ChangeStatutoryRatePeriodCo
 import com.example.backend.payroll.api.dto.statutory.CreateStatutoryRateCommand;
 import com.example.backend.payroll.api.dto.statutory.StatutoryRateResult;
 import com.example.backend.payroll.domain.shared.model.DateRange;
+import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Percentage;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeStatutoryRatePeriodRequest;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeStatutoryRateRequest;
 import com.example.backend.payroll.infrastructure.web.dto.CreateStatutoryRateRequest;
+import com.example.backend.payroll.infrastructure.web.dto.MoneyRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +21,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.Currency;
 
 import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
@@ -26,6 +31,16 @@ import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 public class StatutoryRateController {
     private final StatutoryRateFacade facade;
 
+    private static Money toMoney(MoneyRequest request) {
+        if (request == null || request.amount() == null) {
+            return null;
+        }
+        String currencyCode = request.currency() != null && !request.currency().isBlank()
+                ? request.currency()
+                : "BYN";
+        return Money.of(request.amount(), Currency.getInstance(currencyCode));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('rate.edit')")
@@ -33,7 +48,7 @@ public class StatutoryRateController {
         return facade.create(new CreateStatutoryRateCommand(
                 request.code(),
                 Percentage.of(request.rate()),
-                null,
+                toMoney(request.threshold()),
                 new DateRange(request.validPeriodStart(), request.validPeriodEnd())
         ));
     }
@@ -67,18 +82,23 @@ public class StatutoryRateController {
     @PreAuthorize("hasAuthority('rate.edit')")
     public StatutoryRateResult changeRate(
             @PathVariable Long id,
-            @RequestBody ChangeStatutoryRateCommand command
+            @RequestBody ChangeStatutoryRateRequest request
     ) {
-        return facade.changeRate(id, command);
+        return facade.changeRate(id, new ChangeStatutoryRateCommand(
+                Percentage.of(request.rate()),
+                toMoney(request.threshold())
+        ));
     }
 
     @PatchMapping("/{id}/period")
     @PreAuthorize("hasAuthority('rate.edit')")
     public StatutoryRateResult changePeriod(
             @PathVariable Long id,
-            @RequestBody ChangeStatutoryRatePeriodCommand command
+            @RequestBody ChangeStatutoryRatePeriodRequest request
     ) {
-        return facade.changePeriod(id, command);
+        return facade.changePeriod(id, new ChangeStatutoryRatePeriodCommand(
+                new DateRange(request.validPeriodStart(), request.validPeriodEnd())
+        ));
     }
 
     @DeleteMapping("/{id}")

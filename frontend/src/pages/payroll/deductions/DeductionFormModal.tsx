@@ -11,6 +11,7 @@ import { employeesApi } from '../../../api/employees';
 import { contractsApi } from '../../../api/contracts';
 import { DateRange } from '../../../types/date-range';
 import styles from './DeductionsPage.module.css';
+import { formatDate } from '../../../utils/formatDate';
 
 export const DEDUCTION_TYPE_OPTIONS: { value: DeductionType; label: string }[] = [
     { value: 'ALIMONY', label: 'Алименты' },
@@ -96,16 +97,16 @@ export function DeductionFormModal({
     const employeeOptions = useMemo(() => {
         return employees.map((emp) => {
             const fio = [emp.surname, emp.name, emp.middleName].filter(Boolean).join(' ').trim();
-            const labelBase = fio || `Сотрудник #${emp.id}`;
+            const labelBase = fio || 'Сотрудник';
             const tab = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
-            return { value: String(emp.id), label: `${labelBase}${tab} (#${emp.id})` };
+            return { value: String(emp.id), label: `${labelBase}${tab}` };
         });
     }, [employees]);
 
     const contractOptions = useMemo(() => {
         return contracts.map((c) => {
-            const num = c.contractNumber ? `Договор № ${c.contractNumber}` : `Договор #${c.id}`;
-            const start = c.startDate ? ` · с ${c.startDate}` : '';
+            const num = c.contractNumber ? `Договор № ${c.contractNumber}` : 'Договор без номера';
+            const start = c.startDate ? ` · с ${formatDate(c.startDate)}` : '';
             const status = c.active ? '' : ' · неактивен';
             return { value: String(c.id), label: `${num}${start}${status}` };
         });
@@ -398,7 +399,11 @@ export function DeductionFormModal({
                         )}
                     </FormField>
 
-                    <FormField label="Действует по" error={errors.validEnd}>
+                    <FormField
+                        label="Действует по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если удержание бессрочное"
+                    >
                         {(p) => (
                             <Input
                                 {...p}

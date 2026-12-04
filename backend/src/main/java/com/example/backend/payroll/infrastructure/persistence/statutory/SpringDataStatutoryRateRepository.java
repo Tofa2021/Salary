@@ -29,7 +29,7 @@ public interface SpringDataStatutoryRateRepository extends JpaRepository<Statuto
             WHERE s.code = :code
               AND (:excludeId IS NULL OR s.id <> :excludeId)
               AND (CAST(:to AS LocalDate) IS NULL OR s.validFrom <= CAST(:to AS LocalDate))
-              AND (s.validTo IS NULL OR s.validTo >= :from)
+              AND (CAST(:from AS LocalDate) IS NULL OR s.validTo IS NULL OR s.validTo >= :from)
             """)
     boolean existsOverlapping(
             @Param("code") String code,

@@ -17,6 +17,7 @@ import { ContractType, ContractTypeLabels, PaymentSystem } from '../../types/con
 import { listDepartments } from '../../api/departments';
 import { positionsApi } from '../../api/positions';
 import { TransferContractModal } from './TransferContractModal';
+import { formatDate } from '../../utils/formatDate';
 
 type ViewMode = 'employee' | 'expiring';
 
@@ -208,16 +209,16 @@ export function ContractsPage() {
         {
             key: 'employee',
             header: 'Сотрудник',
-            render: (c) => employeeMap.get(c.employeeId) ?? `Сотрудник #${c.employeeId}`,
+            render: (c) => employeeMap.get(c.employeeId) ?? 'Сотрудник не найден',
         },
         {
             key: 'dates',
             header: 'Срок действия',
             render: (c) => (
                 <>
-                    <div>с {c.startDate}</div>
+                    <div>с {formatDate(c.startDate)}</div>
                     <div className={styles.subText}>
-                        {c.endDate ? `по ${c.endDate}` : 'Бессрочно'}
+                        {c.endDate ? `по ${formatDate(c.endDate)}` : 'Бессрочно'}
                     </div>
                 </>
             ),

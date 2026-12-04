@@ -11,6 +11,7 @@ import { ENTRY_TYPES, entryCode, entryLabel, isAbsence } from './TimesheetEntryT
 import { DayHoursValue, validateDayHours } from './dayHours';
 import { TimesheetDayEditor } from './TimesheetDayEditor';
 import styles from './TimesheetGridModal.module.css';
+import { formatDate } from '../../utils/formatDate';
 
 const COLUMNS = 16;
 const TOTAL_CELLS = COLUMNS * 2;
@@ -260,11 +261,11 @@ export function TimesheetGridModal({ open, timesheet, loading, onClose, onSave }
             if (isAbsence(cell.type)) {
                 absence[cell.type] = (absence[cell.type] ?? 0) + 1;
             } else {
-                workDays = 1;
-                totalHours = toNum(cell.hours);
-                overtime = toNum(cell.overtime);
-                night = toNum(cell.night);
-                holiday = toNum(cell.holiday);
+                workDays += 1;
+                totalHours += toNum(cell.hours);
+                overtime += toNum(cell.overtime);
+                night += toNum(cell.night);
+                holiday += toNum(cell.holiday);
             }
         }
         return { workDays, totalHours, overtime, night, holiday, absence };
@@ -390,7 +391,7 @@ export function TimesheetGridModal({ open, timesheet, loading, onClose, onSave }
                 </div>
 
                 <div className={styles.periodHint}>
-                    Период табеля: {periodStart} — {periodEnd}.
+                    Период табеля: {formatDate(periodStart)} — {formatDate(periodEnd)}.
                     {!readOnly && (
                         <>
                             {' '}

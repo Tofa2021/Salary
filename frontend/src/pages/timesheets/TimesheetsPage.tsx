@@ -18,6 +18,7 @@ import { TimesheetGridModal, TimesheetGridChanges } from './TimesheetGridModal';
 import { entryLabel } from './TimesheetEntryTypes';
 import styles from './TimesheetsPage.module.css';
 import { contractsApi, EmploymentContractResult } from '../../api/contracts';
+import { formatDate } from '../../utils/formatDate';
 
 type ViewMode = 'employee' | 'period';
 
@@ -84,15 +85,19 @@ export function TimesheetsPage() {
     const hasEmployeeSelected =
         selectedEmployeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
 
-    const { data: contractsData } = useQuery({
+    const { data: employeeContracts = [] } = useQuery({
         queryKey: ['contracts', 'by-employee', empIdNum],
         queryFn: () => contractsApi.listByEmployee(empIdNum),
         enabled: hasEmployeeSelected,
     });
-    const contracts: EmploymentContractResult[] = contractsData ?? [];
 
-    const contractLabel = (contractId: number) =>
-        contracts.find((c) => c.id === contractId)?.contractNumber ?? `Договор #${contractId}`;
+    const contractLabel = (contractId: number) => {
+        const contract = employeeContracts.find((c) => c.id === contractId);
+        if (!contract) return null;
+        return contract.contractNumber
+            ? `Договор № ${contract.contractNumber}`
+            : 'Договор без номера';
+    };
 
     const {
         data: page,
@@ -125,8 +130,6 @@ export function TimesheetsPage() {
             invalidate();
             setFormModalOpen(false);
             setMode('employee');
-            const contract = contracts.find((c) => c.id === created.contractId);
-            if (contract) setSelectedEmployeeId(String(contract.employeeId));
         },
         onError: () => toast.show({ title: 'Не удалось создать табель', variant: 'error' }),
     });
@@ -212,7 +215,11 @@ export function TimesheetsPage() {
     });
 
     function handleDelete(ts: TimeSheetResult) {
-        if (window.confirm(`Удалить табель за ${ts.periodStart} — ${ts.periodEnd}?`)) {
+        if (
+            window.confirm(
+                `Удалить табель за ${formatDate(ts.periodStart)} — ${formatDate(ts.periodEnd)}?`
+            )
+        ) {
             deleteMutation.mutate(ts.id);
         }
     }
@@ -224,17 +231,25 @@ export function TimesheetsPage() {
             render: (t) => (
                 <>
                     <div>
-                        {t.periodStart} — {t.periodEnd}
+                        {formatDate(t.periodStart)} — {formatDate(t.periodEnd)}
                     </div>
                     <div className={styles.subText}>Всего часов: {t.totalWorkedHours}</div>
                 </>
             ),
         },
-        {
-            key: 'contract',
-            header: 'Договор',
-            render: (t) => <span className={styles.subText}>{contractLabel(t.contractId)}</span>,
-        },
+        ...(hasEmployeeSelected
+            ? [
+                  {
+                      key: 'contract',
+                      header: 'Договор',
+                      render: (t: TimeSheetResult) => (
+                          <span className={styles.subText}>
+                              {contractLabel(t.contractId) ?? '—'}
+                          </span>
+                      ),
+                  } as DataTableColumn<TimeSheetResult>,
+              ]
+            : []),
         {
             key: 'breakdown',
             header: 'Доплатные часы',
@@ -421,7 +436,8 @@ export function TimesheetsPage() {
                     return (
                         <div className={styles.entriesPanel}>
                             <div className={styles.entriesHeader}>
-                                Записи табеля {ts.periodStart} — {ts.periodEnd}
+                                Записи табеля {formatDate(ts.periodStart)} —{' '}
+                                {formatDate(ts.periodEnd)}
                             </div>
                             {ts.entries.length === 0 ? (
                                 <div className={styles.subText}>Записей нет</div>
@@ -439,7 +455,7 @@ export function TimesheetsPage() {
                                     <tbody>
                                         {ts.entries.map((e) => (
                                             <tr key={e.id}>
-                                                <td>{e.date}</td>
+                                                <td>{formatDate(e.date)}</td>
                                                 <td>{entryLabel(e.type)}</td>
                                                 <td>{e.totalWorkedHours} ч</td>
                                                 <td>{formatSurcharges(e.surchargeHours)}</td>
@@ -475,7 +491,11 @@ export function TimesheetsPage() {
                 defaultEmployeeId={hasEmployeeSelected ? empIdNum : null}
                 loading={createMutation.isPending}
                 onClose={() => setFormModalOpen(false)}
-                onCreate={(payload) => createMutation.mutate(payload)}
+                onCreate={(payload, employeeId) => {
+                    setSelectedEmployeeId(String(employeeId));
+                    setMode('employee');
+                    createMutation.mutate(payload);
+                }}
             />
 
             <TimesheetEntryModal

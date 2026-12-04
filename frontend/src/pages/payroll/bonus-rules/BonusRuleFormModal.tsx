@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
 import {
@@ -9,15 +9,16 @@ import {
 } from '../../../api/bonus-rules';
 import { DateRange } from '../../../types/date-range';
 import styles from './BonusRulesPage.module.css';
-import { PositionResult, positionsApi } from '../../../api/positions';
-import { EmployeeResult, employeesApi } from '../../../api/employees';
-import { contractsApi, EmploymentContractResult } from '../../../api/contracts';
+import { PositionResult } from '../../../api/positions';
+import { contractsApi } from '../../../api/contracts';
+import { employeesApi } from '../../../api/employees';
+import { formatDate } from '../../../utils/formatDate';
 
 export const BONUS_TYPE_OPTIONS: { value: BonusType; label: string }[] = [
     { value: 'PERCENT_BASE', label: 'Процент от оклада' },
     { value: 'FIXED', label: 'Фиксированная сумма' },
     { value: 'PER_UNIT', label: 'За объём выработки' },
-    { value: 'PERCENT_SALES', label: 'Процент / ставка с продаж' },
+    { value: 'PERCENT_SALES', label: 'Процент с продаж' },
 ];
 
 export const BONUS_PERIODICITY_OPTIONS: { value: BonusPeriodicity; label: string }[] = [
@@ -47,13 +48,22 @@ export interface BonusRuleFormData {
 interface Props {
     open: boolean;
     rule: BonusRuleResult | null;
+    positions: PositionResult[];
     loading: boolean;
     onClose: () => void;
     onCreate: (data: CreateBonusRuleRequest) => void;
     onUpdate: (id: number, data: BonusRuleFormData) => void;
 }
 
-export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onUpdate }: Props) {
+export function BonusRuleFormModal({
+    open,
+    rule,
+    positions,
+    loading,
+    onClose,
+    onCreate,
+    onUpdate,
+}: Props) {
     const isEdit = Boolean(rule);
     const [name, setName] = useState(rule?.name ?? '');
     const [type, setType] = useState<BonusType>(rule?.type ?? 'PERCENT_BASE');
@@ -77,8 +87,8 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
     const [positionId, setPositionId] = useState(
         rule?.positionId != null ? String(rule.positionId) : ''
     );
-    const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
-    const [contractId, setContractId] = useState(
+    const [employeeIdChoice, setEmployeeIdChoice] = useState<string | null>(null);
+    const [contractId, setContractId] = useState<string>(
         rule?.contractId != null ? String(rule.contractId) : ''
     );
 
@@ -86,47 +96,50 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
     const [validEnd, setValidEnd] = useState(rule?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const { data: positions = [], isLoading: positionsLoading } = useQuery({
-        queryKey: ['positions', 'for-bonus-rules'],
-        queryFn: async () => (await positionsApi.list({ page: 0, size: 200 })).content ?? [],
-        enabled: open,
+    const { data: existingContract } = useQuery({
+        queryKey: ['contracts', rule?.contractId],
+        queryFn: () => contractsApi.get(rule!.contractId!),
+        enabled: open && isEdit && rule?.contractId != null,
     });
+
+    const contractEmployeeId =
+        existingContract && rule?.contractId === existingContract.id
+            ? String(existingContract.employeeId)
+            : '';
+    const employeeId = employeeIdChoice ?? contractEmployeeId;
+
+    const empIdNum = Number(employeeId);
+    const hasEmployee = employeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
 
     const { data: employees = [], isLoading: employeesLoading } = useQuery({
-        queryKey: ['employees', 'for-bonus-rules'],
-        queryFn: async () => (await employeesApi.list({ page: 0, size: 200 })).items ?? [],
-        enabled: open && targetType === 'CONTRACT',
+        queryKey: ['employees', 'for-bonus-rule-form'],
+        queryFn: async () => (await employeesApi.list({ page: 0, size: 500 })).items ?? [],
+        enabled: open && (targetType === 'CONTRACT' || isEdit),
     });
 
-    const parsedEmployeeId = selectedEmployeeId ? Number(selectedEmployeeId) : null;
-
-    const { data: contracts = [], isLoading: contractsLoading } = useQuery({
-        queryKey: ['contracts', 'by-employee', parsedEmployeeId],
-        queryFn: () => contractsApi.listByEmployee(parsedEmployeeId!),
-        enabled:
-            open && targetType === 'CONTRACT' && parsedEmployeeId != null && parsedEmployeeId > 0,
+    const { data: employeeContracts = [], isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', empIdNum],
+        queryFn: () => contractsApi.listByEmployee(empIdNum),
+        enabled: open && targetType === 'CONTRACT' && hasEmployee,
     });
 
-    const positionOptions = useMemo(() => {
-        return positions.map((pos: PositionResult) => ({
-            value: String(pos.id),
-            label: `${pos.name} (разряд ${pos.tariffCategory}) · #${pos.id}`,
-        }));
-    }, [positions]);
+    const employeeOptions = employees.map((emp) => {
+        const fio = `${emp.surname} ${emp.name} ${emp.middleName}`.trim();
+        const tab = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
+        return { value: String(emp.id), label: `${fio}${tab}` };
+    });
 
-    const employeeOptions = useMemo(() => {
-        return employees.map((emp: EmployeeResult) => ({
-            value: String(emp.id),
-            label: formatEmployeeOptionLabel(emp),
-        }));
-    }, [employees]);
+    const contractOptions = employeeContracts.map((c) => {
+        const num = c.contractNumber ? `Договор № ${c.contractNumber}` : 'Договор без номера';
+        const start = c.startDate ? ` · с ${formatDate(c.startDate)}` : '';
+        const status = c.active ? '' : ' · неактивен';
+        return { value: String(c.id), label: `${num}${start}${status}` };
+    });
 
-    const contractOptions = useMemo(() => {
-        return contracts.map((c: EmploymentContractResult) => ({
-            value: String(c.id),
-            label: formatContractOptionLabel(c),
-        }));
-    }, [contracts]);
+    const positionOptions = positions.map((pos) => ({
+        value: String(pos.id),
+        label: `${pos.name} (разряд ${pos.tariffCategory})`,
+    }));
 
     const isPercentage = type === 'PERCENT_BASE';
     const isFixed = type === 'FIXED';
@@ -164,7 +177,9 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
         } else {
             const cid = Number(contractId);
             if (!contractId.trim() || Number.isNaN(cid) || cid <= 0) {
-                next.contractId = 'Выберите договор';
+                next.contractId = hasEmployee
+                    ? 'Выберите договор'
+                    : 'Сначала выберите сотрудника, затем договор';
             }
         }
 
@@ -175,27 +190,6 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
 
         setErrors(next);
         return Object.keys(next).length === 0;
-    }
-
-    function formatEmployeeFullName(
-        emp: Pick<EmployeeResult, 'surname' | 'name' | 'middleName'>
-    ): string {
-        return [emp.surname, emp.name, emp.middleName].filter(Boolean).join(' ').trim();
-    }
-
-    function formatEmployeeOptionLabel(emp: EmployeeResult): string {
-        const fullName = formatEmployeeFullName(emp) || `Сотрудник #${emp.id}`;
-        const tabNumber = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
-        return `${fullName}${tabNumber} (#${emp.id})`;
-    }
-
-    function formatContractOptionLabel(contract: EmploymentContractResult): string {
-        const numberPart = contract.contractNumber
-            ? `Договор № ${contract.contractNumber}`
-            : `Договор #${contract.id}`;
-        const periodPart = contract.startDate ? ` · с ${contract.startDate}` : '';
-        const statusPart = contract.active ? '' : ' · неактивен';
-        return `${numberPart}${periodPart}${statusPart}`;
     }
 
     function handleSubmit(e: FormEvent) {
@@ -350,9 +344,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                     {isUnitBased && (
                         <FormField
                             label={
-                                type === 'PER_UNIT'
-                                    ? 'Расценка за единицу'
-                                    : 'Коэффициент / ставка с продаж'
+                                type === 'PER_UNIT' ? 'Расценка за единицу' : 'Процент с продаж, %'
                             }
                             required
                             error={errors.ratePerUnit}
@@ -394,118 +386,71 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
 
                     {targetType === 'POSITION' ? (
                         <FormField label="Должность" required error={errors.positionId}>
-                            {(p) =>
-                                positionOptions.length > 0 ? (
-                                    <Select
-                                        {...p}
-                                        value={positionId}
-                                        onChange={(e) => setPositionId(e.target.value)}
-                                        options={[
-                                            {
-                                                value: '',
-                                                label: positionsLoading
-                                                    ? 'Загрузка должностей...'
-                                                    : 'Выберите должность',
-                                            },
-                                            ...positionOptions,
-                                        ]}
-                                        invalid={Boolean(errors.positionId)}
-                                        disabled={loading || positionsLoading}
-                                    />
-                                ) : (
-                                    <Input
-                                        {...p}
-                                        type="number"
-                                        min="1"
-                                        placeholder={
-                                            positionsLoading ? 'Загрузка...' : 'ID должности'
-                                        }
-                                        value={positionId}
-                                        onChange={(e) => setPositionId(e.target.value)}
-                                        invalid={Boolean(errors.positionId)}
-                                        disabled={loading || positionsLoading}
-                                    />
-                                )
-                            }
+                            {(p) => (
+                                <Select
+                                    {...p}
+                                    value={positionId}
+                                    onChange={(e) => setPositionId(e.target.value)}
+                                    options={[
+                                        { value: '', label: 'Выберите должность' },
+                                        ...positionOptions,
+                                    ]}
+                                    invalid={Boolean(errors.positionId)}
+                                    disabled={loading}
+                                />
+                            )}
                         </FormField>
                     ) : (
                         <>
-                            <FormField label="Сотрудник">
-                                {(p) =>
-                                    employeeOptions.length > 0 ? (
-                                        <Select
-                                            {...p}
-                                            value={selectedEmployeeId}
-                                            onChange={(e) => {
-                                                setSelectedEmployeeId(e.target.value);
-                                                setContractId('');
-                                            }}
-                                            options={[
-                                                {
-                                                    value: '',
-                                                    label: employeesLoading
-                                                        ? 'Загрузка сотрудников...'
-                                                        : 'Выберите сотрудника для списка договоров',
-                                                },
-                                                ...employeeOptions,
-                                            ]}
-                                            disabled={loading || employeesLoading}
-                                        />
-                                    ) : (
-                                        <Input
-                                            {...p}
-                                            type="number"
-                                            min="1"
-                                            placeholder="ID сотрудника"
-                                            value={selectedEmployeeId}
-                                            onChange={(e) => {
-                                                setSelectedEmployeeId(e.target.value);
-                                                setContractId('');
-                                            }}
-                                            disabled={loading}
-                                        />
-                                    )
-                                }
+                            <FormField
+                                label="Сотрудник"
+                                required
+                                hint="Сначала выберите сотрудника — после этого станут доступны его договоры"
+                            >
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={employeeId}
+                                        onChange={(e) => {
+                                            setEmployeeIdChoice(e.target.value);
+                                            setContractId('');
+                                        }}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: employeesLoading
+                                                    ? 'Загрузка сотрудников...'
+                                                    : 'Выберите сотрудника',
+                                            },
+                                            ...employeeOptions,
+                                        ]}
+                                        disabled={loading || employeesLoading}
+                                    />
+                                )}
                             </FormField>
-
                             <FormField label="Трудовой договор" required error={errors.contractId}>
-                                {(p) =>
-                                    contractOptions.length > 0 ? (
-                                        <Select
-                                            {...p}
-                                            value={contractId}
-                                            onChange={(e) => setContractId(e.target.value)}
-                                            options={[
-                                                {
-                                                    value: '',
-                                                    label: contractsLoading
-                                                        ? 'Загрузка договоров...'
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={contractId}
+                                        onChange={(e) => setContractId(e.target.value)}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: !hasEmployee
+                                                    ? 'Сначала выберите сотрудника'
+                                                    : contractsLoading
+                                                      ? 'Загрузка договоров...'
+                                                      : employeeContracts.length === 0
+                                                        ? 'У сотрудника нет договоров'
                                                         : 'Выберите договор',
-                                                },
-                                                ...contractOptions,
-                                            ]}
-                                            invalid={Boolean(errors.contractId)}
-                                            disabled={loading || contractsLoading}
-                                        />
-                                    ) : (
-                                        <Input
-                                            {...p}
-                                            type="number"
-                                            min="1"
-                                            placeholder={
-                                                contractsLoading
-                                                    ? 'Загрузка договоров...'
-                                                    : parsedEmployeeId
-                                                      ? 'У сотрудника нет договоров (или введите ID вручную)'
-                                                      : 'Выберите сотрудника или введите ID договора'
-                                            }
-                                            value={contractId}
-                                            onChange={(e) => setContractId(e.target.value)}
-                                            invalid={Boolean(errors.contractId)}
-                                            disabled={loading || contractsLoading}
-                                        />
-                                    )
-                                }
+                                            },
+                                            ...contractOptions,
+                                        ]}
+                                        invalid={Boolean(errors.contractId)}
+                                        disabled={loading || !hasEmployee || contractsLoading}
+                                    />
+                                )}
                             </FormField>
                         </>
                     )}
@@ -523,7 +468,11 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                         )}
                     </FormField>
 
-                    <FormField label="Действует по" error={errors.validEnd}>
+                    <FormField
+                        label="Действует по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если правило бессрочное"
+                    >
                         {(p) => (
                             <Input
                                 {...p}

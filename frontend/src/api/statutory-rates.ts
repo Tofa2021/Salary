@@ -1,6 +1,5 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { DateRange } from '../types/date-range';
 
 export type StatutoryRateCode = 'INCOME_TAX' | 'SOCIAL_EMPLOYEE';
 
@@ -13,7 +12,7 @@ export interface StatutoryRateResult {
     id: number;
     code: StatutoryRateCode | string;
     rate: number;
-    threshold: number | null;
+    threshold?: MoneyPayload | null;
     from: string | null;
     to: string | null;
 }
@@ -21,6 +20,7 @@ export interface StatutoryRateResult {
 export interface CreateStatutoryRateRequest {
     code: string;
     rate: number;
+    threshold: MoneyPayload | null;
     validPeriodStart: string;
     validPeriodEnd: string | null;
 }
@@ -31,7 +31,8 @@ export interface ChangeStatutoryRateRequest {
 }
 
 export interface ChangeStatutoryRatePeriodRequest {
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 const BASE = '/statutory-rates';

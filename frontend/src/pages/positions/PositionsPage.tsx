@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, DataTable, DataTableColumn, Input, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
@@ -6,22 +6,38 @@ import { PositionCommand, PositionResult, positionsApi } from '../../api/positio
 import { PositionFormModal } from './PositionFormModal';
 import styles from './PositionsPage.module.css';
 
+const PAGE_SIZE = 20;
+
 export function PositionsPage() {
     const queryClient = useQueryClient();
     const toast = useToast();
     const { canEdit } = usePermission('/positions');
 
     const [page, setPage] = useState(0);
-    const pageSize = 20;
     const [search, setSearch] = useState('');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingPosition, setEditingPosition] = useState<PositionResult | null>(null);
 
     const { data, isLoading, isError } = useQuery({
-        queryKey: ['positions', page, pageSize],
-        queryFn: () => positionsApi.list({ page, size: pageSize }),
+        queryKey: ['positions', 'list-page'],
+        queryFn: () => positionsApi.list({ page: 0, size: 1000 }),
     });
+
+    const positions = data?.content ?? [];
+
+    const filteredPositions = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return positions;
+        return positions.filter((pos: PositionResult) => pos.name.toLowerCase().includes(q));
+    }, [positions, search]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredPositions.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages - 1);
+    const pagedPositions = filteredPositions.slice(
+        safePage * PAGE_SIZE,
+        safePage * PAGE_SIZE + PAGE_SIZE
+    );
 
     const columns: DataTableColumn<PositionResult>[] = [
         {
@@ -125,15 +141,6 @@ export function PositionsPage() {
         },
     });
 
-    const positions = (data?.content ?? []).filter((pos: PositionResult) => {
-        if (!search.trim()) return true;
-        const q = search.trim().toLowerCase();
-        return (
-            pos.name.toLowerCase().includes(q) ||
-            pos.qualificationRequirements.toLowerCase().includes(q)
-        );
-    });
-
     function handleSave(payload: PositionCommand) {
         if (editingPosition) {
             updateMutation.mutate({ id: editingPosition.id, payload });
@@ -151,12 +158,29 @@ export function PositionsPage() {
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
-                <div className={styles.searchBox}>
-                    <Input
-                        placeholder="Поиск по названию или требованиям..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                <div className={styles.controls}>
+                    <div className={styles.searchBox}>
+                        <Input
+                            placeholder="Поиск по названию..."
+                            aria-label="Поиск по названию должности"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(0);
+                            }}
+                        />
+                    </div>{' '}
+                    {search.trim() && (
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setSearch('');
+                                setPage(0);
+                            }}
+                        >
+                            Сбросить
+                        </Button>
+                    )}
                 </div>
 
                 {canEdit && (
@@ -173,20 +197,20 @@ export function PositionsPage() {
 
             <DataTable
                 columns={columns}
-                data={positions}
+                data={pagedPositions}
                 rowKey={(pos) => pos.id}
                 isLoading={isLoading}
                 isError={isError}
                 loadingText="Загрузка должностей..."
-                emptyText="Должности не найдены"
+                emptyText={search.trim() ? 'Должности не найдены' : 'Должностей пока нет'}
                 pagination={
-                    data
+                    filteredPositions.length > PAGE_SIZE
                         ? {
-                              page: data.number,
-                              totalPages: data.totalPages,
-                              totalElements: data.totalElements,
-                              first: data.first,
-                              last: data.last,
+                              page: safePage,
+                              totalPages,
+                              totalElements: filteredPositions.length,
+                              first: safePage === 0,
+                              last: safePage >= totalPages - 1,
                               onPageChange: setPage,
                           }
                         : undefined

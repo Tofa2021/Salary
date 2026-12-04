@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, DataTable, DataTableColumn, Input, Select, useToast } from '../../components/ui';
+import { Button, DataTable, DataTableColumn, Select, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
 import { CalculatePayrollCommand, PayrollResult, payrollsApi } from '../../api/payrolls';
 import { employeesApi } from '../../api/employees';
 import { PayrollCalculateModal } from './PayrollCalculateModal';
 import { PayrollDetailsModal } from './PayrollDetailsModal';
 import styles from './PayrollPage.module.css';
+import { formatDate } from '../../utils/formatDate';
 
 const STATUS_FILTERS = [
     { value: 'ALL', label: 'Все статусы' },
@@ -60,7 +61,7 @@ export function PayrollPage() {
         toMonthInputValue(defaultYear, defaultMonth)
     );
     const [statusFilter, setStatusFilter] = useState<string>('ALL');
-    const [searchQuery, setSearchQuery] = useState<string>('');
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
 
     const [calcModalOpen, setCalcModalOpen] = useState(false);
     const [detailsFor, setDetailsFor] = useState<PayrollResult | null>(null);
@@ -81,11 +82,14 @@ export function PayrollPage() {
         employees.forEach((emp) =>
             map.set(
                 emp.id,
-                `${emp.surname} ${emp.name} ${emp.middleName}`.trim() + ` (${emp.personnelNumber})`
+                `${emp.surname} ${emp.name} ${emp.middleName}`.trim() +
+                    ` (таб. № ${emp.personnelNumber})`
             )
         );
         return map;
     }, [employees]);
+
+    const employeeLabel = (id: number) => employeeMap.get(id) ?? 'Сотрудник не найден';
 
     const {
         data: rawPayrolls,
@@ -108,25 +112,21 @@ export function PayrollPage() {
     }, [rawPayrolls]);
 
     const filteredPayrolls = useMemo(() => {
-        const q = searchQuery.trim().toLowerCase();
+        const empId = selectedEmployeeId ? Number(selectedEmployeeId) : null;
         return payrolls.filter((p) => {
             if (statusFilter !== 'ALL' && p.status !== statusFilter) {
                 return false;
             }
-            if (!q) return true;
-
-            const empLabel = (
-                employeeMap.get(p.employeeId) ?? `сотрудник #${p.employeeId}`
-            ).toLowerCase();
-            const idStr = String(p.id);
-            const contractStr = String(p.contractId ?? '');
-            return empLabel.includes(q) || idStr.includes(q) || contractStr.includes(q);
+            if (empId != null && !Number.isNaN(empId) && p.employeeId !== empId) {
+                return false;
+            }
+            return true;
         });
-    }, [payrolls, statusFilter, searchQuery, employeeMap]);
+    }, [payrolls, statusFilter, selectedEmployeeId]);
 
     const hasCustomFilters =
         statusFilter !== 'ALL' ||
-        searchQuery.trim().length > 0 ||
+        selectedEmployeeId !== '' ||
         monthValue !== toMonthInputValue(defaultYear, defaultMonth);
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['payrolls'] });
@@ -192,15 +192,7 @@ export function PayrollPage() {
         {
             key: 'employee',
             header: 'Сотрудник',
-            render: (p) => (
-                <>
-                    <div>{employeeMap.get(p.employeeId) ?? `Сотрудник #${p.employeeId}`}</div>
-                    <div className={styles.subText}>
-                        Расчёт #{p.id}
-                        {p.contractId ? ` • Договор #${p.contractId}` : ''}
-                    </div>
-                </>
-            ),
+            render: (p) => employeeLabel(p.employeeId),
         },
         {
             key: 'period',
@@ -208,10 +200,10 @@ export function PayrollPage() {
             render: (p) => (
                 <>
                     <div>
-                        {p.periodStart} — {p.periodEnd}
+                        {formatDate(p.periodStart)} — {formatDate(p.periodEnd)}
                     </div>
                     <div className={styles.subText}>
-                        Рассчитан: {p.calculatedAt ? p.calculatedAt.slice(0, 10) : '—'}
+                        Рассчитан: {p.calculatedAt ? formatDate(p.calculatedAt) : '—'}
                     </div>
                 </>
             ),
@@ -308,7 +300,13 @@ export function PayrollPage() {
                                 className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
                                 disabled={isMutating}
                                 onClick={() => {
-                                    if (window.confirm(`Удалить расчёт #${p.id}?`)) {
+                                    if (
+                                        window.confirm(
+                                            `Удалить расчёт за ${formatDate(p.periodStart)} — ${formatDate(
+                                                p.periodEnd
+                                            )} (${employeeLabel(p.employeeId)})?`
+                                        )
+                                    ) {
                                         deleteMutation.mutate(p.id);
                                     }
                                 }}
@@ -325,41 +323,61 @@ export function PayrollPage() {
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
-                <div className={styles.controls}>
+                <div className={styles.filterSelectWrap}>
                     <div className={styles.controlItem}>
-                        <span className={styles.subText}>Месяц расчёта</span>
-                        <Input
-                            type="month"
+                        <Select
                             value={monthValue}
                             onChange={(e) => {
                                 if (e.target.value) setMonthValue(e.target.value);
                             }}
-                        />
+                            aria-label="Месяц расчёта"
+                        >
+                            {Array.from({ length: 24 }, (_, i) => {
+                                const d = new Date(defaultYear, defaultMonth - 1 - i, 1);
+                                const value = toMonthInputValue(d.getFullYear(), d.getMonth() + 1);
+                                return (
+                                    <option key={value} value={value}>
+                                        {d.toLocaleDateString('ru-RU', {
+                                            month: 'long',
+                                            year: 'numeric',
+                                        })}
+                                    </option>
+                                );
+                            })}
+                        </Select>
                     </div>
-                    <div className={styles.controlItem}>
-                        <span className={styles.subText}>Статус</span>
+                    <div className={styles.filterSelectWrap}>
                         <Select
                             value={statusFilter}
                             options={STATUS_FILTERS}
                             onChange={(e) => setStatusFilter(e.target.value)}
+                            aria-label="Статус расчёта"
                         />
                     </div>
-                    <div className={styles.controlItem}>
-                        <span className={styles.subText}>Поиск</span>
-                        <Input
-                            type="search"
-                            placeholder="ФИО, табельный, #ID..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
+                    <div className={styles.filterSelectWrap}>
+                        <Select
+                            value={selectedEmployeeId}
+                            onChange={(e) => setSelectedEmployeeId(e.target.value)}
+                            aria-label="Сотрудник"
+                        >
+                            {' '}
+                            <option value="">Все сотрудники</option>
+                            {employees.map((emp) => (
+                                <option key={emp.id} value={emp.id}>
+                                    {emp.surname} {emp.name} {emp.middleName} (таб. №{' '}
+                                    {emp.personnelNumber})
+                                </option>
+                            ))}
+                        </Select>
                     </div>
+
                     {hasCustomFilters && (
                         <Button
                             variant="secondary"
                             onClick={() => {
                                 setMonthValue(toMonthInputValue(defaultYear, defaultMonth));
                                 setStatusFilter('ALL');
-                                setSearchQuery('');
+                                setSelectedEmployeeId('');
                             }}
                         >
                             Сбросить
@@ -401,8 +419,7 @@ export function PayrollPage() {
                 payroll={detailsFor}
                 employeeName={
                     detailsFor
-                        ? (employeeMap.get(detailsFor.employeeId) ??
-                          `Сотрудник #${detailsFor.employeeId}`)
+                        ? (employeeMap.get(detailsFor.employeeId) ?? 'Сотрудник не найден')
                         : ''
                 }
                 canEdit={canEdit}

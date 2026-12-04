@@ -12,11 +12,12 @@ interface AppLayoutProps {
 
 function usePageTitle(): string {
     const { pathname } = useLocation();
-    const exact = NAV_ITEMS.find((i) => i.to === pathname);
+    const allItems = NAV_ITEMS.flatMap((i) => [i, ...(i.children ?? [])]);
+    const exact = allItems.find((i) => i.to === pathname);
     if (exact) return exact.label;
-    const byPrefix = NAV_ITEMS.filter((i) => i.to !== '/' && pathname.startsWith(i.to)).sort(
-        (a, b) => b.to.length - a.to.length
-    )[0];
+    const byPrefix = allItems
+        .filter((i) => i.to !== '/' && pathname.startsWith(i.to))
+        .sort((a, b) => b.to.length - a.to.length)[0];
     return byPrefix?.label ?? 'Payroll';
 }
 

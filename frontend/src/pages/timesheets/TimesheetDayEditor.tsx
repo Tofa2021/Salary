@@ -4,11 +4,6 @@ import { Button } from '../../components/ui';
 import { DayHoursValue, validateDayHours } from './dayHours';
 import styles from './TimesheetGridModal.module.css';
 
-function num(value: string): number {
-    if (value.trim() === '') return 0;
-    return Number(value);
-}
-
 interface Props {
     anchor: HTMLElement;
     dayLabel: string;
@@ -67,8 +62,6 @@ export function TimesheetDayEditor({
     }, [anchor, onClose]);
 
     const errors = validateDayHours(draft);
-    const total = num(draft.hours);
-    const sum = num(draft.overtime) + num(draft.night) + num(draft.holiday);
 
     const field = (label: string, key: keyof DayHoursValue, hint?: string) => (
         <label className={styles.editorField}>

@@ -35,7 +35,8 @@ interface Props {
 function formatContractLabel(c: EmploymentContractResult): string {
     const mainBadge = c.mainJob ? ' • Основное' : ' • Совместительство';
     const statusBadge = c.active ? '' : ' (неактивен)';
-    return `№ ${c.contractNumber || c.id} • ${c.paymentSystem} • ${c.rateAmount} BYN${mainBadge}${statusBadge}`;
+    const number = c.contractNumber ? `№ ${c.contractNumber}` : 'Договор без номера';
+    return `${number} • ${c.paymentSystem} • ${c.rateAmount} BYN${mainBadge}${statusBadge}`;
 }
 
 export function PayrollCalculateModal({

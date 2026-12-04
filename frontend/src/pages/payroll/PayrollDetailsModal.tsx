@@ -1,6 +1,7 @@
 import { Button, Modal } from '../../components/ui';
 import { PayrollLineView, PayrollResult } from '../../api/payrolls';
 import styles from './PayrollPage.module.css';
+import { formatPeriod } from '../../utils/formatDate';
 
 const STATUS_LABELS: Record<string, string> = {
     DRAFT: 'Черновик',
@@ -70,7 +71,7 @@ export function PayrollDetailsModal({
         <Modal
             open={!!payroll}
             onClose={onClose}
-            title={`Расчёт #${payroll.id} — ${employeeName}`}
+            title={`Расчёт за ${formatPeriod(payroll.periodStart, payroll.periodEnd)} — ${employeeName}`}
             footer={
                 <>
                     <Button variant="secondary" onClick={onClose} disabled={busy}>
@@ -81,7 +82,14 @@ export function PayrollDetailsModal({
                             variant="danger"
                             disabled={busy}
                             onClick={() => {
-                                if (window.confirm(`Удалить расчёт #${payroll.id}?`)) {
+                                if (
+                                    window.confirm(
+                                        `Удалить расчёт за ${formatPeriod(
+                                            payroll.periodStart,
+                                            payroll.periodEnd
+                                        )} (${employeeName})?`
+                                    )
+                                ) {
                                     onDelete(payroll.id);
                                 }
                             }}
@@ -123,7 +131,7 @@ export function PayrollDetailsModal({
                 <div className={styles.detailItem}>
                     <span className={styles.detailLabel}>Период</span>
                     <span className={styles.detailValue}>
-                        {payroll.periodStart} — {payroll.periodEnd}
+                        {formatPeriod(payroll.periodStart, payroll.periodEnd)}
                     </span>
                 </div>
                 <div className={styles.detailItem}>

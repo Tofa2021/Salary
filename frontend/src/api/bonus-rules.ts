@@ -1,6 +1,5 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { DateRange } from '../types/date-range';
 
 export type BonusType = 'FIXED' | 'PERCENT_BASE' | 'PER_UNIT' | 'PERCENT_SALES';
 export type BonusPeriodicity = 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'ONE_TIME';
@@ -51,7 +50,8 @@ export interface ChangeBonusRuleBindingRequest {
 }
 
 export interface ChangeBonusRulePeriodRequest {
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 const BASE = '/bonus-rules';

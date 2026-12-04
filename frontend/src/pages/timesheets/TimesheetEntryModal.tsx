@@ -28,6 +28,14 @@ export function TimesheetEntryModal({
 
     const isAbsence = ABSENCE_TYPES.has(type);
 
+    const toHours = (raw: string): number => {
+        const value = Number(raw || '0');
+        return Number.isFinite(value) ? value : 0;
+    };
+    const surchargeTotal = toHours(overtimeHours) + toHours(nightHours) + toHours(holidayHours);
+    const formatHours = (value: number): string =>
+        Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '');
+
     function validate(): boolean {
         const next: Record<string, string> = {};
         if (!date) next.date = 'Укажите дату';
@@ -227,6 +235,14 @@ export function TimesheetEntryModal({
                         </>
                     )}
                 </div>
+                {!isAbsence && (
+                    <div className={styles.surchargeSummary}>
+                        <div className={styles.surchargeSummaryRow}>
+                            <span>Сумма доплат</span>
+                            <strong>{formatHours(surchargeTotal)} ч</strong>
+                        </div>
+                    </div>
+                )}
             </form>
         </Modal>
     );

@@ -131,7 +131,6 @@ export function EmployeeFormModal({
                         {(p) => (
                             <Select
                                 {...p}
-                                className={styles.select}
                                 value={gender}
                                 onChange={(e) => setGender(e.target.value as Gender)}
                                 disabled={loading}

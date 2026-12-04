@@ -7,7 +7,10 @@ import com.example.backend.payroll.domain.accrual.model.BonusType;
 import com.example.backend.payroll.domain.shared.model.DateRange;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Percentage;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeBonusRulePeriodRequest;
+import com.example.backend.payroll.infrastructure.web.dto.ChangeBonusRuleValueRequest;
 import com.example.backend.payroll.infrastructure.web.dto.CreateBonusRuleRequest;
+import com.example.backend.payroll.infrastructure.web.dto.MoneyRequest;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +26,20 @@ import java.util.Currency;
 public class BonusRuleController {
     private final BonusRuleFacade bonusRuleFacade;
 
+    private static Percentage toPercentage(java.math.BigDecimal value) {
+        return value != null ? Percentage.of(value) : null;
+    }
+
+    private static Money toMoney(MoneyRequest request) {
+        if (request == null || request.amount() == null) {
+            return null;
+        }
+        String currencyCode = request.currency() != null && !request.currency().isBlank()
+                ? request.currency()
+                : "BYN";
+        return Money.of(request.amount(), Currency.getInstance(currencyCode));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('rate.edit')")
@@ -31,8 +48,8 @@ public class BonusRuleController {
                 request.name(),
                 BonusType.valueOf(request.type()),
                 BonusPeriodicity.valueOf(request.periodicity()),
-                Percentage.of(request.percentage()),
-                request.fixedAmount() != null ? Money.of(request.fixedAmount(), Currency.getInstance("BYN")) : null,
+                toPercentage(request.percentage()),
+                toMoney(request.fixedAmount()),
                 request.ratePerUnit(),
                 request.contractId(),
                 request.positionId(),
@@ -68,18 +85,25 @@ public class BonusRuleController {
     @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult changeValue(
             @PathVariable Long id,
-            @RequestBody ChangeBonusRuleValueCommand command
+            @RequestBody ChangeBonusRuleValueRequest request
     ) {
-        return bonusRuleFacade.changeValue(id, command);
+        return bonusRuleFacade.changeValue(id, new ChangeBonusRuleValueCommand(
+                request.type() != null ? BonusType.valueOf(request.type()) : null,
+                toPercentage(request.percentage()),
+                toMoney(request.fixedAmount()),
+                request.ratePerUnit()
+        ));
     }
 
     @PatchMapping("/{id}/period")
     @PreAuthorize("hasAuthority('rate.edit')")
     public BonusRuleResult changePeriod(
             @PathVariable Long id,
-            @RequestBody ChangeBonusRulePeriodCommand command
+            @RequestBody ChangeBonusRulePeriodRequest request
     ) {
-        return bonusRuleFacade.changePeriod(id, command);
+        return bonusRuleFacade.changePeriod(id, new ChangeBonusRulePeriodCommand(
+                new DateRange(request.validPeriodStart(), request.validPeriodEnd())
+        ));
     }
 
     @DeleteMapping("/{id}")

@@ -9,8 +9,8 @@ import { DateRange } from '../../../types/date-range';
 import styles from './StatutoryRatesPage.module.css';
 
 export const STATUTORY_RATE_OPTIONS = [
-    { value: 'INCOME_TAX', label: 'Подоходный налог (INCOME_TAX)' },
-    { value: 'SOCIAL_EMPLOYEE', label: 'Взнос в ФСЗН с работника (SOCIAL_EMPLOYEE)' },
+    { value: 'INCOME_TAX', label: 'Подоходный налог' },
+    { value: 'SOCIAL_EMPLOYEE', label: 'Взнос в ФСЗН с работника' },
 ];
 
 export interface StatutoryRateFormData {
@@ -98,6 +98,7 @@ export function StatutoryRateFormModal({
         onCreate({
             code,
             rate: Number(rate),
+            threshold: threshold.trim() ? { amount: Number(threshold), currency: 'BYN' } : null,
             validPeriodStart: validStart,
             validPeriodEnd: validEnd || null,
         });
@@ -187,7 +188,11 @@ export function StatutoryRateFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField label="Период по" error={errors.validEnd}>
+                    <FormField
+                        label="Период по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если ставка действует бессрочно"
+                    >
                         {(p) => (
                             <Input
                                 {...p}

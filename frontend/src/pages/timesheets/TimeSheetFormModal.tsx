@@ -5,6 +5,7 @@ import { EmployeeResult } from '../../api/employees';
 import styles from './TimesheetsPage.module.css';
 import { contractsApi } from '../../api/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { formatDate } from '../../utils/formatDate';
 
 interface TimeSheetFormModalProps {
     open: boolean;
@@ -12,7 +13,7 @@ interface TimeSheetFormModalProps {
     defaultEmployeeId?: number | null;
     loading: boolean;
     onClose: () => void;
-    onCreate: (data: CreateTimeSheetCommand) => void;
+    onCreate: (data: CreateTimeSheetCommand, employeeId: number) => void;
 }
 
 function firstDayOfMonth(): string {
@@ -76,11 +77,7 @@ export function TimeSheetFormModal({
     function handleSubmit(e: FormEvent) {
         e.preventDefault();
         if (!validate()) return;
-        onCreate({
-            contractId: Number(effectiveContractId),
-            periodStart,
-            periodEnd,
-        });
+        onCreate({ contractId: Number(effectiveContractId), periodStart, periodEnd }, empIdNum);
     }
 
     return (
@@ -154,7 +151,8 @@ export function TimeSheetFormModal({
                                 </option>
                                 {employeeContracts.map((c) => (
                                     <option key={c.id} value={c.id}>
-                                        {c.contractNumber} ({c.startDate} — {c.endDate ?? '∞'})
+                                        {c.contractNumber} ({formatDate(c.startDate)} —{' '}
+                                        {c.endDate ? formatDate(c.endDate) : 'бессрочно'})
                                     </option>
                                 ))}
                             </Select>

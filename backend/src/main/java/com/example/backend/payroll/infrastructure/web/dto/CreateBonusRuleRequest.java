@@ -8,7 +8,7 @@ public record CreateBonusRuleRequest(
         String type,
         String periodicity,
         BigDecimal percentage,
-        BigDecimal fixedAmount,
+        MoneyRequest fixedAmount,
         BigDecimal ratePerUnit,
         Long contractId,
         Long positionId,

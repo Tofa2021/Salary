@@ -1,13 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-    Button,
-    DataTable,
-    DataTableColumn,
-    Input,
-    Select,
-    useToast,
-} from '../../../components/ui';
+import { Button, DataTable, DataTableColumn, Select, useToast } from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
 import {
     CreateEmployerContributionRequest,
@@ -15,17 +8,17 @@ import {
     employerContributionsApi,
     extractContributionPeriod,
 } from '../../../api/employer-contributions';
-import { formatDateRange } from '../../../utils/formatDateRange';
 import {
     EMPLOYER_CONTRIBUTION_OPTIONS,
     EmployerContributionFormData,
     EmployerContributionFormModal,
 } from './EmployerContributionFormModal';
 import styles from './EmployerContributionsPage.module.css';
+import { formatDateRange } from '../../../utils/formatDate';
 
 const CODE_LABELS: Record<string, string> = {
-    FSZN_EMPLOYER: 'ФСЗН работодателя (FSZN_EMPLOYER)',
-    BELGOSSTRAKH: 'Белгосстрах (BELGOSSTRAKH)',
+    FSZN_EMPLOYER: 'ФСЗН работодателя',
+    BELGOSSTRAKH: 'Белгосстрах',
 };
 
 const FILTER_OPTIONS = [{ value: '', label: 'Все виды взносов' }, ...EMPLOYER_CONTRIBUTION_OPTIONS];
@@ -36,8 +29,6 @@ export function EmployerContributionsPage() {
     const { canEdit } = usePermission('/payrolls/employer-contributions');
 
     const [codeFilter, setCodeFilter] = useState('');
-    const [activeDate, setActiveDate] = useState('');
-    const [page, setPage] = useState(0);
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [editing, setEditing] = useState<EmployerContributionResult | null>(null);
 
@@ -46,14 +37,9 @@ export function EmployerContributionsPage() {
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['employer-contributions', activeDate || 'all', page],
-        queryFn: async () => {
-            if (activeDate) {
-                return employerContributionsApi.listActiveOnDate(activeDate);
-            }
-            const res = await employerContributionsApi.list({ page, size: 50 });
-            return res.items ?? [];
-        },
+        queryKey: ['employer-contributions', 'list'],
+        queryFn: async () =>
+            (await employerContributionsApi.list({ page: 0, size: 50 })).items ?? [],
     });
 
     const filteredContributions = useMemo(() => {
@@ -61,7 +47,7 @@ export function EmployerContributionsPage() {
         return contributionsList.filter((item) => item.code === codeFilter);
     }, [contributionsList, codeFilter]);
 
-    const hasActiveFilters = Boolean(codeFilter || activeDate);
+    const hasActiveFilters = Boolean(codeFilter);
 
     const invalidate = () =>
         queryClient.invalidateQueries({ queryKey: ['employer-contributions'] });
@@ -168,35 +154,20 @@ export function EmployerContributionsPage() {
         <div className={styles.page}>
             <div className={styles.toolbar}>
                 <div className={styles.controls}>
-                    <h2 className={styles.title}>Взносы работодателя</h2>
-
-                    <Select
-                        value={codeFilter}
-                        onChange={(e) => {
-                            setCodeFilter(e.target.value);
-                            setPage(0);
-                        }}
-                        options={FILTER_OPTIONS}
-                    />
-
-                    <Input
-                        type="date"
-                        aria-label="Действующие на дату"
-                        title="Показать действующие на дату"
-                        value={activeDate}
-                        onChange={(e) => {
-                            setActiveDate(e.target.value);
-                            setPage(0);
-                        }}
-                    />
+                    <div className={styles.filterSelectWrap}>
+                        <Select
+                            value={codeFilter}
+                            onChange={(e) => setCodeFilter(e.target.value)}
+                            options={FILTER_OPTIONS}
+                            aria-label="Вид взноса"
+                        />
+                    </div>
 
                     {hasActiveFilters && (
                         <Button
                             variant="secondary"
                             onClick={() => {
                                 setCodeFilter('');
-                                setActiveDate('');
-                                setPage(0);
                             }}
                         >
                             Сбросить
@@ -226,7 +197,7 @@ export function EmployerContributionsPage() {
                 loadingText="Загрузка взносов..."
                 emptyText={
                     hasActiveFilters
-                        ? 'По заданным фильтрам взносов не найдено'
+                        ? 'По заданному фильтру взносы не найдены'
                         : 'Взносов работодателя пока нет'
                 }
             />

@@ -8,8 +8,8 @@ import {
 import styles from './EmployerContributionsPage.module.css';
 
 export const EMPLOYER_CONTRIBUTION_OPTIONS = [
-    { value: 'FSZN_EMPLOYER', label: 'ФСЗН работодателя (FSZN_EMPLOYER — 34%)' },
-    { value: 'BELGOSSTRAKH', label: 'Белгосстрах (BELGOSSTRAKH — 0.6%)' },
+    { value: 'FSZN_EMPLOYER', label: 'ФСЗН работодателя' },
+    { value: 'BELGOSSTRAKH', label: 'Белгосстрах' },
 ];
 
 export interface EmployerContributionFormData {
@@ -150,7 +150,11 @@ export function EmployerContributionFormModal({
                         )}
                     </FormField>
 
-                    <FormField label="Период по" error={errors.validEnd}>
+                    <FormField
+                        label="Период по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если взнос действует бессрочно"
+                    >
                         {(p) => (
                             <Input
                                 {...p}

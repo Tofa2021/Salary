@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, DataTable, DataTableColumn, useToast } from '../../../components/ui';
+import { Button, DataTable, DataTableColumn, Select, useToast } from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
 import { BonusRuleResult, bonusRulesApi, CreateBonusRuleRequest } from '../../../api/bonus-rules';
-import { formatDateRange } from '../../../utils/formatDateRange';
+import { contractsApi } from '../../../api/contracts';
+import { employeesApi } from '../../../api/employees';
+import { formatDate } from '../../../utils/formatDate';
 import {
     BONUS_PERIODICITY_OPTIONS,
     BONUS_TYPE_OPTIONS,
@@ -18,14 +20,23 @@ const PERIODICITY_LABELS = Object.fromEntries(
     BONUS_PERIODICITY_OPTIONS.map((o) => [o.value, o.label])
 );
 
+const TARGET_FILTER_OPTIONS = [
+    { value: 'ALL', label: 'Все правила' },
+    { value: 'POSITION', label: 'По должности' },
+    { value: 'CONTRACT', label: 'По договору' },
+];
+
 function formatBonusValue(r: BonusRuleResult): string {
     switch (r.type) {
         case 'PERCENT_BASE':
+            return r.percentage != null ? `${r.percentage}%` : '—';
+        case 'PERCENT_SALES':
+            if (r.percentage != null) return `${r.percentage}%`;
+            return r.ratePerUnit != null ? `${r.ratePerUnit}%` : '—';
         case 'FIXED':
             return r.fixedAmount != null ? `${r.fixedAmount} ${r.currency ?? 'BYN'}` : '—';
         case 'PER_UNIT':
-        case 'PERCENT_SALES':
-            return r.ratePerUnit != null ? String(r.ratePerUnit) : '—';
+            return r.ratePerUnit != null ? `${r.ratePerUnit} руб./ед.` : '—';
         default:
             return '—';
     }
@@ -36,27 +47,107 @@ export function BonusRulesPage() {
     const toast = useToast();
     const { canEdit } = usePermission('/payrolls/bonus-rules');
 
-    const [page] = useState(0);
+    const [targetFilter, setTargetFilter] = useState<'ALL' | 'POSITION' | 'CONTRACT'>('ALL');
+    const [targetId, setTargetId] = useState<string>('');
+    const [filterEmployeeId, setFilterEmployeeId] = useState<string>('');
+    const [filterContractId, setFilterContractId] = useState<string>('');
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [editing, setEditing] = useState<BonusRuleResult | null>(null);
 
     const {
-        data: pageData,
+        data: rules = [],
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['bonus-rules', page],
-        queryFn: () => bonusRulesApi.list({ page, size: 20 }),
+        queryKey: ['bonus-rules', 'list'],
+        queryFn: async () => (await bonusRulesApi.list({ page: 0, size: 500 })).items ?? [],
     });
-    const rules = pageData?.items ?? [];
 
     const { data: positions = [] } = useQuery({
         queryKey: ['positions', 'for-bonus-rules'],
-        queryFn: async () => (await positionsApi.list({ page: 0, size: 200 })).content ?? [],
+        queryFn: async () => (await positionsApi.list({ page: 0, size: 500 })).content ?? [],
     });
+
+    const { data: employees = [] } = useQuery({
+        queryKey: ['employees', 'for-bonus-rules-filter'],
+        queryFn: async () => (await employeesApi.list({ page: 0, size: 500 })).items ?? [],
+    });
+
+    const filterEmpIdNum = Number(filterEmployeeId);
+    const hasFilterEmployee =
+        filterEmployeeId !== '' && !Number.isNaN(filterEmpIdNum) && filterEmpIdNum > 0;
+
+    const { data: filterEmployeeContracts = [], isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', filterEmpIdNum],
+        queryFn: () => contractsApi.listByEmployee(filterEmpIdNum),
+        enabled: targetFilter === 'CONTRACT' && hasFilterEmployee,
+    });
+
     const positionMap = useMemo(() => {
         return new Map<number, string>(positions.map((pos: PositionResult) => [pos.id, pos.name]));
     }, [positions]);
+
+    const employeeOptions = useMemo(
+        () =>
+            employees.map((emp) => {
+                const fio = `${emp.surname} ${emp.name} ${emp.middleName}`.trim();
+                const tab = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
+                return { value: String(emp.id), label: `${fio}${tab}` };
+            }),
+        [employees]
+    );
+
+    const contractOptions = useMemo(
+        () =>
+            filterEmployeeContracts.map((c) => {
+                const num = c.contractNumber
+                    ? `Договор № ${c.contractNumber}`
+                    : 'Договор без номера';
+                const start = c.startDate ? ` · с ${formatDate(c.startDate)}` : '';
+                const status = c.active ? '' : ' · неактивен';
+                return { value: String(c.id), label: `${num}${start}${status}` };
+            }),
+        [filterEmployeeContracts]
+    );
+
+    const filteredRules = useMemo(() => {
+        if (targetFilter === 'POSITION') {
+            const id = Number(targetId);
+            if (!targetId || Number.isNaN(id) || id <= 0) return rules;
+            return rules.filter((r) => r.positionId === id);
+        }
+        if (targetFilter === 'CONTRACT') {
+            const contractId = Number(filterContractId);
+            if (filterContractId && !Number.isNaN(contractId) && contractId > 0) {
+                return rules.filter((r) => r.contractId === contractId);
+            }
+            if (hasFilterEmployee) {
+                const ids = new Set(filterEmployeeContracts.map((c) => c.id));
+                return rules.filter((r) => r.contractId != null && ids.has(r.contractId));
+            }
+        }
+        return rules;
+    }, [
+        rules,
+        targetFilter,
+        targetId,
+        filterContractId,
+        hasFilterEmployee,
+        filterEmployeeContracts,
+    ]);
+
+    const hasActiveFilters =
+        targetFilter !== 'ALL' ||
+        Boolean(targetId) ||
+        Boolean(filterEmployeeId) ||
+        Boolean(filterContractId);
+
+    function resetFilters() {
+        setTargetFilter('ALL');
+        setTargetId('');
+        setFilterEmployeeId('');
+        setFilterContractId('');
+    }
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['bonus-rules'] });
 
@@ -82,7 +173,10 @@ export function BonusRulesPage() {
                 positionId: payload.positionId,
                 contractId: payload.contractId,
             });
-            return bonusRulesApi.changePeriod(id, { validPeriod: payload.validPeriod });
+            return bonusRulesApi.changePeriod(id, {
+                validPeriodStart: payload.validPeriod.from,
+                validPeriodEnd: payload.validPeriod.to,
+            });
         },
         onSuccess: () => {
             toast.show({ title: 'Правило премии обновлено', variant: 'success' });
@@ -125,11 +219,16 @@ export function BonusRulesPage() {
             header: 'Назначение',
             render: (r) => {
                 if (r.contractId != null) {
-                    return `Договор #${r.contractId}`;
+                    const contract = filterEmployeeContracts.find((c) => c.id === r.contractId);
+                    if (contract) {
+                        return contract.contractNumber
+                            ? `Договор № ${contract.contractNumber}`
+                            : 'Договор без номера';
+                    }
+                    return 'Договор';
                 }
                 if (r.positionId != null) {
-                    const posName = positionMap.get(r.positionId);
-                    return posName ? `${posName} (#${r.positionId})` : `Должность #${r.positionId}`;
+                    return positionMap.get(r.positionId) ?? 'Должность не найдена';
                 }
                 return '—';
             },
@@ -137,7 +236,10 @@ export function BonusRulesPage() {
         {
             key: 'period',
             header: 'Период',
-            render: (r) => formatDateRange({ from: r.from ?? '', to: r.to }),
+            render: (r) =>
+                r.from || r.to
+                    ? `${r.from ? formatDate(r.from) : '—'} — ${r.to ? formatDate(r.to) : 'бессрочно'}`
+                    : '—',
         },
         ...(canEdit
             ? [
@@ -178,8 +280,88 @@ export function BonusRulesPage() {
         <div className={styles.page}>
             <div className={styles.toolbar}>
                 <div className={styles.controls}>
-                    <h2 className={styles.title}>Правила премирования</h2>
+                    <div className={styles.filterSelectWrap}>
+                        <Select
+                            value={targetFilter}
+                            onChange={(e) => {
+                                setTargetFilter(e.target.value as 'ALL' | 'POSITION' | 'CONTRACT');
+                                setTargetId('');
+                                setFilterEmployeeId('');
+                                setFilterContractId('');
+                            }}
+                            options={TARGET_FILTER_OPTIONS}
+                            aria-label="Фильтр по назначению"
+                        />
+                    </div>
+
+                    {targetFilter === 'POSITION' && (
+                        <div className={styles.filterSelectWrap}>
+                            <Select
+                                value={targetId}
+                                onChange={(e) => setTargetId(e.target.value)}
+                                aria-label="Должность"
+                            >
+                                <option value="">Все должности</option>
+                                {positions.map((pos) => (
+                                    <option key={pos.id} value={pos.id}>
+                                        {pos.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+                    )}
+
+                    {targetFilter === 'CONTRACT' && (
+                        <>
+                            <div className={styles.filterSelectWrap}>
+                                <Select
+                                    value={filterEmployeeId}
+                                    onChange={(e) => {
+                                        setFilterEmployeeId(e.target.value);
+                                        setFilterContractId('');
+                                    }}
+                                    aria-label="Сотрудник"
+                                >
+                                    <option value="">Все сотрудники</option>
+                                    {employeeOptions.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                        </option>
+                                    ))}
+                                </Select>
+                            </div>
+
+                            {hasFilterEmployee && (
+                                <div className={styles.filterSelectWrap}>
+                                    <Select
+                                        value={filterContractId}
+                                        onChange={(e) => setFilterContractId(e.target.value)}
+                                        disabled={contractsLoading}
+                                        aria-label="Договор"
+                                    >
+                                        <option value="">
+                                            {contractsLoading
+                                                ? 'Загрузка договоров...'
+                                                : 'Все договоры сотрудника'}
+                                        </option>
+                                        {contractOptions.map((opt) => (
+                                            <option key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                </div>
+                            )}
+                        </>
+                    )}
+
+                    {hasActiveFilters && (
+                        <Button variant="secondary" onClick={resetFilters}>
+                            Сбросить
+                        </Button>
+                    )}
                 </div>
+
                 {canEdit && (
                     <Button
                         onClick={() => {
@@ -194,19 +376,24 @@ export function BonusRulesPage() {
 
             <DataTable
                 columns={columns}
-                data={rules}
+                data={filteredRules}
                 rowKey={(r) => r.id}
                 minWidth={900}
                 isLoading={isLoading}
                 isError={isError}
                 loadingText="Загрузка правил..."
-                emptyText="Правил премирования пока нет"
+                emptyText={
+                    hasActiveFilters
+                        ? 'По выбранным фильтрам правил не найдено'
+                        : 'Правил премирования пока нет'
+                }
             />
 
             <BonusRuleFormModal
                 key={editing ? `edit-${editing.id}` : `create-${formModalOpen}`}
                 open={formModalOpen}
                 rule={editing}
+                positions={positions}
                 loading={createMutation.isPending || updateMutation.isPending}
                 onClose={() => {
                     setFormModalOpen(false);
