@@ -352,11 +352,7 @@ export function UsersPage() {
         {
             key: 'role',
             header: 'Роль',
-            render: (user) => (
-                <span className={`${styles.roleBadge} ${styles[`role_${user.role}`] ?? ''}`}>
-                    {roleLabel(user.role)}
-                </span>
-            ),
+            render: (user) => <span>{roleLabel(user.role)}</span>,
         },
         {
             key: 'actions',
@@ -406,7 +402,7 @@ export function UsersPage() {
                         </p>
                     </div>
                 </div>
-                <Button onClick={() => setCreateOpen(true)}> Добавить пользователя</Button>
+                <Button onClick={() => setCreateOpen(true)}>+ Добавить пользователя</Button>
             </div>
 
             <DataTable

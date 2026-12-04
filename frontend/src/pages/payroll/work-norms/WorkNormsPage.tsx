@@ -1,13 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-    Button,
-    DataTable,
-    DataTableColumn,
-    Input,
-    Select,
-    useToast,
-} from '../../../components/ui';
+import { Button, DataTable, DataTableColumn, Input, useToast } from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
 import { UpsertWorkNormCommand, WorkNormResult, workNormsApi } from '../../../api/work-norms';
 import styles from './WorkNormsPage.module.css';
@@ -51,6 +44,8 @@ export function WorkNormsPage() {
     const { canEdit } = usePermission('/payrolls/work-norms');
 
     const now = new Date();
+    const minYear = now.getFullYear() - 10;
+    const maxYear = now.getFullYear() + 10;
     const [year, setYear] = useState(now.getFullYear());
     const [overrides, setOverrides] = useState<Record<number, string>>({});
 
@@ -274,22 +269,56 @@ export function WorkNormsPage() {
             <div className={styles.toolbar}>
                 <div className={styles.controls}>
                     <h2 className={styles.title}>Нормы рабочего времени (база 40 ч/нед)</h2>
-                    <Select
-                        value={String(year)}
-                        onChange={(e) => handleYearChange(Number(e.target.value))}
-                        aria-label="Год"
-                    >
-                        {Array.from({ length: 7 }, (_, i) => now.getFullYear() - 3 + i).map((y) => (
-                            <option key={y} value={y}>
-                                {y}
-                            </option>
-                        ))}
-                    </Select>
+                    <div className={styles.yearNav} role="group" aria-label="Год">
+                        <button
+                            type="button"
+                            className={styles.yearBtn}
+                            onClick={() => handleYearChange(year - 1)}
+                            disabled={year <= minYear}
+                            aria-label="Предыдущий год"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M15 18l-6-6 6-6" />
+                            </svg>
+                        </button>
+                        <span className={styles.yearValue}>{year}</span>
+                        <button
+                            type="button"
+                            className={styles.yearBtn}
+                            onClick={() => handleYearChange(year + 1)}
+                            disabled={year >= maxYear}
+                            aria-label="Следующий год"
+                        >
+                            <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path d="M9 18l6-6-6-6" />
+                            </svg>
+                        </button>
+                    </div>
                     <span className={styles.subText}>Итого за год: {totalYearHours} ч</span>
                 </div>
 
                 {canEdit && (
-                    <div className={styles.controls}>
+                    <div className={styles.toolbarActions}>
                         <Button
                             variant="secondary"
                             onClick={() => handleFillByWeekdays(false)}

@@ -14,28 +14,3 @@
     color: var(--color-text-secondary);
     white-space: nowrap;
 }
-
-.role_ADMIN {
-    background: var(--color-danger-subtle);
-    color: var(--color-danger);
-}
-
-.role_ACCOUNTANT {
-    background: var(--color-primary-subtle);
-    color: var(--color-primary);
-}
-
-.role_HR {
-    background: var(--color-success-subtle);
-    color: var(--color-success);
-}
-
-.role_ANALYST {
-    background: #eef2ff;
-    color: #4338ca;
-}
-
-.role_TIMEKEEPER {
-    background: var(--color-warning-subtle);
-    color: var(--color-warning);
-}

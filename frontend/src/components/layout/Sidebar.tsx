@@ -48,8 +48,6 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
                         )
                     )}
                 </nav>
-
-                <div className={styles.sidebarFooter}>v0.1.0</div>
             </aside>
         </>
     );

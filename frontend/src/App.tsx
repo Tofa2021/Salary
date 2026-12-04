@@ -1,8 +1,7 @@
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from './components/ui';
 import { AppLayout } from './components/layout';
 import { LoginPage } from './pages/login';
-import { DashboardPage } from './pages/dashboard';
 import { SettingsPage } from './pages/settings';
 import { NotFoundPage } from './pages/notFound';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -23,6 +22,13 @@ import { WorkNormsPage } from './pages/payroll/work-norms/WorkNormsPage';
 import { StatutoryRatesPage } from './pages/payroll/statutory-rates/StatutoryRatesPage';
 import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
 import { UsersPage } from './pages/users/UsersPage';
+import { navItemsForRole } from './lib/navigation';
+
+function RootRedirect() {
+    const role = useAuthStore((s) => s.role);
+    const first = navItemsForRole(role)[0];
+    return <Navigate to={first ? first.to : '/login'} replace />;
+}
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -74,7 +80,7 @@ export function App() {
                             </AppLayout>
                         }
                     >
-                        <Route path="/" element={<DashboardPage />} />
+                        <Route path="/" element={<RootRedirect />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         <Route path="/employees" element={<EmployeesPage />} />
                         <Route path="/departments" element={<DepartmentsPage />} />

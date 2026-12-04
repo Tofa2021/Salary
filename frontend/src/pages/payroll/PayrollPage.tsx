@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, DataTable, DataTableColumn, Select, useToast } from '../../components/ui';
+import { Button, DataTable, DataTableColumn, Input, Select, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
 import { CalculatePayrollCommand, PayrollResult, payrollsApi } from '../../api/payrolls';
 import { employeesApi } from '../../api/employees';
@@ -202,9 +202,6 @@ export function PayrollPage() {
                     <div>
                         {formatDate(p.periodStart)} — {formatDate(p.periodEnd)}
                     </div>
-                    <div className={styles.subText}>
-                        Рассчитан: {p.calculatedAt ? formatDate(p.calculatedAt) : '—'}
-                    </div>
                 </>
             ),
         },
@@ -323,28 +320,17 @@ export function PayrollPage() {
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
-                <div className={styles.filterSelectWrap}>
-                    <div className={styles.controlItem}>
-                        <Select
+                <div className={`${styles.controls} ${styles.controlsRow}`}>
+                    <div className={styles.monthFilterWrap}>
+                        <Input
+                            type="month"
+                            max={toMonthInputValue(defaultYear, defaultMonth)}
                             value={monthValue}
                             onChange={(e) => {
                                 if (e.target.value) setMonthValue(e.target.value);
                             }}
                             aria-label="Месяц расчёта"
-                        >
-                            {Array.from({ length: 24 }, (_, i) => {
-                                const d = new Date(defaultYear, defaultMonth - 1 - i, 1);
-                                const value = toMonthInputValue(d.getFullYear(), d.getMonth() + 1);
-                                return (
-                                    <option key={value} value={value}>
-                                        {d.toLocaleDateString('ru-RU', {
-                                            month: 'long',
-                                            year: 'numeric',
-                                        })}
-                                    </option>
-                                );
-                            })}
-                        </Select>
+                        />
                     </div>
                     <div className={styles.filterSelectWrap}>
                         <Select

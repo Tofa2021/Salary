@@ -64,10 +64,6 @@ function monthValue(date: Date): string {
     return `${y}-${m}`;
 }
 
-function monthLabel(year: number, month: number): string {
-    return `${MONTH_NAMES[month - 1]} ${String(year).slice(2)}`;
-}
-
 function formatMoney(value: number | null | undefined): string {
     if (value === null || value === undefined) return '—';
     return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(value);
@@ -184,9 +180,12 @@ function PieCard({ title, data, metric, metricLabel }: PieCardProps) {
 }
 
 function trendChartData(trend: TrendPoint[]) {
+    const singleYear = trend.length > 0 && trend.every((p) => p.year === trend[0].year);
     return trend.map((point) => ({
         ...point,
-        label: monthLabel(point.year, point.month),
+        label: singleYear
+            ? MONTH_NAMES[point.month - 1]
+            : `${MONTH_NAMES[point.month - 1]} ${String(point.year).slice(2)}`,
     }));
 }
 
@@ -306,32 +305,31 @@ export function AnalyticsPage() {
     const departmentData = data?.byDepartment ?? [];
     const positionData = data?.byPosition ?? [];
     const kpi = data?.kpi;
+    const costPerEmployee = kpi && kpi.headcount > 0 ? kpi.totalEmployerCost / kpi.headcount : null;
+    const withholdPct =
+        kpi && kpi.totalGross > 0 ? (kpi.totalWithholdings / kpi.totalGross) * 100 : null;
 
     return (
         <div className={styles.page}>
             <div className={listStyles.toolbar}>
                 <div className={listStyles.controls}>
-                    <label className={styles.field}>
-                        <span className={styles.fieldLabel}>Период с</span>
-                        <input
-                            type="month"
-                            className={listStyles.periodRange}
-                            value={from}
-                            max={to}
-                            onChange={(e) => setFrom(e.target.value)}
-                        />
-                    </label>
+                    <input
+                        type="month"
+                        className={styles.periodInput}
+                        aria-label="Период с"
+                        value={from}
+                        max={to}
+                        onChange={(e) => setFrom(e.target.value)}
+                    />
                     <span className={listStyles.rangeSep}>—</span>
-                    <label className={styles.field}>
-                        <span className={styles.fieldLabel}>по</span>
-                        <input
-                            type="month"
-                            className={listStyles.periodRange}
-                            value={to}
-                            min={from}
-                            onChange={(e) => setTo(e.target.value)}
-                        />
-                    </label>
+                    <input
+                        type="month"
+                        className={styles.periodInput}
+                        aria-label="Период по"
+                        value={to}
+                        min={from}
+                        onChange={(e) => setTo(e.target.value)}
+                    />
 
                     <div className={listStyles.filterSelectWrap}>
                         <Select
@@ -403,7 +401,19 @@ export function AnalyticsPage() {
                             value={formatMoney(kpi?.totalNet)}
                             deltaPct={kpi?.netChangePct}
                         />
+                        <KpiCard
+                            label="Средняя зарплата (net)"
+                            value={formatMoney(kpi?.averageNetSalary)}
+                        />
+                        <KpiCard
+                            label="Затраты работодателя на сотрудника"
+                            value={costPerEmployee !== null ? formatMoney(costPerEmployee) : '—'}
+                        />
                         <KpiCard label="Удержано" value={formatMoney(kpi?.totalWithholdings)} />
+                        <KpiCard
+                            label="Доля удержаний"
+                            value={withholdPct !== null ? `${withholdPct.toFixed(1)} %` : '—'}
+                        />
                         <KpiCard
                             label="Взносы работодателя"
                             value={formatMoney(kpi?.totalEmployerCost)}
@@ -411,10 +421,6 @@ export function AnalyticsPage() {
                         <KpiCard
                             label="Сотрудников в расчётах"
                             value={String(kpi?.headcount ?? 0)}
-                        />
-                        <KpiCard
-                            label="Средняя зарплата (net)"
-                            value={formatMoney(kpi?.averageNetSalary)}
                         />
                     </div>
 
