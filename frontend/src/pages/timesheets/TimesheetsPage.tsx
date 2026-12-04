@@ -17,7 +17,7 @@ import { TimesheetEntryModal } from './TimesheetEntryModal';
 import { TimesheetGridModal, TimesheetGridChanges } from './TimesheetGridModal';
 import { entryLabel } from './TimesheetEntryTypes';
 import styles from './TimesheetsPage.module.css';
-import { contractsApi, EmploymentContractResult } from '../../api/contracts';
+import { contractsApi } from '../../api/contracts';
 import { formatDate } from '../../utils/formatDate';
 
 type ViewMode = 'employee' | 'period';
@@ -125,7 +125,7 @@ export function TimesheetsPage() {
 
     const createMutation = useMutation({
         mutationFn: (payload: CreateTimeSheetCommand) => timesheetsApi.create(payload),
-        onSuccess: (created) => {
+        onSuccess: () => {
             toast.show({ title: 'Табель создан', variant: 'success' });
             invalidate();
             setFormModalOpen(false);
