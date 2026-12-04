@@ -105,6 +105,15 @@ public class EmploymentContractService {
         return toResult(contract, date);
     }
 
+    public List<EmploymentContractResult> findAllByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return employmentContractRepository.findAllByIds(ids).stream()
+                .map(contract -> toResult(contract, today()))
+                .toList();
+    }
+
     public EmploymentContractResult update(Long id, UpdateEmploymentContractCommand command) {
         EmploymentContract contract = findById(id);
 

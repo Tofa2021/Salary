@@ -16,5 +16,7 @@ public interface UserFacade {
 
     void changePassword(Long id, ChangePasswordCommand command);
 
+    void delete(Long id);
+
     List<UserResult> getAll();
 }

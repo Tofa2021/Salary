@@ -68,6 +68,14 @@ public class UserService {
         userRepository.save(user);
     }
 
+    public void delete(Long id) {
+        User user = findUserById(id);
+        if (user.getRole() == UserRole.ADMIN && userRepository.countByRole(UserRole.ADMIN) <= 1) {
+            throw new LastAdminException("Cannot delete last admin");
+        }
+        userRepository.delete(user);
+    }
+
     private User findUserById(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));

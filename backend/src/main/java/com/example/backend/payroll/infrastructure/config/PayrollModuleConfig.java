@@ -1,5 +1,6 @@
 package com.example.backend.payroll.infrastructure.config;
 
+import com.example.backend.department.api.DepartmentLookup;
 import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.payroll.application.service.*;
@@ -221,5 +222,22 @@ public class PayrollModuleConfig {
     @Bean
     public TaxScaleService taxScaleService(TaxScaleRepository taxScaleRepository) {
         return new TaxScaleService(taxScaleRepository);
+    }
+
+    @Bean
+    public AnalyticsService analyticsService(
+            PayrollRepository payrollRepository,
+            EmploymentContractLookup contractLookup,
+            EmployeeLookup employeeLookup,
+            DepartmentLookup departmentLookup,
+            PositionLookup positionLookup
+    ) {
+        return new AnalyticsService(
+                payrollRepository,
+                contractLookup,
+                employeeLookup,
+                departmentLookup,
+                positionLookup
+        );
     }
 }

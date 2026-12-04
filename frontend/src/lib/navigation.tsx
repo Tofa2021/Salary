@@ -140,6 +140,26 @@ export const NAV_ITEMS: NavItem[] = [
         ],
     },
     {
+        to: '/analytics',
+        label: 'Аналитика',
+        icon: icon(
+            <>
+                <path d="M3 3v18h18" />
+                <path d="M7 15l4-5 3 3 5-7" />
+            </>
+        ),
+    },
+    {
+        to: '/users',
+        label: 'Пользователи',
+        icon: icon(
+            <>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-1a7 7 0 0 1 14 0v1" />
+            </>
+        ),
+    },
+    {
         to: '/settings',
         label: 'Настройки',
         icon: icon(

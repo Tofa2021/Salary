@@ -45,6 +45,13 @@ public class JpaUserRepository implements UserRepository {
         return springDataUserRepository.countByRole(userRole);
     }
 
+    @Override
+    public void delete(User user) {
+        if (user != null && user.getId() != null) {
+            springDataUserRepository.deleteById(user.getId());
+        }
+    }
+
     private User toDomain(UserJpaEntity entity) {
         return User.rehydrate(entity.getId(), entity.getUsername(), entity.getPassword(), entity.getRole());
     }

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -18,6 +19,12 @@ public class EmploymentContractLookupImpl implements EmploymentContractLookup {
     @Transactional(readOnly = true)
     public Optional<EmploymentContractResult> findById(Long id) {
         return employmentContractService.findByIdOptional(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EmploymentContractResult> findAllByIds(List<Long> ids) {
+        return employmentContractService.findAllByIds(ids);
     }
 
     @Override

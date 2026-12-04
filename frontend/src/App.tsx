@@ -21,6 +21,8 @@ import { DeductionsPage } from './pages/payroll/deductions/DeductionsPage';
 import { EmployerContributionsPage } from './pages/payroll/employer-contributions/EmployerContributionsPage';
 import { WorkNormsPage } from './pages/payroll/work-norms/WorkNormsPage';
 import { StatutoryRatesPage } from './pages/payroll/statutory-rates/StatutoryRatesPage';
+import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
+import { UsersPage } from './pages/users/UsersPage';
 
 export function App() {
     const setAuth = useAuthStore((s) => s.setAuth);
@@ -88,6 +90,8 @@ export function App() {
                         />
                         <Route path="/payrolls/work-norms" element={<WorkNormsPage />} />
                         <Route path="/payrolls/statutory-rates" element={<StatutoryRatesPage />} />
+                        <Route path="/analytics" element={<AnalyticsPage />} />
+                        <Route path="/users" element={<UsersPage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Route>
                 </Route>

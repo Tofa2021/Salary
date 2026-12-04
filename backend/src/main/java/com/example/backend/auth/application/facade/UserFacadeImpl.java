@@ -42,6 +42,12 @@ public class UserFacadeImpl implements UserFacade {
     }
 
     @Override
+    @Transactional
+    public void delete(Long id) {
+        userService.delete(id);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<UserResult> getAll() {
         return userService.getAll();

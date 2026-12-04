@@ -37,6 +37,14 @@ public class JpaEmployeeContractRepository implements EmploymentContractReposito
     }
 
     @Override
+    public List<EmploymentContract> findAllByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return springDataRepository.findAllByIdIn(ids).stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public void delete(EmploymentContract contract) {
         if (contract != null && contract.getId() != null) {
             springDataRepository.deleteById(contract.getId());

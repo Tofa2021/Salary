@@ -56,6 +56,14 @@ class JpaPayrollRepository implements PayrollRepository {
                 .stream().map(this::toDomain).toList();
     }
 
+    @Override
+    public List<Payroll> findAllBetween(Period from, Period to) {
+        int fromIndex = from.year() * 12 + from.month();
+        int toIndex = to.year() * 12 + to.month();
+        return springDataPayrollRepository.findAllBetween(fromIndex, toIndex)
+                .stream().map(this::toDomain).toList();
+    }
+
     private Payroll toDomain(PayrollJpaEntity entity) {
         Currency currency = Currency.getInstance(entity.getCurrency());
         LocalDate start = LocalDate.of(entity.getPeriodYear(), entity.getPeriodMonth(), 1);
