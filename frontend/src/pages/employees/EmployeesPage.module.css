@@ -1,0 +1,17 @@
+@import '../../styles/list-page.module.css';
+
+.fio {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.badgeActive {
+    background: var(--color-success-subtle);
+    color: var(--color-success);
+}
+
+.badgeDismissed {
+    background: var(--color-danger-subtle);
+    color: var(--color-danger);
+}

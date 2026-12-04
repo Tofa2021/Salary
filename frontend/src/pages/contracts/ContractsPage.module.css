@@ -1,0 +1,16 @@
+@import '../../styles/list-page.module.css';
+
+.badgeActive {
+    background: var(--color-success-subtle);
+    color: var(--color-success);
+}
+
+.badgeExpired {
+    background: var(--color-warning-subtle, #fef3c7);
+    color: var(--color-warning, #b45309);
+}
+
+.badgeTerminated {
+    background: var(--color-danger-subtle);
+    color: var(--color-danger);
+}

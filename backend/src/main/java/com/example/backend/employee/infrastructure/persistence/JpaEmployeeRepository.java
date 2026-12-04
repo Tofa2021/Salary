@@ -1,0 +1,114 @@
+package com.example.backend.employee.infrastructure.persistence;
+
+import com.example.backend.employee.domain.model.Employee;
+import com.example.backend.employee.domain.port.EmployeeRepository;
+import com.example.backend.employee.infrastructure.persistence.model.EmployeeJpaEntity;
+import com.example.backend.shared.pagination.PageRequest;
+import com.example.backend.shared.pagination.PageResult;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+@RequiredArgsConstructor
+public class JpaEmployeeRepository implements EmployeeRepository {
+    private final SpringDataEmployeeRepository springDataEmployeeRepository;
+
+    @Override
+    public boolean existsByPersonnelNumber(String personnelNumber) {
+        return springDataEmployeeRepository.existsByPersonnelNumber(personnelNumber);
+    }
+
+    @Override
+    public Optional<Employee> findByPersonnelNumber(String personnelNumber) {
+        return springDataEmployeeRepository.findByPersonnelNumber(personnelNumber).map(this::toDomain);
+    }
+
+    @Override
+    public PageResult<Employee> findAll(PageRequest pageRequest) {
+        Page<EmployeeJpaEntity> page = springDataEmployeeRepository.findAll(toPageable(pageRequest));
+        return toPageResult(page);
+    }
+
+    @Override
+    public PageResult<Employee> findByDepartmentId(Long departmentId, PageRequest pageRequest) {
+        Page<EmployeeJpaEntity> page = springDataEmployeeRepository.findByDepartmentId(departmentId, toPageable(pageRequest));
+        return toPageResult(page);
+    }
+
+    @Override
+    public void delete(Employee employee) {
+        if (employee != null && employee.getId() != null) {
+            springDataEmployeeRepository.deleteById(employee.getId());
+        }
+    }
+
+    @Override
+    public Optional<Employee> findById(Long id) {
+        return springDataEmployeeRepository.findById(id).map(this::toDomain);
+    }
+
+    @Override
+    public Employee save(Employee employee) {
+        EmployeeJpaEntity saved = springDataEmployeeRepository.save(toEntity(employee));
+        return toDomain(saved);
+    }
+
+    @Override
+    public boolean existsById(Long employeeId) {
+        return springDataEmployeeRepository.existsById(employeeId);
+    }
+
+    @Override
+    public boolean existsByDepartmentId(Long departmentId) {
+        return springDataEmployeeRepository.existsByDepartmentId(departmentId);
+    }
+
+    private Pageable toPageable(PageRequest request) {
+        return org.springframework.data.domain.PageRequest.of(request.page(), request.size());
+    }
+
+    private PageResult<Employee> toPageResult(Page<EmployeeJpaEntity> page) {
+        return new PageResult<>(
+                page.getContent().stream().map(this::toDomain).toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements()
+        );
+    }
+
+    private Employee toDomain(EmployeeJpaEntity jpaEntity) {
+        return Employee.rehydrate(
+                jpaEntity.getId(),
+                jpaEntity.getPersonnelNumber(),
+                jpaEntity.getSurname(),
+                jpaEntity.getName(),
+                jpaEntity.getMiddleName(),
+                jpaEntity.getBirthDate(),
+                jpaEntity.getHireDate(),
+                jpaEntity.getDismissalDate(),
+                jpaEntity.getGender(),
+                jpaEntity.getDependentChildrenCount(),
+                jpaEntity.isDisabled()
+        );
+    }
+
+    private EmployeeJpaEntity toEntity(Employee employee) {
+        EmployeeJpaEntity jpaEntity = new EmployeeJpaEntity();
+        jpaEntity.setId(employee.getId());
+        jpaEntity.setPersonnelNumber(employee.getPersonnelNumber());
+        jpaEntity.setSurname(employee.getSurname());
+        jpaEntity.setName(employee.getName());
+        jpaEntity.setMiddleName(employee.getMiddleName());
+        jpaEntity.setBirthDate(employee.getBirthDate());
+        jpaEntity.setHireDate(employee.getHireDate());
+        jpaEntity.setDismissalDate(employee.getDismissalDate());
+        jpaEntity.setGender(employee.getGender());
+        jpaEntity.setDependentChildrenCount(employee.getDependentChildrenCount());
+        jpaEntity.setDisabled(employee.isDisabled());
+        return jpaEntity;
+    }
+}

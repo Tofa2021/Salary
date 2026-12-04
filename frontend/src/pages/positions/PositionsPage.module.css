@@ -1,0 +1,11 @@
+@import '../../styles/list-page.module.css';
+
+.nameCell {
+    font-weight: var(--font-weight-medium);
+}
+
+.reqCell {
+    max-width: 420px;
+    color: var(--color-text-secondary);
+    white-space: pre-line;
+}
