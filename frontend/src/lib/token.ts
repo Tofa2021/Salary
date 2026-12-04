@@ -18,18 +18,35 @@ function otherStorage(storage: Storage): Storage {
     return storage === sessionStorage ? localStorage : sessionStorage;
 }
 
+let tauriSessionMode = false;
+let tauriMemAccess: string | null = null;
+let tauriMemRefresh: string | null = null;
+
 export const tokenStorage = {
-    setRememberMe(remember: boolean): void {
+    async setRememberMe(remember: boolean): Promise<void> {
         localStorage.setItem(MODE_KEY, remember ? 'local' : 'session');
+        if (!isTauri()) {
+            return;
+        }
+        tauriSessionMode = !remember;
+        tauriMemAccess = null;
+        tauriMemRefresh = null;
+        if (!remember) {
+            await invoke('delete_tokens');
+        }
     },
     async getAccess(): Promise<string | null> {
         if (isTauri()) {
-            return invoke<string | null>('get_access_token');
+            return tauriSessionMode ? tauriMemAccess : invoke<string | null>('get_access_token');
         }
         return activeStorage().getItem(ACCESS_KEY);
     },
     async setAccess(token: string): Promise<void> {
         if (isTauri()) {
+            if (tauriSessionMode) {
+                tauriMemAccess = token;
+                return;
+            }
             await invoke('save_access_token', { token });
             return;
         }
@@ -40,12 +57,16 @@ export const tokenStorage = {
 
     async getRefresh(): Promise<string | null> {
         if (isTauri()) {
-            return invoke<string | null>('get_refresh_token');
+            return tauriSessionMode ? tauriMemRefresh : invoke<string | null>('get_refresh_token');
         }
         return activeStorage().getItem(REFRESH_KEY);
     },
     async setRefresh(token: string): Promise<void> {
         if (isTauri()) {
+            if (tauriSessionMode) {
+                tauriMemRefresh = token;
+                return;
+            }
             await invoke('save_refresh_token', { token });
             return;
         }
@@ -55,6 +76,9 @@ export const tokenStorage = {
     },
 
     async clear(): Promise<void> {
+        tauriMemAccess = null;
+        tauriMemRefresh = null;
+        tauriSessionMode = false;
         if (isTauri()) {
             await invoke('delete_tokens');
             return;

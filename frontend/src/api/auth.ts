@@ -9,8 +9,8 @@ export interface LoginWithRemember extends LoginRequest {
 
 export async function login(request: LoginWithRemember): Promise<AuthResponse> {
     const { remember = true, ...credentials } = request;
-    tokenStorage.setRememberMe(remember);
-    const { data } = await api.post<AuthResponse>('/auth/login', request);
+    const { data } = await api.post<AuthResponse>('/auth/login', credentials);
+    await tokenStorage.setRememberMe(remember);
     await tokenStorage.setAccess(data.accessToken);
     await tokenStorage.setRefresh(data.refreshToken);
     return data;
