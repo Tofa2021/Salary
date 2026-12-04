@@ -4,10 +4,7 @@ import lombok.Getter;
 
 @Getter
 public enum TimeSheetEntryType {
-    REGULAR(false),
-    OVERTIME(false),
-    NIGHT(false),
-    HOLIDAY(false),
+    WORK(false),
     SICK(true),
     VACATION(true),
     DAY_OFF(true);
@@ -23,5 +20,9 @@ public enum TimeSheetEntryType {
             throw new IllegalArgumentException("TimeSheetEntryType is required");
         }
         return valueOf(value.trim().toUpperCase());
+    }
+
+    public boolean isWorking() {
+        return !absence;
     }
 }

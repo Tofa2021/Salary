@@ -4,6 +4,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { logout } from '../../api/auth';
 import { useToast } from '../ui';
 import styles from './Header.module.css';
+import { useAuthStore } from '../../store/auth';
 
 interface HeaderProps {
     title?: string;
@@ -15,6 +16,7 @@ interface HeaderProps {
 export function Header({ title, username, role, onOpenSidebar }: HeaderProps) {
     const navigate = useNavigate();
     const toast = useToast();
+    const clearAuth = useAuthStore((s) => s.clear);
     const [menuOpen, setMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -41,8 +43,9 @@ export function Header({ title, username, role, onOpenSidebar }: HeaderProps) {
         try {
             await logout();
         } catch {
-            // TODO просто идём на логин
+            // TODO clear session server is unavailable
         }
+        clearAuth();
         toast.show({ title: 'Вы вышли из аккаунта', variant: 'info' });
         navigate('/login', { replace: true });
     }

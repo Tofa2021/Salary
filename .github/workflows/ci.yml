@@ -34,3 +34,24 @@ jobs:
           DOCKER_API_VERSION: "1.44"
           TESTCONTAINERS_RYUK_DISABLED: "true"
           TESTCONTAINERS_DOCKER_CLIENT_STRATEGY: "org.testcontainers.dockerclient.UnixSocketClientProviderStrategy"
+
+  check-fixme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for FIXME
+        run: |
+          if grep -rn \
+               --include='*.java' \
+               --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' \
+               --exclude-dir=node_modules \
+               --exclude-dir=target \
+               --exclude-dir=dist \
+               --exclude-dir=build \
+               --exclude-dir=coverage \
+               'FIXME' .; then
+            echo "::error::Найден FIXME в коде. Уберите перед мержем."
+            exit 1
+          fi

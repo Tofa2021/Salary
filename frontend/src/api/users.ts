@@ -32,3 +32,7 @@ export async function updateUserRole(id: number, body: UpdateRoleCommand): Promi
 export async function changeUserPassword(id: number, body: ChangePasswordCommand): Promise<void> {
     await api.patch(`${BASE}/${id}/password`, body);
 }
+
+export async function deleteUser(id: number): Promise<void> {
+    await api.delete(`${BASE}/${id}`);
+}

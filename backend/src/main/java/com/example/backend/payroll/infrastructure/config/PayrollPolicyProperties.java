@@ -17,20 +17,20 @@ public class PayrollPolicyProperties {
     @Getter
     @Setter
     public static class Overtime {
-        private BigDecimal firstTwoMultiplier;
+        private BigDecimal firstTwoSurchargeMultiplier;
 
-        private BigDecimal subsequentMultiplier;
+        private BigDecimal subsequentSurchargeMultiplier;
     }
 
     @Getter
     @Setter
     public static class NightShift {
-        private BigDecimal nightRatePercent;
+        private BigDecimal nightSurchargeMultiplier;
     }
 
     @Getter
     @Setter
     public static class Holiday {
-        private BigDecimal multiplier;
+        private BigDecimal surchargeMultiplier;
     }
 }

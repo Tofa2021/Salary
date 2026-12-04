@@ -26,6 +26,7 @@ import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.*;
 import com.example.backend.payroll.domain.shared.model.Period;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
@@ -42,10 +43,6 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Интеграционные тесты расчёта ЗП: реальные калькуляторы, без моков формул.
- * Эталонные числа посчитаны вручную (см. комментарии в каждом тесте).
- */
 class PayrollCalculationIntegrationTest {
 
     private static final Currency BYN = Currency.getInstance("BYN");
@@ -58,7 +55,6 @@ class PayrollCalculationIntegrationTest {
     private static final DateRange OCT_2026 = new DateRange(
             LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
 
-    // --- реальные калькуляторы (без моков) ---
     private final BasePayResolver basePayResolver = new BasePayResolver(List.of(
             new MonthlySalaryBasePayPolicy(),
             new HourlyRateBasePayPolicy(),
@@ -67,9 +63,9 @@ class PayrollCalculationIntegrationTest {
             new CommissionBasePayPolicy()
     ));
     private final AccrualCalculator accrual = new AccrualCalculator(
-            new OvertimePolicy(new BigDecimal("1.5"), new BigDecimal("2.0")),
-            new NightShiftPolicy(Percentage.of(20)),
-            new HolidayPolicy(new BigDecimal("2.0")),
+            new OvertimePolicy(new BigDecimal("0.5"), new BigDecimal("1.0")),
+            new NightShiftPolicy(new BigDecimal("0.2")),
+            new HolidayPolicy(new BigDecimal("1.0")),
             new BonusPolicy()
     );
     private final StatutoryCalculator statutory =
@@ -82,26 +78,19 @@ class PayrollCalculationIntegrationTest {
     private final PayrollCalculator calculator = new PayrollCalculator(
             basePayResolver, accrual, statutory, deduction, net, employer);
 
-    // =====================================================================
-    // Хелперы
-    // =====================================================================
-
     private static Money byn(String amount) {
         return Money.of(new BigDecimal(amount), BYN);
     }
 
-    private static HoursSummary hours(String regular, String overtime, String night, String holiday) {
-        return HoursSummary.of(Map.of(
-                HourType.REGULAR, new BigDecimal(regular),
-                HourType.OVERTIME, new BigDecimal(overtime),
-                HourType.NIGHT, new BigDecimal(night),
-                HourType.HOLIDAY, new BigDecimal(holiday)
+    private static HoursSummary hours(String total, String overtimeInFirstTwo, String overtimeAfterFirstTwo, String night, String holiday) {
+        return new HoursSummary(new BigDecimal(total), Map.of(
+                SurchargeHourType.OVERTIME_FIRST_TWO, new BigDecimal(overtimeInFirstTwo),
+                SurchargeHourType.OVERTIME_SUBSEQUENT, new BigDecimal(overtimeAfterFirstTwo),
+                SurchargeHourType.NIGHT, new BigDecimal(night),
+                SurchargeHourType.HOLIDAY, new BigDecimal(holiday)
         ));
     }
 
-    /**
-     * Период действия правил: заведомо покрывает октябрь 2026.
-     */
     private static DateRange activeRange() {
         return new DateRange(LocalDate.of(2020, 1, 1), LocalDate.of(2030, 12, 31));
     }
@@ -124,6 +113,18 @@ class PayrollCalculationIntegrationTest {
 
     private static EmployerContribution fszn34() {
         return EmployerContribution.create("FSZN_EMPLOYER", Percentage.of(34), activeRange());
+    }
+
+    private static TaxReliefInput taxReliefInput(int childrenCount) {
+        Money zero = Money.zero(BYN);
+        return new TaxReliefInput(
+                Money.of(216, BYN),
+                Money.of(1308, BYN),
+                false,
+                Math.max(0, childrenCount),
+                Money.of(120, BYN),
+                zero
+        );
     }
 
     private static PayrollInput input(
@@ -156,6 +157,7 @@ class PayrollCalculationIntegrationTest {
                 bonuses,
                 tax,
                 social,
+                taxReliefInput(0),
                 deductions,
                 employerContribs,
                 CLOCK
@@ -177,7 +179,7 @@ class PayrollCalculationIntegrationTest {
             // employerCost = 1999.20 + 679.73 = 2678.93
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("11.90"), BigDecimal.ONE,
-                    hours("168", "0", "0", "0"), null, null, null,
+                    hours("168", "0", "0", "0", "0"), null, null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
@@ -203,23 +205,24 @@ class PayrollCalculationIntegrationTest {
         @Test
         void overtime_only() {
             // base = 100 × 160 = 16000
-            // overtime 2ч = 100 × 1.5 × 2 = 300
-            // gross = 16300
-            // tax = 16300 × 13% = 2119.00
-            // social = 163.00
-            // net = 16300 - 2119 - 163 = 14018.00
-            // employer = 16300 × 34% = 5542.00
-            // employerCost = 16300 + 5542 = 21842.00
+            // overtime 2ч (first two) = 100 × 0.5 × 2 = 100
+            // gross = 16100
+            // tax = 16100 × 13% = 2093.00
+            // social = 16100 × 1% = 161.00
+            // withholdings = 2093.00 + 161.00 = 2254.00
+            // net = 16100.00 - 2254.00 = 13846.00
+            // employer = 16100 × 34% = 5474.00
+            // employerCost = 16100 + 5474 = 21574.00
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "2", "0", "0"), null, null, null,
+                    hours("160", "2", "0", "0", "0"), null, null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
-            assertThat(p.getGross()).isEqualTo(byn("16300.00"));
-            assertThat(p.getWithholdings()).isEqualTo(byn("2282.00"));
-            assertThat(p.getNet()).isEqualTo(byn("14018.00"));
-            assertThat(p.getEmployerCost()).isEqualTo(byn("21842.00"));
+            assertThat(p.getGross()).isEqualTo(byn("16100.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("2254.00"));
+            assertThat(p.getNet()).isEqualTo(byn("13846.00"));
+            assertThat(p.getEmployerCost()).isEqualTo(byn("21574.00"));
             assertThat(p.getLines()).extracting(PayrollLine::type)
                     .containsExactly(
                             PayrollLineType.BASE,
@@ -232,42 +235,44 @@ class PayrollCalculationIntegrationTest {
 
         @Test
         void overtime_above_two_hours_uses_subsequent_multiplier() {
-            // overtime 4ч = 100 × 1.5 × 2 + 100 × 2.0 × 2 = 300 + 400 = 700
-            // base = 100 × 160 = 16000 → gross = 16700
+            // firstTwo 2ч = 100 × 0.5 × 2 = 100
+            // subsequent 2ч = 100 × 1.0 × 2 = 200
+            // base = 100 × 160 = 16000 -> gross = 16300
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "4", "0", "0"), null, null, null,
+                    hours("160", "2", "2", "0", "0"), null, null, null,
                     List.of(), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
-            assertThat(p.getGross()).isEqualTo(byn("16700.00"));
+            assertThat(p.getGross()).isEqualTo(byn("16300.00"));
             assertThat(p.getLines())
                     .filteredOn(l -> l.type() == PayrollLineType.OVERTIME)
                     .extracting(PayrollLine::amount)
-                    .containsExactly(byn("700.00"));
+                    .containsExactly(byn("100.00"), byn("200.00"));
         }
 
         @Test
         void night_and_holiday_combined() {
             // base = 100 × 160 = 16000
-            // night 10ч = 100 × 10 × 20% = 200
-            // holiday 8ч = 100 × 8 × 2.0 = 1600
-            // gross = 17800
-            // tax = 17800 × 13% = 2314.00
-            // social = 178.00
-            // net = 17800 - 2314 - 178 = 15308.00
-            // employer = 17800 × 34% = 6052.00
-            // employerCost = 17800 + 6052 = 23852.00
+            // night 10ч = 100 × 10 × 0.20 = 200
+            // holiday 8ч = 100 × 8 × 1.0 = 800
+            // gross = 17000
+            // tax = 17000 × 13% = 2210.00
+            // social = 170.00
+            // withholdings = 2210.00 + 170.00 = 2380.00
+            // net = 17000 - 2210 - 170 = 14620.00
+            // employer = 17000 × 34% = 5780.00
+            // employerCost = 17000 + 5780 = 22780.00
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "0", "10", "8"), null, null, null,
+                    hours("160", "0", "0", "10", "8"), null, null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
-            assertThat(p.getGross()).isEqualTo(byn("17800.00"));
-            assertThat(p.getWithholdings()).isEqualTo(byn("2492.00"));
-            assertThat(p.getNet()).isEqualTo(byn("15308.00"));
-            assertThat(p.getEmployerCost()).isEqualTo(byn("23852.00"));
+            assertThat(p.getGross()).isEqualTo(byn("17000.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("2380.00"));
+            assertThat(p.getNet()).isEqualTo(byn("14620.00"));
+            assertThat(p.getEmployerCost()).isEqualTo(byn("22780.00"));
             assertThat(p.getLines()).extracting(PayrollLine::type)
                     .contains(PayrollLineType.NIGHT, PayrollLineType.HOLIDAY);
         }
@@ -284,7 +289,7 @@ class PayrollCalculationIntegrationTest {
             // employer = 1088.00, cost = 4288.00
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("3200"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
@@ -301,7 +306,7 @@ class PayrollCalculationIntegrationTest {
             // employer = 765.00, cost = 3015.00
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("3000"), BigDecimal.ONE,
-                    hours("120", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("120", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
@@ -315,7 +320,7 @@ class PayrollCalculationIntegrationTest {
             // ratio = min(200/160, 1.0) = 1.0 → base = 3000
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("3000"), BigDecimal.ONE,
-                    hours("200", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("200", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -332,7 +337,7 @@ class PayrollCalculationIntegrationTest {
             // base = 1000 × 1.5 × (160/160) = 1500
             Payroll p = calculator.calculate(input(
                     PaymentSystem.TARIFF, byn("1000"), new BigDecimal("1.5"),
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -349,7 +354,7 @@ class PayrollCalculationIntegrationTest {
             // base = 4.20 × 250 = 1050
             Payroll p = calculator.calculate(input(
                     PaymentSystem.PIECEWORK, byn("4.20"), BigDecimal.ONE,
-                    hours("100", "0", "0", "0"), null,
+                    hours("100", "0", "0", "0", "0"), null,
                     new WorkVolumeSummary(CONTRACT_ID, OCT_2026, new BigDecimal("250")),
                     null,
                     List.of(), List.of(), incomeTax0(), socialEmployee0(), List.of()
@@ -390,7 +395,7 @@ class PayrollCalculationIntegrationTest {
                     LocalDate.of(2020, 1, 1), LocalDate.of(2030, 12, 31));
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), null, null, null,
+                    hours("160", "0", "0", "0", "0"), null, null, null,
                     List.of(fixed), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -407,7 +412,7 @@ class PayrollCalculationIntegrationTest {
                     LocalDate.of(2020, 1, 1), LocalDate.of(2030, 12, 31));
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("1000"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(pct), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -423,7 +428,7 @@ class PayrollCalculationIntegrationTest {
                     LocalDate.of(2020, 1, 1), LocalDate.of(2020, 12, 31));
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), null, null, null,
+                    hours("160", "0", "0", "0", "0"), null, null, null,
                     List.of(expired), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -444,8 +449,8 @@ class PayrollCalculationIntegrationTest {
                     CONTRACT_ID, EMPLOYEE_ID, BYN,
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE, null,
                     Period.of(2026, 3),
-                    hours("160", "0", "0", "0"), null, null, null,
-                    List.of(quarterly), incomeTax0(), socialEmployee0(), List.of(), List.of(), CLOCK);
+                    hours("160", "0", "0", "0", "0"), null, null, null,
+                    List.of(quarterly), incomeTax0(), socialEmployee0(), taxReliefInput(0), List.of(), List.of(), CLOCK);
             assertThat(calculator.calculate(march).getLines())
                     .extracting(PayrollLine::code)
                     .contains("BONUS_FIXED");
@@ -454,8 +459,8 @@ class PayrollCalculationIntegrationTest {
                     CONTRACT_ID, EMPLOYEE_ID, BYN,
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE, null,
                     Period.of(2026, 4),
-                    hours("160", "0", "0", "0"), null, null, null,
-                    List.of(quarterly), incomeTax0(), socialEmployee0(), List.of(), List.of(), CLOCK);
+                    hours("160", "0", "0", "0", "0"), null, null, null,
+                    List.of(quarterly), incomeTax0(), socialEmployee0(), taxReliefInput(0), List.of(), List.of(), CLOCK);
             assertThat(calculator.calculate(april).getLines())
                     .extracting(PayrollLine::code)
                     .doesNotContain("BONUS_FIXED");
@@ -476,7 +481,7 @@ class PayrollCalculationIntegrationTest {
                     null, byn("120"), null, activeRange());
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("2000"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(ins), incomeTax13(), socialEmployee1(), List.of()
             ));
 
@@ -498,7 +503,7 @@ class PayrollCalculationIntegrationTest {
                     activeRange());
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("2000"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(alimony), incomeTax13(), socialEmployee1(), List.of()
             ));
 
@@ -519,7 +524,7 @@ class PayrollCalculationIntegrationTest {
                     "INCOME_TAX", Percentage.of(13), byn("600"), activeRange());
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("2500"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), withThreshold, socialEmployee1(), List.of()
             ));
 
@@ -536,7 +541,7 @@ class PayrollCalculationIntegrationTest {
         void zero_hours_gives_zero_gross() {
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("0", "0", "0", "0"), null, null, null,
+                    hours("0", "0", "0", "0", "0"), null, null, null,
                     List.of(), List.of(), incomeTax13(), socialEmployee1(), List.of()
             ));
 
@@ -550,7 +555,7 @@ class PayrollCalculationIntegrationTest {
         void zero_tax_and_social_gives_net_equal_gross() {
             Payroll p = calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("1000"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(), incomeTax0(), socialEmployee0(), List.of()
             ));
 
@@ -569,7 +574,7 @@ class PayrollCalculationIntegrationTest {
 
             assertThatThrownBy(() -> calculator.calculate(input(
                     PaymentSystem.MONTHLY_SALARY, byn("1000"), BigDecimal.ONE,
-                    hours("160", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
                     List.of(), List.of(debt), incomeTax13(), socialEmployee1(), List.of()
             ))).isInstanceOf(InvalidNetException.class);
         }
@@ -582,17 +587,18 @@ class PayrollCalculationIntegrationTest {
         @Test
         void hourly_overtime_night_holiday_bonus_tax_social_employer() {
             // base     = 100 × 160 = 16000
-            // overtime = 100 × 1.5 × 2 + 100 × 2.0 × 2 = 700
-            // night    = 100 × 10 × 20% = 200
-            // holiday  = 100 × 8 × 2.0 = 1600
+            // overtime = 100 × 0.5 × 2 + 100 × 1.0 × 2 = 300
+            // night    = 100 × 10 × 0.2 = 200
+            // holiday  = 100 × 8 × 1.0 = 800
             // bonus fixed = 500
-            // gross = 16000 + 700 + 200 + 1600 + 500 = 19000
-            // tax = 19000 × 13% = 2470
-            // social = 190
+            // gross = 16000 + 300 + 200 + 800 + 500 = 17800
+            // tax = 17800 × 13% = 2314
+            // social = 178
+            // withholdings = 2314 + 178 = 2492
             // deductions = 0
-            // net = 19000 - 2470 - 190 = 16340
-            // employer = 19000 × 34% = 6460
-            // employerCost = 19000 + 6460 = 25460
+            // net = 17800 - 2314 - 178 = 15308
+            // employer = 17800 × 34% = 6052
+            // employerCost = 17800 + 6052 = 23852
             BonusRule fixed = BonusRule.create(
                     "Fixed", BonusType.FIXED, BonusPeriodicity.MONTHLY,
                     byn("500"), null, null, CONTRACT_ID, null,
@@ -600,17 +606,18 @@ class PayrollCalculationIntegrationTest {
 
             Payroll p = calculator.calculate(input(
                     PaymentSystem.HOURLY_RATE, byn("100"), BigDecimal.ONE,
-                    hours("160", "4", "10", "8"), null, null, null,
+                    hours("160", "2", "2", "10", "8"), null, null, null,
                     List.of(fixed), List.of(), incomeTax13(), socialEmployee1(), List.of(fszn34())
             ));
 
-            assertThat(p.getGross()).isEqualTo(byn("19000.00"));
-            assertThat(p.getWithholdings()).isEqualTo(byn("2660.00"));
-            assertThat(p.getNet()).isEqualTo(byn("16340.00"));
-            assertThat(p.getEmployerCost()).isEqualTo(byn("25460.00"));
+            assertThat(p.getGross()).isEqualTo(byn("17800.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("2492.00"));
+            assertThat(p.getNet()).isEqualTo(byn("15308.00"));
+            assertThat(p.getEmployerCost()).isEqualTo(byn("23852.00"));
             assertThat(p.getLines()).extracting(PayrollLine::type)
                     .containsExactly(
                             PayrollLineType.BASE,
+                            PayrollLineType.OVERTIME,
                             PayrollLineType.OVERTIME,
                             PayrollLineType.NIGHT,
                             PayrollLineType.HOLIDAY,
@@ -619,6 +626,58 @@ class PayrollCalculationIntegrationTest {
                             PayrollLineType.STATUTORY_WITHHOLDING,
                             PayrollLineType.EMPLOYER_CONTRIBUTION
                     );
+        }
+    }
+
+    @Nested
+    class TaxRelief {
+
+        @Test
+        void applies_self_and_children_deductions_when_gross_within_limit() {
+            // gross = 1000.00 (<= 1308.00)
+            // relief = 216.00 (self) + 2 * 120.00 (children) = 456.00
+            // taxableBase = 1000.00 - 456.00 = 544.00
+            // tax = 544.00 * 13% = 70.72
+            // social = 1000.00 * 1% = 10.00
+            // withholdings = 80.72, net = 919.28
+            PayrollInput reliefInput = new PayrollInput(
+                    CONTRACT_ID, EMPLOYEE_ID, BYN,
+                    PaymentSystem.MONTHLY_SALARY, byn("1000"), BigDecimal.ONE, null,
+                    Period.of(2026, 10),
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    List.of(), incomeTax13(), socialEmployee1(),
+                    taxReliefInput(2), List.of(), List.of(), CLOCK
+            );
+
+            Payroll p = calculator.calculate(reliefInput);
+
+            assertThat(p.getGross()).isEqualTo(byn("1000.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("80.72"));
+            assertThat(p.getNet()).isEqualTo(byn("919.28"));
+        }
+
+        @Test
+        void skips_self_deduction_above_limit_but_keeps_children_deduction() {
+            // gross = 2000.00 (> 1308.00) -> selfDeduction skipped
+            // relief = 2 * 120.00 = 240.00
+            // taxableBase = 2000.00 - 240.00 = 1760.00
+            // tax = 1760.00 * 13% = 228.80
+            // social = 2000.00 * 1% = 20.00
+            // withholdings = 248.80, net = 1751.20
+            PayrollInput reliefInput = new PayrollInput(
+                    CONTRACT_ID, EMPLOYEE_ID, BYN,
+                    PaymentSystem.MONTHLY_SALARY, byn("2000"), BigDecimal.ONE, null,
+                    Period.of(2026, 10),
+                    hours("160", "0", "0", "0", "0"), new BigDecimal("160"), null, null,
+                    List.of(), incomeTax13(), socialEmployee1(),
+                    taxReliefInput(2), List.of(), List.of(), CLOCK
+            );
+
+            Payroll p = calculator.calculate(reliefInput);
+
+            assertThat(p.getGross()).isEqualTo(byn("2000.00"));
+            assertThat(p.getWithholdings()).isEqualTo(byn("248.80"));
+            assertThat(p.getNet()).isEqualTo(byn("1751.20"));
         }
     }
 }

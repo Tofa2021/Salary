@@ -5,24 +5,21 @@ import { usePermission } from '../../hooks/usePermission';
 import {
     CreateEmploymentContractCommand,
     EmploymentContractResult,
+    TransferRequest,
     UpdateEmploymentContractCommand,
     contractsApi,
 } from '../../api/contracts';
 import { employeesApi } from '../../api/employees';
-import { ContractType, CONTRACT_TYPE_LABELS, RateType } from '../../types/common';
 import { ContractFormModal } from './ContractFormModal';
 import { ContractActionType, ContractActionsModal } from './ContractActionsModal';
 import styles from './ContractsPage.module.css';
+import { ContractType, ContractTypeLabels, PaymentSystem } from '../../types/contracts';
+import { listDepartments } from '../../api/departments';
+import { positionsApi } from '../../api/positions';
+import { TransferContractModal } from './TransferContractModal';
+import { formatDate } from '../../utils/formatDate';
 
-type ViewMode = 'expiring' | 'employee';
-
-const RATE_TYPE_LABELS: Record<string, string> = {
-    [RateType.MONTHLY]: 'Месячный оклад',
-    [RateType.HOURLY]: 'Почасовая оплата',
-    [RateType.DAILY]: 'Подённая оплата',
-    [RateType.PIECEWORK]: 'Сдельная оплата',
-    [RateType.COMMISSION]: 'Комиссионная',
-};
+type ViewMode = 'employee' | 'expiring';
 
 const STATUS_LABELS = {
     active: { label: 'Действует', className: styles.badgeActive },
@@ -34,7 +31,7 @@ export function ContractsPage() {
     const toast = useToast();
     const { canEdit } = usePermission('/contracts');
 
-    const [mode, setMode] = useState<ViewMode>('expiring');
+    const [mode, setMode] = useState<ViewMode>('employee');
     const [expiringDays, setExpiringDays] = useState(30);
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('');
 
@@ -52,6 +49,20 @@ export function ContractsPage() {
 
     const employees = employeesData?.items ?? [];
 
+    const { data: departmentsData } = useQuery({
+        queryKey: ['departments', 'all'],
+        queryFn: () => listDepartments({ page: 0, size: 50 }),
+    });
+
+    const departments = departmentsData?.items ?? [];
+
+    const { data: positionsData } = useQuery({
+        queryKey: ['positions', 'all'],
+        queryFn: () => positionsApi.list({ page: 0, size: 50 }),
+    });
+
+    const positions = positionsData?.content ?? [];
+
     const employeeMap = useMemo(() => {
         const map = new Map<number, string>();
         employees.forEach((emp) =>
@@ -66,6 +77,19 @@ export function ContractsPage() {
     const empIdNum = Number(selectedEmployeeId);
     const hasEmployeeSelected =
         selectedEmployeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+
+    const [transferContract, setTransferContract] = useState<EmploymentContractResult | null>(null);
+
+    const transferMutation = useMutation({
+        mutationFn: ({ id, payload }: { id: number; payload: TransferRequest }) =>
+            contractsApi.transfer(id, payload),
+        onSuccess: () => {
+            toast.show({ title: 'Договор переведён', variant: 'success' });
+            invalidateContracts();
+            setTransferContract(null);
+        },
+        onError: () => toast.show({ title: 'Не удалось перевести', variant: 'error' }),
+    });
 
     const {
         data: contracts = [],
@@ -110,6 +134,17 @@ export function ContractsPage() {
         onError: () => {
             toast.show({ title: 'Ошибка при обновлении договора', variant: 'error' });
         },
+    });
+
+    const promoteMutation = useMutation({
+        mutationFn: ({ id, date }: { id: number; date: string }) =>
+            contractsApi.promoteToMainJob(id, { effectiveDate: date }),
+        onSuccess: () => {
+            toast.show({ title: 'Договор стал основным', variant: 'success' });
+            invalidateContracts();
+        },
+        onError: () =>
+            toast.show({ title: 'Не удалось изменить основной договор', variant: 'error' }),
     });
 
     const actionMutation = useMutation({
@@ -159,21 +194,13 @@ export function ContractsPage() {
             key: 'number',
             header: '№ Договора',
             render: (c) => {
-                const rateLabel =
-                    Number(c.baseSalary) > 0
-                        ? RATE_TYPE_LABELS[RateType.MONTHLY]
-                        : Number(c.hourlyRate) > 0
-                          ? RATE_TYPE_LABELS[RateType.HOURLY]
-                          : '—';
-
                 return (
                     <>
                         <div className="mono">{c.contractNumber}</div>
                         <div className={styles.subText}>
-                            {CONTRACT_TYPE_LABELS[c.contractType as ContractType] ?? c.contractType}
-                            {' • '}
-                            {rateLabel}
-                            {c.mainJob ? ' • Основной' : ' • Совместительство'}
+                            {ContractTypeLabels[c.contractType as ContractType] ?? c.contractType}
+                            {'   '}
+                            {c.mainJob ? 'Основной' : 'Совместительство'}
                         </div>
                     </>
                 );
@@ -182,16 +209,16 @@ export function ContractsPage() {
         {
             key: 'employee',
             header: 'Сотрудник',
-            render: (c) => employeeMap.get(c.employeeId) ?? `Сотрудник #${c.employeeId}`,
+            render: (c) => employeeMap.get(c.employeeId) ?? 'Сотрудник не найден',
         },
         {
             key: 'dates',
             header: 'Срок действия',
             render: (c) => (
                 <>
-                    <div>с {c.startDate}</div>
+                    <div>с {formatDate(c.startDate)}</div>
                     <div className={styles.subText}>
-                        {c.endDate ? `по ${c.endDate}` : 'Бессрочно'}
+                        {c.endDate ? `по ${formatDate(c.endDate)}` : 'Бессрочно'}
                     </div>
                 </>
             ),
@@ -200,20 +227,23 @@ export function ContractsPage() {
             key: 'payment',
             header: 'Оплата и норма',
             render: (c) => {
-                const salary = Number(c.baseSalary ?? 0);
-                const hourly = Number(c.hourlyRate ?? 0);
-                const bonus = Number(c.bonusPercent ?? 0);
-
-                let primary = '—';
-                if (salary > 0) primary = `Оклад: ${salary}`.trim();
-                else if (hourly > 0) primary = `Ставка: ${hourly}/ч`.trim();
+                let paymentText: string;
+                switch (c.paymentSystem) {
+                    case PaymentSystem.HOURLY_RATE:
+                        paymentText = `${c.rateAmount} руб/ч`;
+                        break;
+                    case PaymentSystem.MONTHLY_SALARY:
+                        paymentText = `${c.rateAmount} руб/месяц`;
+                        break;
+                    default:
+                        paymentText = '-';
+                        break;
+                }
 
                 return (
                     <>
-                        <div>{primary}</div>
-                        <div className={styles.subText}>
-                            Премия: {bonus}% • {c.workHoursPerWeek} ч/нед
-                        </div>
+                        <div>{paymentText}</div>
+                        <div className={styles.subText}>{c.workHoursPerWeek} ч/неделю</div>
                     </>
                 );
             },
@@ -262,6 +292,31 @@ export function ContractsPage() {
                                           </button>
                                           <button
                                               type="button"
+                                              className={styles.actionBtn}
+                                              onClick={() => setTransferContract(c)}
+                                          >
+                                              Перевести
+                                          </button>
+                                          <button
+                                              type="button"
+                                              className={styles.actionBtn}
+                                              onClick={() => {
+                                                  const date = new Date()
+                                                      .toISOString()
+                                                      .slice(0, 10);
+                                                  if (
+                                                      window.confirm(
+                                                          `Сделать договор № ${c.contractNumber} основным с ${date}?`
+                                                      )
+                                                  ) {
+                                                      promoteMutation.mutate({ id: c.id, date });
+                                                  }
+                                              }}
+                                          >
+                                              Сделать основным
+                                          </button>
+                                          <button
+                                              type="button"
                                               className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
                                               onClick={() =>
                                                   setActionState({
@@ -305,17 +360,6 @@ export function ContractsPage() {
                         <button
                             type="button"
                             role="tab"
-                            aria-selected={mode === 'expiring'}
-                            className={`${styles.tabBtn} ${
-                                mode === 'expiring' ? styles.tabBtnActive : ''
-                            }`}
-                            onClick={() => setMode('expiring')}
-                        >
-                            Истекающие договоры
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
                             aria-selected={mode === 'employee'}
                             className={`${styles.tabBtn} ${
                                 mode === 'employee' ? styles.tabBtnActive : ''
@@ -323,6 +367,17 @@ export function ContractsPage() {
                             onClick={() => setMode('employee')}
                         >
                             По сотруднику
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={mode === 'expiring'}
+                            className={`${styles.tabBtn} ${
+                                mode === 'expiring' ? styles.tabBtnActive : ''
+                            }`}
+                            onClick={() => setMode('expiring')}
+                        >
+                            Истекающие договоры
                         </button>
                     </div>
 
@@ -387,6 +442,8 @@ export function ContractsPage() {
                 open={formModalOpen}
                 contract={editingContract}
                 employees={employees}
+                departments={departments}
+                positions={positions}
                 defaultEmployeeId={hasEmployeeSelected ? empIdNum : null}
                 loading={createMutation.isPending || updateMutation.isPending}
                 onClose={() => {
@@ -411,6 +468,20 @@ export function ContractsPage() {
                         type: actionState.type,
                         date,
                     });
+                }}
+            />
+
+            <TransferContractModal
+                key={transferContract?.id ?? 'closed'}
+                open={Boolean(transferContract)}
+                contract={transferContract}
+                departments={departments}
+                positions={positions}
+                loading={transferMutation.isPending}
+                onClose={() => setTransferContract(null)}
+                onConfirm={(payload) => {
+                    if (!transferContract) return;
+                    transferMutation.mutate({ id: transferContract.id, payload });
                 }}
             />
         </div>

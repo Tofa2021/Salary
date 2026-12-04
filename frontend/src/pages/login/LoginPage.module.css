@@ -1,5 +1,6 @@
 .page {
-    min-height: 100vh;
+    height: 100%;
+    overflow-y: auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
     background: var(--color-bg);
@@ -75,6 +76,7 @@
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
     margin-bottom: var(--space-4);
+    color: rgba(255, 255, 255, 1);
 }
 
 .brandSubtitle {

@@ -52,10 +52,9 @@ public class EmployeeQueryService {
                 employee.getSurname(),
                 employee.getName(),
                 employee.getMiddleName(),
-                employee.getEmail(),
-                employee.getPhone(),
                 employee.getHireDate(),
-                employee.getDismissalDate()
+                employee.getDismissalDate(),
+                employee.getDependentChildrenCount()
         );
     }
 }

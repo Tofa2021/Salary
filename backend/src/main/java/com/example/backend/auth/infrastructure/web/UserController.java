@@ -44,4 +44,10 @@ public class UserController {
         userFacade.changePassword(id, request);
         return ResponseEntity.noContent().build();
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        userFacade.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

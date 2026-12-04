@@ -1,24 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, DataTable, DataTableColumn, Select, useToast } from '../../../components/ui';
+import {
+    Button,
+    DataTable,
+    DataTableColumn,
+    Input,
+    Select,
+    useToast,
+} from '../../../components/ui';
 import { usePermission } from '../../../hooks/usePermission';
 import {
     CreateStatutoryRateRequest,
     StatutoryRateResult,
     statutoryRatesApi,
 } from '../../../api/statutory-rates';
-import { formatDateRange } from '../../../utils/formatDateRange';
 import {
     STATUTORY_RATE_OPTIONS,
     StatutoryRateFormData,
     StatutoryRateFormModal,
 } from './StatutoryRateFormModal';
 import styles from './StatutoryRatesPage.module.css';
-import { percentage } from '../../../types/percentage';
+import { formatDateRange } from '../../../utils/formatDate';
 
 const CODE_LABELS: Record<string, string> = {
-    INCOME_TAX: 'Подоходный налог (INCOME_TAX)',
-    SOCIAL_EMPLOYEE: 'Взнос в ФСЗН с работника (SOCIAL_EMPLOYEE)',
+    INCOME_TAX: 'Подоходный налог',
+    SOCIAL_EMPLOYEE: 'Взнос в ФСЗН с работника',
 };
 
 export function StatutoryRatesPage() {
@@ -27,19 +33,18 @@ export function StatutoryRatesPage() {
     const { canEdit } = usePermission('/payrolls/statutory-rates');
 
     const [selectedCode, setSelectedCode] = useState<string>('INCOME_TAX');
-    const [page, setPage] = useState(0);
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [editing, setEditing] = useState<StatutoryRateResult | null>(null);
 
     const {
-        data: pageData,
+        data: ratesList = [],
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['statutory-rates', selectedCode, page],
-        queryFn: () => statutoryRatesApi.list(selectedCode, { page, size: 20 }),
+        queryKey: ['statutory-rates', selectedCode],
+        queryFn: async () =>
+            (await statutoryRatesApi.list(selectedCode, { page: 0, size: 50 })).items ?? [],
     });
-    const rates = pageData?.items ?? [];
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['statutory-rates'] });
 
@@ -58,9 +63,11 @@ export function StatutoryRatesPage() {
             await statutoryRatesApi.changeRate(id, {
                 rate: payload.rate,
                 threshold: payload.threshold,
-                currency: payload.threshold != null ? payload.currency : null,
             });
-            return statutoryRatesApi.changePeriod(id, { validPeriod: payload.validPeriod });
+            return statutoryRatesApi.changePeriod(id, {
+                validPeriodStart: payload.validPeriod.from,
+                validPeriodEnd: payload.validPeriod.to,
+            });
         },
         onSuccess: () => {
             toast.show({ title: 'Ставка обновлена', variant: 'success' });
@@ -94,12 +101,12 @@ export function StatutoryRatesPage() {
         {
             key: 'threshold',
             header: 'Порог',
-            render: (r) => (r.threshold != null ? `${r.threshold} ${r.currency ?? 'BYN'}` : '—'),
+            render: (r) => (r.threshold != null ? `${r.threshold}` : '—'),
         },
         {
             key: 'period',
             header: 'Период',
-            render: (r) => formatDateRange(r.validPeriod),
+            render: (r) => formatDateRange({ from: r.from, to: r.to }),
         },
         ...(canEdit
             ? [
@@ -144,15 +151,14 @@ export function StatutoryRatesPage() {
         <div className={styles.page}>
             <div className={styles.toolbar}>
                 <div className={styles.controls}>
-                    <h2 className={styles.title}>Обязательные ставки и налоги</h2>
-                    <Select
-                        value={selectedCode}
-                        onChange={(e) => {
-                            setSelectedCode(e.target.value);
-                            setPage(0);
-                        }}
-                        options={STATUTORY_RATE_OPTIONS}
-                    />
+                    <div className={styles.filterSelectWrap}>
+                        <Select
+                            value={selectedCode}
+                            onChange={(e) => setSelectedCode(e.target.value)}
+                            options={STATUTORY_RATE_OPTIONS}
+                            aria-label="Вид ставки"
+                        />
+                    </div>
                 </div>
                 {canEdit && (
                     <Button
@@ -168,13 +174,13 @@ export function StatutoryRatesPage() {
 
             <DataTable
                 columns={columns}
-                data={rates}
+                data={ratesList}
                 rowKey={(r) => r.id}
                 minWidth={750}
                 isLoading={isLoading}
                 isError={isError}
                 loadingText="Загрузка ставок..."
-                emptyText="Ставок по выбранному коду пока нет"
+                emptyText="Ставок по выбранному виду пока нет"
             />
 
             <StatutoryRateFormModal

@@ -11,7 +11,7 @@ export const PERMISSIONS: Record<string, RoutePermission> = {
         edit: ['ANALYST', 'ACCOUNTANT', 'ADMIN'],
     },
     '/analytics': {
-        view: ['ANALYST', 'ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ANALYST', 'ACCOUNTANT', 'ADMIN'],
         edit: ['ANALYST', 'ACCOUNTANT'],
     },
     '/users': {
@@ -19,51 +19,47 @@ export const PERMISSIONS: Record<string, RoutePermission> = {
         edit: ['ADMIN'],
     },
     '/employees': {
-        view: ['HR', 'ADMIN', 'VIEWER'],
+        view: ['HR', 'ADMIN', 'ACCOUNTANT', 'TIMEKEEPER'],
         edit: ['HR', 'ADMIN'],
     },
     '/departments': {
-        view: ['HR', 'ADMIN', 'VIEWER'],
+        view: ['HR', 'ADMIN', 'ACCOUNTANT', 'TIMEKEEPER'],
         edit: ['HR', 'ADMIN'],
     },
     '/positions': {
-        view: ['HR', 'ADMIN', 'VIEWER'],
+        view: ['HR', 'ADMIN', 'ACCOUNTANT', 'TIMEKEEPER'],
         edit: ['HR', 'ADMIN'],
     },
     '/contracts': {
-        view: ['HR', 'ADMIN', 'VIEWER'],
+        view: ['HR', 'ADMIN', 'ACCOUNTANT', 'TIMEKEEPER'],
         edit: ['HR', 'ADMIN'],
     },
     '/timesheets': {
-        view: ['TIMEKEEPER', 'HR', 'ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['TIMEKEEPER', 'HR', 'ACCOUNTANT', 'ADMIN'],
         edit: ['TIMEKEEPER', 'ADMIN'],
     },
     '/payrolls': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/payrolls/bonus-rules': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/payrolls/deductions': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
-        edit: ['ACCOUNTANT', 'ADMIN'],
-    },
-    '/payrolls/tariff-rates': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/payrolls/employer-contributions': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/payrolls/work-norms': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/payrolls/statutory-rates': {
-        view: ['ACCOUNTANT', 'ADMIN', 'VIEWER'],
+        view: ['ACCOUNTANT', 'ADMIN', 'ANALYST'],
         edit: ['ACCOUNTANT', 'ADMIN'],
     },
     '/settings': {

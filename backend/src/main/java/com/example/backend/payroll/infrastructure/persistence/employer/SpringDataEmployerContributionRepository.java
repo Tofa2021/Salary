@@ -35,8 +35,7 @@ public interface SpringDataEmployerContributionRepository extends JpaRepository<
             SELECT COUNT(e) > 0 FROM EmployerContributionJpaEntity e
             WHERE e.code = :code
               AND (:excludeId IS NULL OR e.id <> :excludeId)
-              AND (:to IS NULL OR e.validFrom <= :to)
-              AND (e.validTo IS NULL OR e.validTo >= :from)
+              AND (CAST(:from AS LocalDate) IS NULL OR e.validTo IS NULL OR e.validTo >= CAST(:from AS LocalDate))
             """)
     boolean existsOverlapping(
             @Param("code") String code,

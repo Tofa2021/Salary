@@ -32,11 +32,6 @@ public class EmployeeService {
                 command.surname(),
                 command.name(),
                 command.middleName(),
-                command.passportSeries(),
-                command.passportNumber(),
-                command.identificationNumber(),
-                command.email(),
-                command.phone(),
                 command.gender(),
                 command.birthDate(),
                 command.hireDate(),
@@ -51,11 +46,7 @@ public class EmployeeService {
         Employee employee = findEmployee(id);
 
         employee.updatePersonalData(command.surname(), command.name(), command.middleName());
-        employee.updateContacts(command.email(), command.phone());
         employee.updateDocuments(
-                command.passportSeries(),
-                command.passportNumber(),
-                command.identificationNumber(),
                 command.birthDate(),
                 command.gender()
         );
@@ -118,10 +109,9 @@ public class EmployeeService {
                 employee.getSurname(),
                 employee.getName(),
                 employee.getMiddleName(),
-                employee.getEmail(),
-                employee.getPhone(),
                 employee.getHireDate(),
-                employee.getDismissalDate()
+                employee.getDismissalDate(),
+                employee.getDependentChildrenCount()
         );
     }
 }

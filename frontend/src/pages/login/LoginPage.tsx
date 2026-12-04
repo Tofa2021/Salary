@@ -95,8 +95,7 @@ export function LoginPage() {
                 <div className={styles.brandMiddle}>
                     <h1 className={styles.brandTitle}>Управление персоналом и расчётом зарплаты</h1>
                     <p className={styles.brandSubtitle}>
-                        Сотрудники, подразделения, трудовые договоры, табели, премии и удержания — в
-                        одном месте.
+                        Сотрудники, подразделения, трудовые договоры, табели, премии и удержания.
                     </p>
                 </div>
             </aside>

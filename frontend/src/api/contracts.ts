@@ -1,16 +1,19 @@
 import api from './client';
-import { ContractType, RateType } from '../types/common';
+import { ContractType } from '../types/contracts';
 
 export interface EmploymentContractResult {
     id: number;
     employeeId: number;
+    departmentId: number;
+    positionId: number;
     contractNumber: string;
     startDate: string;
     endDate: string | null;
+    terminationDate: string;
     contractType: string;
-    baseSalary: number;
-    hourlyRate: number;
-    bonusPercent: number;
+    employmentType: string;
+    paymentSystem: string;
+    rateAmount: number;
     workHoursPerWeek: number;
     mainJob: boolean;
     active: boolean;
@@ -18,22 +21,28 @@ export interface EmploymentContractResult {
 
 export interface CreateEmploymentContractCommand {
     employeeId: number;
+    departmentId: number;
+    positionId: number;
     contractNumber: string;
     startDate: string;
     endDate: string | null;
     contractType: ContractType;
-    baseSalary: number;
-    hourlyRate: number;
-    bonusPercent: number;
+    employmentType: string;
+    paymentSystem: string;
+    rateAmount: number;
     workHoursPerWeek: number;
     mainJob: boolean;
 }
 
 export interface UpdateEmploymentContractCommand {
-    baseSalary?: number;
-    hourlyRate?: number;
-    bonusPercent?: number;
+    paymentSystem?: string;
+    rateAmount?: number;
     workHoursPerWeek?: number;
+    employmentType?: string;
+}
+
+export interface PromoteToMainJobRequest {
+    effectiveDate: string;
 }
 
 export interface ExtendContractRequest {
@@ -42,6 +51,11 @@ export interface ExtendContractRequest {
 
 export interface TerminateContractRequest {
     terminationDate: string;
+}
+
+export interface TransferRequest {
+    newDepartmentId: number;
+    newPositionId: number;
 }
 
 export interface GetExpiringContractRequest {
@@ -61,14 +75,24 @@ export const contractsApi = {
             .get<EmploymentContractResult[]>(`${BASE}/by-employee/${employeeId}`)
             .then((r) => r.data),
 
+    transfer: (id: number, body: TransferRequest) =>
+        api.post<EmploymentContractResult>(`${BASE}/${id}/transfer`, body).then((r) => r.data),
+
     extend: (id: number, body: ExtendContractRequest) =>
         api.post<EmploymentContractResult>(`${BASE}/${id}/extend`, body).then((r) => r.data),
 
     terminate: (id: number, body: TerminateContractRequest) =>
         api.post<EmploymentContractResult>(`${BASE}/${id}/terminate`, body).then((r) => r.data),
 
+    promoteToMainJob: (id: number, body: PromoteToMainJobRequest) =>
+        api
+            .post<EmploymentContractResult>(`${BASE}/${id}/promote-to-main-job`, body)
+            .then((r) => r.data),
+
     getExpiring: (days: number) =>
-        api.get<EmploymentContractResult[]>(`${BASE}/expiring?days=${days}`).then((r) => r.data),
+        api
+            .get<EmploymentContractResult[]>(`${BASE}/expiring`, { params: { days } })
+            .then((r) => r.data),
 
     getActiveMain: (employeeId: number, date: string) =>
         api

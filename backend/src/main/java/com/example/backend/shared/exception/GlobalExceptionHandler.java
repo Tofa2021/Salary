@@ -1,5 +1,7 @@
 package com.example.backend.shared.exception;
 
+import com.example.backend.auth.domain.exception.InvalidCredentialsException;
+import com.example.backend.auth.domain.exception.TokenRevokedException;
 import com.example.backend.auth.domain.exception.UnauthorizedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -47,5 +49,29 @@ public class GlobalExceptionHandler {
         ErrorResponse response = ErrorResponse.of(exception, request.getDescription(false));
         response.setFields(fields);
         return response;
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleInvalidCredentials(InvalidCredentialsException exception, WebRequest request) {
+        return ErrorResponse.of(exception, request.getDescription(false));
+    }
+
+    @ExceptionHandler(TokenRevokedException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleTokenRevoked(TokenRevokedException exception, WebRequest request) {
+        return ErrorResponse.of(exception, request.getDescription(false));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleIllegalArgument(IllegalArgumentException exception, WebRequest request) {
+        return ErrorResponse.of(exception, request.getDescription(false));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleIllegalState(IllegalStateException exception, WebRequest request) {
+        return ErrorResponse.of(exception, request.getDescription(false));
     }
 }

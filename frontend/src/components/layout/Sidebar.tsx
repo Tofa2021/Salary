@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { navItemsForRole, NavItem } from '../../lib/navigation';
 import styles from './Sidebar.module.css';
@@ -48,8 +48,6 @@ export function Sidebar({ role, open, onClose }: SidebarProps) {
                         )
                     )}
                 </nav>
-
-                <div className={styles.sidebarFooter}>v0.1.0</div>
             </aside>
         </>
     );

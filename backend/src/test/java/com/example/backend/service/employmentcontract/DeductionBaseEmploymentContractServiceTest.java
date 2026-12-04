@@ -95,11 +95,9 @@ abstract class DeductionBaseEmploymentContractServiceTest {
                 id,
                 personnelNumber,
                 "Иванов", "Иван", "Иванович",
-                null, null, null,
                 LocalDate.of(1990, 1, 1),
                 LocalDate.of(2026, 1, 1),
                 dismissalDate,
-                "ivan@gmail.com", "+375251231231",
                 Gender.MALE,
                 0, false
         );

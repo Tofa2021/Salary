@@ -15,6 +15,11 @@ export interface UpsertWorkNormCommand {
 const BASE = '/work-norms';
 
 export const workNormsApi = {
+    listByYear: (year: number) => api.get<WorkNormResult[]>(`${BASE}/${year}`).then((r) => r.data),
+
+    upsertYear: (year: number, body: UpsertWorkNormCommand[]) =>
+        api.put<WorkNormResult[]>(`${BASE}/${year}`, body).then((r) => r.data),
+
     upsert: (year: number, month: number, body: UpsertWorkNormCommand) =>
         api.put<WorkNormResult>(`${BASE}/${year}/${month}`, body).then((r) => r.data),
 

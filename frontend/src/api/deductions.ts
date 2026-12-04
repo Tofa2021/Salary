@@ -1,31 +1,36 @@
 import api from './client';
 import { PageQuery, PageResult } from '../types/common';
-import { DateRange } from '../types/date-range';
 
 export type DeductionType = 'ALIMONY' | 'UNION' | 'COURT' | 'INSURANCE' | 'CHARITY';
 export type DeductionBase = 'GROSS' | 'GROSS_MINUS_TAX';
 
+export interface MoneyPayload {
+    amount: number;
+    currency: string;
+}
+
 export interface DeductionResult {
     id: number;
-    employeeId: number;
+    contractId: number;
     type: DeductionType;
+    description: string;
     percentage: number | null;
     fixedAmount: number | null;
     currency: string | null;
     base: DeductionBase | null;
-    description: string;
-    validPeriod: DateRange;
+    from: string | null;
+    to: string | null;
 }
 
 export interface CreateDeductionRequest {
-    employeeId: number;
+    contractId: number;
     type: DeductionType;
+    description: string;
     percentage?: number | null;
     fixedAmount?: number | null;
-    currency?: string | null;
-    base?: DeductionBase | null;
-    description: string;
-    validPeriod: DateRange;
+    deductionBase?: DeductionBase | null;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 export interface ChangeDeductionValueRequest {
@@ -33,12 +38,12 @@ export interface ChangeDeductionValueRequest {
     description: string;
     percentage?: number | null;
     fixedAmount?: number | null;
-    currency?: string | null;
-    base?: DeductionBase | null;
+    deductionBase?: DeductionBase | null;
 }
 
 export interface ChangeDeductionPeriodRequest {
-    validPeriod: DateRange;
+    validPeriodStart: string;
+    validPeriodEnd: string | null;
 }
 
 const BASE = '/deductions';
@@ -52,9 +57,9 @@ export const deductionsApi = {
     list: (params?: PageQuery) =>
         api.get<PageResult<DeductionResult>>(BASE, { params }).then((r) => r.data),
 
-    listByEmployee: (employeeId: number, params?: PageQuery) =>
+    listByContract: (contractId: number, params?: PageQuery) =>
         api
-            .get<PageResult<DeductionResult>>(`${BASE}/employee/${employeeId}`, { params })
+            .get<PageResult<DeductionResult>>(`${BASE}/contract/${contractId}`, { params })
             .then((r) => r.data),
 
     changeValue: (id: number, body: ChangeDeductionValueRequest) =>

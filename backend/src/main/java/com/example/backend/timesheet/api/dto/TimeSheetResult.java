@@ -1,6 +1,5 @@
 package com.example.backend.timesheet.api.dto;
 
-import com.example.backend.timesheet.domain.model.TimeSheetEntryType;
 import com.example.backend.timesheet.domain.model.TimeSheetStatus;
 
 import java.math.BigDecimal;
@@ -16,8 +15,8 @@ public record TimeSheetResult(
         LocalDate periodEnd,
         TimeSheetStatus status,
         List<TimeSheetEntryResult> entries,
-        BigDecimal totalHours,
-        Map<TimeSheetEntryType, BigDecimal> hoursByType,
+        BigDecimal totalWorkedHours,
+        Map<String, BigDecimal> surchargeHours,
         LocalDateTime approvedAt,
         Long approvedBy
 ) {

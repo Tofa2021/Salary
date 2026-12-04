@@ -13,33 +13,47 @@ import {
 import { DepartmentFormModal } from './DepartmentFormModal';
 import styles from './DepartmentsPage.module.css';
 
+const PAGE_SIZE = 20;
+
 export function DepartmentsPage() {
     const queryClient = useQueryClient();
     const toast = useToast();
     const { canEdit } = usePermission('/departments');
 
     const [page, setPage] = useState(0);
-    const pageSize = 20;
     const [search, setSearch] = useState('');
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editingDepartment, setEditingDepartment] = useState<DepartmentResult | null>(null);
 
     const { data, isLoading, isError } = useQuery({
-        queryKey: ['departments', page, pageSize],
-        queryFn: () => listDepartments({ page, size: pageSize }),
+        queryKey: ['departments', 'list-page'],
+        queryFn: () => listDepartments({ page: 0, size: 1000 }),
     });
 
-    const { data: allData } = useQuery({
-        queryKey: ['departments', 'all'],
-        queryFn: () => listDepartments({ page: 0, size: 500 }),
-    });
+    const departments = data?.items ?? [];
 
     const departmentMap = useMemo(() => {
         const map = new Map<number, DepartmentResult>();
-        (allData?.items ?? []).forEach((d: DepartmentResult) => map.set(d.id, d));
+        departments.forEach((d: DepartmentResult) => map.set(d.id, d));
         return map;
-    }, [allData]);
+    }, [departments]);
+
+    const filteredDepartments = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return departments;
+        return departments.filter(
+            (dept: DepartmentResult) =>
+                dept.name.toLowerCase().includes(q) || dept.code.toLowerCase().includes(q)
+        );
+    }, [departments, search]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredDepartments.length / PAGE_SIZE));
+    const safePage = Math.min(page, totalPages - 1);
+    const pagedDepartments = filteredDepartments.slice(
+        safePage * PAGE_SIZE,
+        safePage * PAGE_SIZE + PAGE_SIZE
+    );
 
     const columns: DataTableColumn<DepartmentResult>[] = [
         {
@@ -59,11 +73,7 @@ export function DepartmentsPage() {
             header: 'Вышестоящее подразделение',
             render: (dept) => {
                 const parent = dept.parentId ? departmentMap.get(dept.parentId) : null;
-                return parent
-                    ? `${parent.code} — ${parent.name}`
-                    : dept.parentId
-                      ? `#${dept.parentId}`
-                      : '—';
+                return parent ? `${parent.code} — ${parent.name}` : '—';
             },
         },
         ...(canEdit
@@ -143,12 +153,6 @@ export function DepartmentsPage() {
         },
     });
 
-    const departments = (data?.items ?? []).filter((dept: DepartmentResult) => {
-        if (!search.trim()) return true;
-        const q = search.trim().toLowerCase();
-        return dept.name.toLowerCase().includes(q) || dept.code.toLowerCase().includes(q);
-    });
-
     function handleSave(payload: CreateDepartmentCommand) {
         if (editingDepartment) {
             updateMutation.mutate({ id: editingDepartment.id, payload });
@@ -166,12 +170,30 @@ export function DepartmentsPage() {
     return (
         <div className={styles.page}>
             <div className={styles.toolbar}>
-                <div className={styles.searchBox}>
-                    <Input
-                        placeholder="Поиск по коду или названию..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                <div className={styles.controls}>
+                    <div className={styles.searchBox}>
+                        <Input
+                            placeholder="Поиск по коду или названию..."
+                            aria-label="Поиск по коду или названию"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(0);
+                            }}
+                        />
+                    </div>
+
+                    {search.trim() && (
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setSearch('');
+                                setPage(0);
+                            }}
+                        >
+                            Сбросить
+                        </Button>
+                    )}
                 </div>
 
                 {canEdit && (
@@ -188,20 +210,20 @@ export function DepartmentsPage() {
 
             <DataTable
                 columns={columns}
-                data={departments}
+                data={pagedDepartments}
                 rowKey={(dept) => dept.id}
                 isLoading={isLoading}
                 isError={isError}
                 loadingText="Загрузка подразделений..."
-                emptyText="Подразделения не найдены"
+                emptyText={search.trim() ? 'Подразделения не найдены' : 'Подразделений пока нет'}
                 pagination={
-                    data
+                    filteredDepartments.length > PAGE_SIZE
                         ? {
-                              page: data.number,
-                              totalPages: data.totalPages,
-                              totalElements: data.totalElements,
-                              first: data.first,
-                              last: data.last,
+                              page: safePage,
+                              totalPages,
+                              totalElements: filteredDepartments.length,
+                              first: safePage === 0,
+                              last: safePage >= totalPages - 1,
                               onPageChange: setPage,
                           }
                         : undefined
@@ -212,7 +234,7 @@ export function DepartmentsPage() {
                 key={editingDepartment ? `edit-${editingDepartment.id}` : `create-${modalOpen}`}
                 open={modalOpen}
                 department={editingDepartment}
-                allDepartments={allData?.items ?? []}
+                allDepartments={departments}
                 loading={createMutation.isPending || updateMutation.isPending}
                 onClose={() => {
                     setModalOpen(false);

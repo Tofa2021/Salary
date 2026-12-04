@@ -6,14 +6,17 @@ import {
     UpdateEmploymentContractCommand,
 } from '../../api/contracts';
 import { EmployeeResult } from '../../api/employees';
-import { ContractType, RateType } from '../../types/common';
-import { percentage } from '../../types/percentage';
 import styles from './ContractsPage.module.css';
+import { ContractType, EmploymentType, PaymentSystem } from '../../types/contracts';
+import { DepartmentResult } from '../../api/departments';
+import { PositionResult } from '../../api/positions';
 
 interface ContractFormModalProps {
     open: boolean;
     contract?: EmploymentContractResult | null;
     employees: EmployeeResult[];
+    departments: DepartmentResult[];
+    positions: PositionResult[];
     defaultEmployeeId?: number | null;
     loading: boolean;
     onClose: () => void;
@@ -21,33 +24,12 @@ interface ContractFormModalProps {
     onUpdate: (id: number, data: UpdateEmploymentContractCommand) => void;
 }
 
-function detectRateType(c: EmploymentContractResult | null | undefined): RateType {
-    if (!c) return RateType.MONTHLY;
-    if (Number(c.baseSalary) > 0) return RateType.MONTHLY;
-    if (Number(c.hourlyRate) > 0) return RateType.HOURLY;
-    return RateType.MONTHLY;
-}
-
-function paymentFieldsFor(rateType: RateType) {
-    switch (rateType) {
-        case RateType.MONTHLY:
-            return { salary: true, hourly: false, bonus: true };
-        case RateType.HOURLY:
-            return { salary: false, hourly: true, bonus: true };
-        case RateType.DAILY:
-        case RateType.PIECEWORK:
-            return { salary: false, hourly: false, bonus: false };
-        case RateType.COMMISSION:
-            return { salary: false, hourly: false, bonus: true };
-        default:
-            return { salary: true, hourly: false, bonus: true };
-    }
-}
-
 export function ContractFormModal({
     open,
     contract,
     employees,
+    departments,
+    positions,
     defaultEmployeeId,
     loading,
     onClose,
@@ -65,29 +47,31 @@ export function ContractFormModal({
         (contract?.contractType as ContractType) ?? ContractType.FIXED_TERM
     );
 
-    const [rateType, setRateType] = useState<RateType>(() => detectRateType(contract));
-
     const [startDate, setStartDate] = useState(contract?.startDate ?? '');
     const [endDate, setEndDate] = useState(contract?.endDate ?? '');
     const [mainJob, setMainJob] = useState(contract?.mainJob ?? true);
 
-    const [baseSalary, setBaseSalary] = useState(
-        contract?.baseSalary ? String(contract.baseSalary) : ''
-    );
-    const [hourlyRate, setHourlyRate] = useState(
-        contract?.hourlyRate ? String(contract.hourlyRate) : ''
-    );
-    const [bonusPercent, setBonusPercent] = useState(
-        contract?.bonusPercent ? String(contract.bonusPercent) : ''
-    );
     const [workHoursPerWeek, setWorkHoursPerWeek] = useState(
         contract?.workHoursPerWeek ? String(contract.workHoursPerWeek) : '40'
     );
 
+    const [paymentSystem, setPaymentSystem] = useState<PaymentSystem>(
+        (contract?.paymentSystem as PaymentSystem) ?? PaymentSystem.MONTHLY_SALARY
+    );
+
+    const [rateAmount, setRateAmount] = useState<number>(contract?.rateAmount ?? 0);
+
+    const [employmentType, setEmplymentType] = useState<EmploymentType>(
+        (contract?.employmentType as EmploymentType) ?? EmploymentType.FULL_TIME
+    );
+
+    const [departmentId, setDepartmentId] = useState<number | null>(contract?.departmentId ?? null);
+
+    const [positionId, setPositionId] = useState<number | null>(contract?.positionId ?? null);
+
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     const isIndefinite = contractType === ContractType.INDEFINITE;
-    const payment = paymentFieldsFor(rateType);
 
     function validate(): boolean {
         const next: Record<string, string> = {};
@@ -96,31 +80,14 @@ export function ContractFormModal({
             if (!employeeId) next.employeeId = 'Выберите сотрудника';
             if (!contractNumber.trim()) next.contractNumber = 'Укажите номер договора';
             if (!startDate) next.startDate = 'Укажите дату начала';
+            if (departmentId == null) next.departmentId = 'Выберите подразделение'; // ←
+            if (positionId == null) next.positionId = 'Выберите должность'; // ←
 
             if (!isIndefinite && !endDate) {
                 next.endDate = 'Укажите дату окончания';
             }
             if (!isIndefinite && endDate && startDate && endDate <= startDate) {
                 next.endDate = 'Дата окончания должна быть позже даты начала';
-            }
-        }
-
-        if (payment.salary) {
-            const salaryNum = Number(baseSalary || 0);
-            if (Number.isNaN(salaryNum) || salaryNum <= 0) {
-                next.baseSalary = 'Укажите оклад больше 0';
-            }
-        }
-        if (payment.hourly) {
-            const rateNum = Number(hourlyRate || 0);
-            if (Number.isNaN(rateNum) || rateNum <= 0) {
-                next.hourlyRate = 'Укажите ставку больше 0';
-            }
-        }
-        if (payment.bonus) {
-            const bonusNum = Number(bonusPercent || 0);
-            if (Number.isNaN(bonusNum) || bonusNum < 0 || bonusNum > 100) {
-                next.bonusPercent = 'Процент премии должен быть от 0 до 100';
             }
         }
 
@@ -137,28 +104,29 @@ export function ContractFormModal({
         e.preventDefault();
         if (!validate()) return;
 
-        const salaryAmount = payment.salary ? Number(baseSalary) || 0 : 0;
-        const rateAmount = payment.hourly ? Number(hourlyRate) || 0 : 0;
-        const bonusValue = payment.bonus ? percentage(Number(bonusPercent) || 0).value : 0;
+        if (departmentId == null || positionId == null) return;
+
         const hours = Number(workHoursPerWeek);
 
         if (isEdit && contract) {
             onUpdate(contract.id, {
-                baseSalary: salaryAmount,
-                hourlyRate: rateAmount,
-                bonusPercent: bonusValue,
+                rateAmount,
+                employmentType,
+                paymentSystem,
                 workHoursPerWeek: hours,
             });
         } else {
             onCreate({
                 employeeId: Number(employeeId),
+                departmentId,
+                positionId,
                 contractNumber: contractNumber.trim(),
                 startDate,
                 endDate: isIndefinite ? null : endDate,
                 contractType,
-                baseSalary: salaryAmount,
-                hourlyRate: rateAmount,
-                bonusPercent: bonusValue,
+                rateAmount,
+                employmentType,
+                paymentSystem,
                 workHoursPerWeek: hours,
                 mainJob,
             });
@@ -246,23 +214,6 @@ export function ContractFormModal({
                                 )}
                             </FormField>
 
-                            <FormField label="Система оплаты" required>
-                                {(p) => (
-                                    <Select
-                                        {...p}
-                                        value={rateType}
-                                        onChange={(e) => setRateType(e.target.value as RateType)}
-                                        disabled={loading}
-                                    >
-                                        <option value={RateType.MONTHLY}>Месячный оклад</option>
-                                        <option value={RateType.HOURLY}>Почасовая оплата</option>
-                                        <option value={RateType.DAILY}>Подённая оплата</option>
-                                        <option value={RateType.PIECEWORK}>Сдельная оплата</option>
-                                        <option value={RateType.COMMISSION}>Комиссионная</option>
-                                    </Select>
-                                )}
-                            </FormField>
-
                             <FormField label="Дата начала" required error={errors.startDate}>
                                 {(p) => (
                                     <Input
@@ -291,10 +242,73 @@ export function ContractFormModal({
                                     )}
                                 </FormField>
                             )}
+
+                            <FormField label="Подразделение" required error={errors.departmentId}>
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={departmentId ?? ''}
+                                        onChange={(e) =>
+                                            setDepartmentId(
+                                                e.target.value ? Number(e.target.value) : null
+                                            )
+                                        }
+                                        invalid={Boolean(errors.departmentId)}
+                                        disabled={loading}
+                                    >
+                                        <option value="">Выберите подразделение...</option>
+                                        {departments.map((dept) => (
+                                            <option key={dept.id} value={dept.id}>
+                                                {dept.code} — {dept.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                )}
+                            </FormField>
+
+                            <FormField label="Должность" required error={errors.positionId}>
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={positionId ?? ''}
+                                        onChange={(e) =>
+                                            setPositionId(
+                                                e.target.value ? Number(e.target.value) : null
+                                            )
+                                        }
+                                        invalid={Boolean(errors.positionId)}
+                                        disabled={loading}
+                                    >
+                                        <option value="">Выберите должность...</option>
+                                        {positions.map((pos) => (
+                                            <option key={pos.id} value={pos.id}>
+                                                {pos.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                )}
+                            </FormField>
                         </>
                     )}
 
-                    {payment.salary && (
+                    <FormField label="Система оплаты" required>
+                        {(p) => (
+                            <Select
+                                {...p}
+                                value={paymentSystem}
+                                onChange={(e) => setPaymentSystem(e.target.value as PaymentSystem)}
+                                disabled={loading}
+                            >
+                                <option value={PaymentSystem.MONTHLY_SALARY}>Месячный оклад</option>
+                                <option value={PaymentSystem.HOURLY_RATE}>Почасовая оплата</option>
+                                <option value={PaymentSystem.TARIFF}>Тарифная сетка</option>
+                                <option value={PaymentSystem.PIECEWORK}>Сдельная оплата</option>
+                                <option value={PaymentSystem.COMMISSION}>Комиссионная</option>
+                            </Select>
+                        )}
+                    </FormField>
+
+                    {paymentSystem === PaymentSystem.MONTHLY_SALARY && (
                         <FormField label="Оклад" required error={errors.baseSalary}>
                             {(p) => (
                                 <Input
@@ -303,8 +317,8 @@ export function ContractFormModal({
                                     step="0.01"
                                     min="0"
                                     placeholder="0.00"
-                                    value={baseSalary}
-                                    onChange={(e) => setBaseSalary(e.target.value)}
+                                    value={rateAmount}
+                                    onChange={(e) => setRateAmount(Number(e.target.value))}
                                     invalid={Boolean(errors.baseSalary)}
                                     disabled={loading}
                                 />
@@ -312,7 +326,7 @@ export function ContractFormModal({
                         </FormField>
                     )}
 
-                    {payment.hourly && (
+                    {paymentSystem === PaymentSystem.HOURLY_RATE && (
                         <FormField label="Часовая ставка" required error={errors.hourlyRate}>
                             {(p) => (
                                 <Input
@@ -321,8 +335,8 @@ export function ContractFormModal({
                                     step="0.01"
                                     min="0"
                                     placeholder="0.00"
-                                    value={hourlyRate}
-                                    onChange={(e) => setHourlyRate(e.target.value)}
+                                    value={rateAmount}
+                                    onChange={(e) => setRateAmount(Number(e.target.value))}
                                     invalid={Boolean(errors.hourlyRate)}
                                     disabled={loading}
                                 />
@@ -330,23 +344,19 @@ export function ContractFormModal({
                         </FormField>
                     )}
 
-                    {payment.bonus && (
-                        <FormField label="Процент премии (%)" error={errors.bonusPercent}>
-                            {(p) => (
-                                <Input
-                                    {...p}
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    max="100"
-                                    value={bonusPercent}
-                                    onChange={(e) => setBonusPercent(e.target.value)}
-                                    invalid={Boolean(errors.bonusPercent)}
-                                    disabled={loading}
-                                />
-                            )}
-                        </FormField>
-                    )}
+                    <FormField label="Форма занятости" required error={errors.employmentType}>
+                        {(p) => (
+                            <Select
+                                {...p}
+                                value={employmentType}
+                                onChange={(e) => setEmplymentType(e.target.value as EmploymentType)}
+                                disabled={loading}
+                            >
+                                <option value={EmploymentType.FULL_TIME}>Полная</option>
+                                <option value={EmploymentType.PART_TIME}>Частичная</option>
+                            </Select>
+                        )}
+                    </FormField>
 
                     <FormField
                         label="Норма часов в неделю"

@@ -1,8 +1,8 @@
 package com.example.backend.timesheet.application.service;
 
-import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.employee.api.dto.EmploymentContractResult;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.shared.pagination.PageRequest;
 import com.example.backend.shared.pagination.PageResult;
 import com.example.backend.timesheet.api.dto.*;
@@ -17,9 +17,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 public class TimeSheetService {
     private final TimeSheetRepository timeSheetRepository;
     private final EmploymentContractLookup employmentContractLookup;
-    private final EmployeeLookup employeeLookup;
     private final Clock clock;
 
     public TimeSheetResult create(CreateTimeSheetCommand command) {
@@ -57,7 +56,7 @@ public class TimeSheetService {
     public TimeSheetResult addEntry(Long timeSheetId, TimeSheetEntryCommand command) {
         TimeSheet timeSheet = findById(timeSheetId);
         EmploymentContractResult contract = employmentContractLookup.findById(timeSheet.getContractId())
-                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + timeSheet.getContractId()));
+                .orElseThrow(() -> new IllegalArgumentException("Contract not found with id = " + timeSheet.getContractId()));
 
         if (command.date().isBefore(contract.startDate())
                 || (contract.endDate() != null && command.date().isAfter(contract.endDate()))) {
@@ -66,8 +65,9 @@ public class TimeSheetService {
 
         TimeSheetEntry entry = TimeSheetEntry.create(
                 command.date(),
-                WorkHours.of(command.hours()),
-                TimeSheetEntryType.from(command.type())
+                TimeSheetEntryType.from(command.type()),
+                WorkHours.of(command.totalWorkedHours()),
+                parseSurchargeHours(command.surchargeHours())
         );
         timeSheet.addEntry(entry);
         return toResult(timeSheetRepository.save(timeSheet));
@@ -75,9 +75,10 @@ public class TimeSheetService {
 
     public TimeSheetResult updateEntry(Long timeSheetId, Long entryId, TimeSheetEntryCommand command) {
         TimeSheet timeSheet = findById(timeSheetId);
-        WorkHours newHours = command.hours() != null ? WorkHours.of(command.hours()) : null;
+        WorkHours newTotalWorkedHours = command.totalWorkedHours() != null ? WorkHours.of(command.totalWorkedHours()) : null;
         TimeSheetEntryType newType = command.type() != null ? TimeSheetEntryType.from(command.type()) : null;
-        timeSheet.updateEntry(entryId, newHours, newType);
+        Map<SurchargeHourType, BigDecimal> newSurchargeHours = command.surchargeHours() != null ? parseSurchargeHours(command.surchargeHours()) : null;
+        timeSheet.updateEntry(entryId, newTotalWorkedHours, newSurchargeHours, newType);
         return toResult(timeSheetRepository.save(timeSheet));
     }
 
@@ -95,13 +96,6 @@ public class TimeSheetService {
 
     public TimeSheetResult approve(Long timeSheetId, Long approvedBy) {
         TimeSheet timeSheet = findById(timeSheetId);
-        EmploymentContractResult contract = employmentContractLookup.findById(timeSheet.getContractId())
-                .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + timeSheet.getContractId()));
-
-        if (Objects.equals(approvedBy, contract.employeeId())) {
-            throw new IllegalArgumentException("Employee cannot approve own timesheet");
-        }
-
         timeSheet.approve(approvedBy, LocalDateTime.now(clock));
         return toResult(timeSheetRepository.save(timeSheet));
     }
@@ -173,7 +167,7 @@ public class TimeSheetService {
                 timeSheet.getStatus(),
                 timeSheet.getEntries().stream().map(this::toResult).toList(),
                 timeSheet.totalHours(),
-                groupHoursByType(timeSheet),
+                parseToSurchargeHoursResult(timeSheet.totalSurchargeHours()),
                 timeSheet.getApprovedAt(),
                 timeSheet.getApprovedBy()
         );
@@ -183,7 +177,8 @@ public class TimeSheetService {
         return new TimeSheetEntryResult(
                 entry.getId(),
                 entry.getDate(),
-                entry.getHours().value(),
+                entry.getTotalWorkedHours().value(),
+                parseToSurchargeHoursResult(entry.getSurchargeHours()),
                 entry.getType().name()
         );
     }
@@ -194,19 +189,36 @@ public class TimeSheetService {
                 timeSheet.getPeriodStart(),
                 timeSheet.getPeriodEnd(),
                 timeSheet.totalHours(),
-                groupHoursByType(timeSheet).entrySet().stream()
-                        .collect(Collectors.toMap(
-                                entry -> entry.getKey().name(),
-                                Map.Entry::getValue
-                        ))
+                parseToSurchargeHoursResult(timeSheet.summarySurchargeHours())
         );
     }
 
-    private Map<TimeSheetEntryType, BigDecimal> groupHoursByType(TimeSheet timeSheet) {
-        return timeSheet.getEntries().stream()
-                .collect(Collectors.groupingBy(
-                        TimeSheetEntry::getType,
-                        Collectors.reducing(BigDecimal.ZERO, e -> e.getHours().value(), BigDecimal::add)
-                ));
+    private Map<SurchargeHourType, BigDecimal> parseSurchargeHours(Map<String, BigDecimal> raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw.isEmpty()) {
+            return Map.of();
+        }
+        Map<SurchargeHourType, BigDecimal> result = new LinkedHashMap<>();
+        for (Map.Entry<String, BigDecimal> entry : raw.entrySet()) {
+            if (entry.getKey() == null || entry.getKey().isBlank()) {
+                throw new IllegalArgumentException("surchargeHours key is required");
+            }
+            if (entry.getValue() == null) {
+                throw new IllegalArgumentException("surchargeHours value is required for " + entry.getKey());
+            }
+            SurchargeHourType surchargeHourType = SurchargeHourType.valueOf(entry.getKey().trim().toUpperCase());
+            if (result.containsKey(surchargeHourType)) {
+                throw new IllegalArgumentException("Duplicate surchargeHourType: " + surchargeHourType);
+            }
+            result.put(surchargeHourType, entry.getValue());
+        }
+        return result;
+    }
+
+    private Map<String, BigDecimal> parseToSurchargeHoursResult(Map<SurchargeHourType, BigDecimal> surchargeHours) {
+        return surchargeHours.entrySet().stream()
+                .collect(Collectors.toMap(e -> e.getKey().name(), Map.Entry::getValue));
     }
 }

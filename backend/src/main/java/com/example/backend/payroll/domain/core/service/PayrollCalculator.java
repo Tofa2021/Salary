@@ -18,10 +18,10 @@ import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
 import com.example.backend.payroll.domain.net.model.NetResult;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
 import com.example.backend.payroll.domain.shared.model.DateRange;
-import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
 import lombok.RequiredArgsConstructor;
 
@@ -78,8 +78,9 @@ public class PayrollCalculator {
 
         Money gross = accrualCalculator.calculateGross(base, accrual);
 
+        TaxReliefInput reliefInput = buildTaxReliefInput(input);
         StatutoryResult statutory = statutoryCalculator.calculate(
-                gross, input.incomeTaxRate(), input.socialRate());
+                gross, input.incomeTaxRate(), input.socialRate(), reliefInput);
 
         DeductionSummary deductions = deductionCalculator.calculate(
                 gross, statutory.tax(), input.deductions(), input.period().end());
@@ -119,7 +120,7 @@ public class PayrollCalculator {
 
     private BasePayResult resolveBase(PayrollInput input, DateRange periodRange) {
         BigDecimal regularHours = input.hours() != null
-                ? input.hours().get(HourType.REGULAR)
+                ? input.hours().totalWorkedHours()
                 : null;
 
         BasePayInput basePayInput = new BasePayInput(
@@ -142,10 +143,16 @@ public class PayrollCalculator {
             return PayrollLineType.BONUS;
         }
         return switch (line.code().toUpperCase(Locale.ROOT)) {
-            case "OVERTIME" -> PayrollLineType.OVERTIME;
+            case "OVERTIME", "OVERTIME_FIRST_TWO", "OVERTIME_SUBSEQUENT" -> PayrollLineType.OVERTIME;
             case "NIGHT" -> PayrollLineType.NIGHT;
             case "HOLIDAY" -> PayrollLineType.HOLIDAY;
             default -> PayrollLineType.BONUS;
         };
+    }
+
+    private TaxReliefInput buildTaxReliefInput(PayrollInput input) {
+        return input.taxRelief() != null
+                ? input.taxRelief()
+                : TaxReliefInput.none(input.currency());
     }
 }

@@ -23,6 +23,10 @@ public class TariffBasePayPolicy implements BasePayPolicy {
             throw new InvalidBasePayException("regularHours and normHours are required for TARIFF");
         }
 
+        if (input.normHours().signum() <= 0) {
+            throw new InvalidBasePayException("normHours must be > 0 for " + PaymentSystem.TARIFF);
+        }
+
         BigDecimal coefficient = input.effectiveTariffCoefficient();
         Money fullTariffPay = input.rateAmount().multiply(coefficient);
 

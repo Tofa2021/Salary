@@ -2,18 +2,17 @@ package com.example.backend.payroll.domain.accrual.policy;
 
 import com.example.backend.payroll.domain.accrual.exception.InvalidBonusRuleException;
 import com.example.backend.payroll.domain.shared.model.Money;
-import com.example.backend.payroll.domain.shared.model.Percentage;
 
 import java.math.BigDecimal;
 
 public class NightShiftPolicy {
-    private final Percentage nightRate;
+    private final BigDecimal nightSurchargeMultiplier;
 
-    public NightShiftPolicy(Percentage nightRate) {
-        if (nightRate == null) {
-            throw new InvalidBonusRuleException("nightRate must not be null");
+    public NightShiftPolicy(BigDecimal nightSurchargeMultiplier) {
+        if (nightSurchargeMultiplier == null) {
+            throw new InvalidBonusRuleException("nightSurchargeMultiplier must not be null");
         }
-        this.nightRate = nightRate;
+        this.nightSurchargeMultiplier = nightSurchargeMultiplier;
     }
 
     public Money calculate(Money hourlyRate, BigDecimal nightHours) {
@@ -26,6 +25,6 @@ public class NightShiftPolicy {
         if (nightHours.compareTo(BigDecimal.ZERO) <= 0) {
             return Money.zero(hourlyRate.currency());
         }
-        return hourlyRate.multiply(nightHours).multiply(nightRate);
+        return hourlyRate.multiply(nightHours).multiply(nightSurchargeMultiplier);
     }
 }

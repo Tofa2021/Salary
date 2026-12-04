@@ -8,7 +8,7 @@ public record TimeSheetSummaryResult(
         Long contractId,
         LocalDate periodStart,
         LocalDate periodEnd,
-        BigDecimal totalHours,
-        Map<String, BigDecimal> hoursByType
+        BigDecimal totalWorkedHours,
+        Map<String, BigDecimal> surchargeHours
 ) {
 }

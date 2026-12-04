@@ -3,7 +3,7 @@ import { Button, FormField, Input, Modal } from '../../components/ui';
 import { EmploymentContractResult } from '../../api/contracts';
 import styles from './ContractsPage.module.css';
 
-export type ContractActionType = 'extend' | 'terminate';
+export type ContractActionType = 'extend' | 'terminate' | 'transfer';
 
 interface ContractActionsModalProps {
     open: boolean;

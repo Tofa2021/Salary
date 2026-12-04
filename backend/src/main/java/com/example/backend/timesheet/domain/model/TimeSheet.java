@@ -1,18 +1,17 @@
 package com.example.backend.timesheet.domain.model;
 
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import com.example.backend.timesheet.domain.exception.*;
 import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 
 @Getter
 public class TimeSheet {
+    private static final BigDecimal OVERTIME_DAILY_THRESHOLD = BigDecimal.valueOf(2);
     private Long id;
     private Long contractId;
     private LocalDate periodStart;
@@ -75,11 +74,16 @@ public class TimeSheet {
             throw new EntryOutsidePeriodException(entry.getDate(), periodStart, periodEnd);
         }
 
-        validateEntryRules(entry.getDate(), entry.getType(), entry.getHours(), null);
+        validateEntryRules(entry.getDate(), entry.getType(), entry.getTotalWorkedHours(), null);
         entries.add(entry);
     }
 
-    public void updateEntry(Long entryId, WorkHours newHours, TimeSheetEntryType newType) {
+    public void updateEntry(
+            Long entryId,
+            WorkHours newTotalWorkedHours,
+            Map<SurchargeHourType, BigDecimal> newSurchargeHours,
+            TimeSheetEntryType newType
+    ) {
         ensureEditable();
         if (entryId == null) {
             throw new IllegalArgumentException("entryId is required");
@@ -88,26 +92,28 @@ public class TimeSheet {
         TimeSheetEntry target = entries.stream()
                 .filter(e -> Objects.equals(e.getId(), entryId))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("TimeSheetEntry not found: " + entryId));
+                .orElseThrow(() -> new TimeSheetEntryNotFoundException(entryId));
 
-        WorkHours effectiveHours = newHours != null ? newHours : target.getHours();
         TimeSheetEntryType effectiveType = newType != null ? newType : target.getType();
+        WorkHours effectiveHours = newTotalWorkedHours != null
+                ? newTotalWorkedHours
+                : (effectiveType.isAbsence() ? WorkHours.of(BigDecimal.ZERO) : target.getTotalWorkedHours());
+        Map<SurchargeHourType, BigDecimal> effectiveSurchargeHours = newSurchargeHours != null
+                ? newSurchargeHours
+                : (effectiveType.isAbsence() ? Map.of() : target.getSurchargeHours());
 
         validateEntryRules(target.getDate(), effectiveType, effectiveHours, entryId);
 
-        if (newHours != null) {
-            target.changeHours(newHours);
-        }
-        if (newType != null) {
-            target.changeType(newType);
+        if (newType != null || newTotalWorkedHours != null || newSurchargeHours != null) {
+            target.changeTypeAndHours(effectiveType, effectiveHours, effectiveSurchargeHours);
         }
     }
 
     public void removeEntry(Long entryId) {
         ensureEditable();
-        boolean removed = entries.removeIf(e -> e.getId() != null && e.getId().equals(entryId));
+        boolean removed = entries.removeIf(e -> Objects.equals(e.getId(), entryId));
         if (!removed) {
-            throw new IllegalArgumentException("TimeSheetEntry not found: " + entryId);
+            throw new TimeSheetEntryNotFoundException(entryId);
         }
     }
 
@@ -156,15 +162,40 @@ public class TimeSheet {
 
     public BigDecimal totalHours() {
         return entries.stream()
-                .map(e -> e.getHours().value())
+                .map(e -> e.getTotalWorkedHours().value())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public BigDecimal totalHoursByType(TimeSheetEntryType type) {
         return entries.stream()
                 .filter(e -> e.getType() == type)
-                .map(e -> e.getHours().value())
+                .map(e -> e.getTotalWorkedHours().value())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal totalSpecialHours(SurchargeHourType surchargeHourType) {
+        if (surchargeHourType == null) {
+            throw new IllegalArgumentException("hourType is required");
+        }
+        return entries.stream()
+                .map(e -> e.getSurchargeHours().getOrDefault(surchargeHourType, BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public Map<SurchargeHourType, BigDecimal> totalSurchargeHours() {
+        Map<SurchargeHourType, BigDecimal> result = new EnumMap<>(SurchargeHourType.class);
+
+        for (TimeSheetEntry timeSheetEntry : entries) {
+            Map<SurchargeHourType, BigDecimal> current = timeSheetEntry.getSurchargeHours();
+            if (current == null || current.isEmpty()) {
+                continue;
+            }
+            for (Map.Entry<SurchargeHourType, BigDecimal> entry : current.entrySet()) {
+                result.merge(entry.getKey(), entry.getValue(), BigDecimal::add);
+            }
+        }
+
+        return Collections.unmodifiableMap(result);
     }
 
     public List<TimeSheetEntry> getEntries() {
@@ -186,8 +217,14 @@ public class TimeSheet {
             WorkHours hours,
             Long excludeEntryId
     ) {
-        if (hours == null || hours.value().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("hours must be > 0");
+        if (hours == null || hours.value().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("hours must be >= 0");
+        }
+        if (type.isWorking() && hours.value().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("hours must be > 0 for working entry");
+        }
+        if (type.isAbsence() && hours.value().compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalArgumentException("hours must be 0 for absence entry");
         }
 
         List<TimeSheetEntry> otherEntriesOnDate = entries.stream()
@@ -195,27 +232,47 @@ public class TimeSheet {
                 .filter(e -> excludeEntryId == null || !Objects.equals(e.getId(), excludeEntryId))
                 .toList();
 
-        boolean sameTypeExists = otherEntriesOnDate.stream()
-                .anyMatch(e -> e.getType() == type);
-        if (sameTypeExists) {
-            throw new IllegalArgumentException(
-                    "Entry of type " + type + " already exists on " + date);
+        if (!otherEntriesOnDate.isEmpty()) {
+            throw new TimeSheetEntryAlreadyExists(date);
         }
 
-        boolean conflictingKindExists = otherEntriesOnDate.stream()
-                .anyMatch(e -> e.getType().isAbsence() != type.isAbsence());
-        if (conflictingKindExists) {
-            throw new IllegalArgumentException(
-                    "Cannot combine absence and working hours on " + date);
+        if (hours.value().compareTo(BigDecimal.valueOf(24)) > 0) {
+            throw new DayHoursExceededException(date, hours.value());
+        }
+    }
+
+    public Map<SurchargeHourType, BigDecimal> summarySurchargeHours() {
+        Map<SurchargeHourType, BigDecimal> result = new EnumMap<>(SurchargeHourType.class);
+
+        for (TimeSheetEntry entry : entries) {
+            Map<SurchargeHourType, BigDecimal> current = entry.getSurchargeHours();
+            if (current == null || current.isEmpty()) {
+                continue;
+            }
+
+            for (Map.Entry<SurchargeHourType, BigDecimal> item : current.entrySet()) {
+                SurchargeHourType type = item.getKey();
+                BigDecimal hours = item.getValue();
+                if (hours == null || hours.signum() <= 0) {
+                    continue;
+                }
+
+                if (type == SurchargeHourType.OVERTIME) {
+                    BigDecimal firstTwo = hours.min(OVERTIME_DAILY_THRESHOLD);
+                    BigDecimal subsequent = hours.subtract(firstTwo).max(BigDecimal.ZERO);
+
+                    if (firstTwo.signum() > 0) {
+                        result.merge(SurchargeHourType.OVERTIME_FIRST_TWO, firstTwo, BigDecimal::add);
+                    }
+                    if (subsequent.signum() > 0) {
+                        result.merge(SurchargeHourType.OVERTIME_SUBSEQUENT, subsequent, BigDecimal::add);
+                    }
+                } else {
+                    result.merge(type, hours, BigDecimal::add);
+                }
+            }
         }
 
-        BigDecimal dayTotal = otherEntriesOnDate.stream()
-                .map(e -> e.getHours().value())
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .add(hours.value());
-
-        if (dayTotal.compareTo(BigDecimal.valueOf(24)) > 0) {
-            throw new DayHoursExceededException(date, dayTotal);
-        }
+        return Collections.unmodifiableMap(result);
     }
 }

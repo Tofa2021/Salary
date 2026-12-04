@@ -25,8 +25,8 @@ public interface SpringDataTaxScaleRepository extends JpaRepository<TaxScaleJpaE
             SELECT COUNT(s) > 0 FROM TaxScaleJpaEntity s
             WHERE s.code = :code
               AND (:excludeId IS NULL OR s.id <> :excludeId)
-              AND s.validFrom <= COALESCE(:validTo, s.validFrom)
-              AND (s.validTo IS NULL OR s.validTo >= :validFrom)
+              AND (COALESCE(:validTo, s.validFrom) IS NULL OR s.validFrom <= COALESCE(:validTo, s.validFrom))
+              AND (COALESCE(:validFrom, s.validTo) IS NULL OR s.validTo IS NULL OR s.validTo >= COALESCE(:validFrom, s.validTo))
             """)
     boolean existsOverlapping(
             @Param("code") String code,

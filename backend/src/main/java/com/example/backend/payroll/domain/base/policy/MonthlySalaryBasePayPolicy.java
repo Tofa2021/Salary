@@ -23,6 +23,10 @@ public class MonthlySalaryBasePayPolicy implements BasePayPolicy {
             throw new InvalidBasePayException("regularHours and normHours are required for MONTHLY_SALARY");
         }
 
+        if (input.normHours().signum() <= 0) {
+            throw new InvalidBasePayException("normHours must be > 0 for " + PaymentSystem.MONTHLY_SALARY);
+        }
+
         BigDecimal ratio = input.regularHours().divide(input.normHours(), SCALE, RoundingMode.HALF_UP);
         if (ratio.compareTo(BigDecimal.ONE) > 0) {
             ratio = BigDecimal.ONE;

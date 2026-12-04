@@ -87,14 +87,9 @@ public class JpaEmployeeRepository implements EmployeeRepository {
                 jpaEntity.getSurname(),
                 jpaEntity.getName(),
                 jpaEntity.getMiddleName(),
-                jpaEntity.getPassportSeries(),
-                jpaEntity.getPassportNumber(),
-                jpaEntity.getIdentificationNumber(),
                 jpaEntity.getBirthDate(),
                 jpaEntity.getHireDate(),
                 jpaEntity.getDismissalDate(),
-                jpaEntity.getEmail(),
-                jpaEntity.getPhone(),
                 jpaEntity.getGender(),
                 jpaEntity.getDependentChildrenCount(),
                 jpaEntity.isDisabled()
@@ -108,14 +103,9 @@ public class JpaEmployeeRepository implements EmployeeRepository {
         jpaEntity.setSurname(employee.getSurname());
         jpaEntity.setName(employee.getName());
         jpaEntity.setMiddleName(employee.getMiddleName());
-        jpaEntity.setPassportSeries(employee.getPassportSeries());
-        jpaEntity.setPassportNumber(employee.getPassportNumber());
-        jpaEntity.setIdentificationNumber(employee.getIdentificationNumber());
         jpaEntity.setBirthDate(employee.getBirthDate());
         jpaEntity.setHireDate(employee.getHireDate());
         jpaEntity.setDismissalDate(employee.getDismissalDate());
-        jpaEntity.setEmail(employee.getEmail());
-        jpaEntity.setPhone(employee.getPhone());
         jpaEntity.setGender(employee.getGender());
         jpaEntity.setDependentChildrenCount(employee.getDependentChildrenCount());
         jpaEntity.setDisabled(employee.isDisabled());

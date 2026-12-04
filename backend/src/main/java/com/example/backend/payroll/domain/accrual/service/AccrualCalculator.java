@@ -11,15 +11,16 @@ import com.example.backend.payroll.domain.accrual.policy.OvertimePolicy;
 import com.example.backend.payroll.domain.base.model.SalesSummary;
 import com.example.backend.payroll.domain.base.model.WorkVolumeSummary;
 import com.example.backend.payroll.domain.shared.model.DateRange;
-import com.example.backend.payroll.domain.shared.model.HourType;
 import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
+import com.example.backend.payroll.domain.shared.model.SurchargeHourType;
 import lombok.RequiredArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
+import java.util.function.BiFunction;
 
 @RequiredArgsConstructor
 public class AccrualCalculator {
@@ -51,29 +52,22 @@ public class AccrualCalculator {
         HoursSummary effectiveHours = hours != null ? hours : HoursSummary.empty();
         List<AccrualLine> lines = new ArrayList<>();
 
-        BigDecimal overtimeHours = effectiveHours.get(HourType.OVERTIME);
-        if (overtimeHours.signum() > 0) {
-            Money overtimeAmount = overtimePolicy.calculate(hourlyRate, overtimeHours);
-            if (!overtimeAmount.isZero()) {
-                lines.add(new AccrualLine("OVERTIME", "Overtime pay (" + overtimeHours + "h)", overtimeAmount));
-            }
-        }
-
-        BigDecimal nightHours = effectiveHours.get(HourType.NIGHT);
-        if (nightHours.signum() > 0) {
-            Money nightAmount = nightShiftPolicy.calculate(hourlyRate, nightHours);
-            if (!nightAmount.isZero()) {
-                lines.add(new AccrualLine("NIGHT", "Night shift pay (" + nightHours + "h)", nightAmount));
-            }
-        }
-
-        BigDecimal holidayHours = effectiveHours.get(HourType.HOLIDAY);
-        if (holidayHours.signum() > 0) {
-            Money holidayAmount = holidayPolicy.calculate(hourlyRate, holidayHours);
-            if (!holidayAmount.isZero()) {
-                lines.add(new AccrualLine("HOLIDAY", "Holiday pay (" + holidayHours + "h)", holidayAmount));
-            }
-        }
+        addSurchargeLine(
+                lines,
+                effectiveHours,
+                SurchargeHourType.OVERTIME_FIRST_TWO,
+                hourlyRate,
+                overtimePolicy::calculateFirstTwo
+        );
+        addSurchargeLine(
+                lines,
+                effectiveHours,
+                SurchargeHourType.OVERTIME_SUBSEQUENT,
+                hourlyRate,
+                overtimePolicy::calculateSubsequent
+        );
+        addSurchargeLine(lines, effectiveHours, SurchargeHourType.NIGHT, hourlyRate, nightShiftPolicy::calculate);
+        addSurchargeLine(lines, effectiveHours, SurchargeHourType.HOLIDAY, hourlyRate, holidayPolicy::calculate);
 
         List<AccrualLine> bonusLines = bonusPolicy.calculate(
                 bonusRules,
@@ -83,7 +77,9 @@ public class AccrualCalculator {
                 workVolume,
                 salesSummary
         );
-        lines.addAll(bonusLines);
+        if (bonusLines != null && !bonusLines.isEmpty()) {
+            lines.addAll(bonusLines);
+        }
 
         Money total = Money.zero(currency);
         for (AccrualLine line : lines) {
@@ -97,6 +93,30 @@ public class AccrualCalculator {
         if (basePay == null || accrualResult == null) {
             throw new InvalidBonusRuleException("basePay and accrualResult are required");
         }
+        if (!basePay.currency().equals(accrualResult.total().currency())) {
+            throw new InvalidBonusRuleException("basePay and accrualResult currency must match");
+        }
         return basePay.add(accrualResult.total());
+    }
+
+    private void addSurchargeLine(
+            List<AccrualLine> lines,
+            HoursSummary hours,
+            SurchargeHourType type,
+            Money hourlyRate,
+            BiFunction<Money, BigDecimal, Money> policyCalculator
+    ) {
+        BigDecimal surchargeHours = hours.surcharge(type);
+        if (surchargeHours == null || surchargeHours.signum() <= 0) {
+            return;
+        }
+        Money amount = policyCalculator.apply(hourlyRate, surchargeHours);
+        if (amount != null && !amount.isZero()) {
+            lines.add(new AccrualLine(
+                    type.name(),
+                    type.name() + " surcharge (" + surchargeHours + "h)",
+                    amount
+            ));
+        }
     }
 }

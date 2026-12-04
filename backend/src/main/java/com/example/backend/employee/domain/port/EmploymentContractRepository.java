@@ -23,5 +23,7 @@ public interface EmploymentContractRepository {
 
     List<EmploymentContract> findOverlappingMainJobs(Long employeeId, Long excludeContractId, LocalDate start, LocalDate end);
 
+    List<EmploymentContract> findAllByIds(List<Long> ids);
+
     boolean existsByPositionId(Long id);
 }

@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
 import {
     CreateDeductionRequest,
@@ -6,8 +7,11 @@ import {
     DeductionResult,
     DeductionType,
 } from '../../../api/deductions';
+import { employeesApi } from '../../../api/employees';
+import { contractsApi } from '../../../api/contracts';
 import { DateRange } from '../../../types/date-range';
 import styles from './DeductionsPage.module.css';
+import { formatDate } from '../../../utils/formatDate';
 
 export const DEDUCTION_TYPE_OPTIONS: { value: DeductionType; label: string }[] = [
     { value: 'ALIMONY', label: 'Алименты' },
@@ -28,13 +32,12 @@ const CALC_MODE_OPTIONS = [
 ];
 
 export interface DeductionFormData {
-    employeeId: number;
+    contractId: number;
     type: DeductionType;
     description: string;
     percentage: number | null;
-    fixedAmount: number | null;
-    currency: string | null;
-    base: DeductionBase | null;
+    fixedAmount: { amount: number; currency: string } | null;
+    deductionBase: DeductionBase | null;
     validPeriod: DateRange;
 }
 
@@ -56,8 +59,9 @@ export function DeductionFormModal({
     onUpdate,
 }: Props) {
     const isEdit = Boolean(deduction);
-    const [employeeId, setEmployeeId] = useState(
-        deduction?.employeeId != null ? String(deduction.employeeId) : ''
+    const [selectedEmployeeId, setSelectedEmployeeId] = useState('');
+    const [contractId, setContractId] = useState(
+        deduction?.contractId != null ? String(deduction.contractId) : ''
     );
     const [type, setType] = useState<DeductionType>(deduction?.type ?? 'ALIMONY');
     const [description, setDescription] = useState(deduction?.description ?? '');
@@ -72,15 +76,47 @@ export function DeductionFormModal({
     );
     const [currency, setCurrency] = useState(deduction?.currency ?? 'BYN');
     const [base, setBase] = useState<DeductionBase>(deduction?.base ?? 'GROSS_MINUS_TAX');
-    const [validStart, setValidStart] = useState(deduction?.validPeriod?.from ?? '');
-    const [validEnd, setValidEnd] = useState(deduction?.validPeriod?.to ?? '');
+    const [validStart, setValidStart] = useState(deduction?.from ?? '');
+    const [validEnd, setValidEnd] = useState(deduction?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const { data: employees = [], isLoading: employeesLoading } = useQuery({
+        queryKey: ['employees', 'for-deductions'],
+        queryFn: async () => (await employeesApi.list({ page: 0, size: 200 })).items ?? [],
+        enabled: open && !isEdit,
+    });
+
+    const parsedEmployeeId = selectedEmployeeId ? Number(selectedEmployeeId) : null;
+
+    const { data: contracts = [], isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', parsedEmployeeId],
+        queryFn: () => contractsApi.listByEmployee(parsedEmployeeId!),
+        enabled: open && !isEdit && parsedEmployeeId != null && parsedEmployeeId > 0,
+    });
+
+    const employeeOptions = useMemo(() => {
+        return employees.map((emp) => {
+            const fio = [emp.surname, emp.name, emp.middleName].filter(Boolean).join(' ').trim();
+            const labelBase = fio || 'Сотрудник';
+            const tab = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
+            return { value: String(emp.id), label: `${labelBase}${tab}` };
+        });
+    }, [employees]);
+
+    const contractOptions = useMemo(() => {
+        return contracts.map((c) => {
+            const num = c.contractNumber ? `Договор № ${c.contractNumber}` : 'Договор без номера';
+            const start = c.startDate ? ` · с ${formatDate(c.startDate)}` : '';
+            const status = c.active ? '' : ' · неактивен';
+            return { value: String(c.id), label: `${num}${start}${status}` };
+        });
+    }, [contracts]);
 
     function validate(): boolean {
         const next: Record<string, string> = {};
-        const empId = Number(employeeId);
-        if (!employeeId.trim() || Number.isNaN(empId) || empId <= 0) {
-            next.employeeId = 'Укажите ID сотрудника';
+        const cid = Number(contractId);
+        if (!contractId.trim() || Number.isNaN(cid) || cid <= 0) {
+            next.contractId = 'Выберите трудовой договор';
         }
         if (!description.trim()) {
             next.description = 'Укажите описание удержания';
@@ -102,6 +138,9 @@ export function DeductionFormModal({
         if (!validStart) {
             next.validStart = 'Укажите начало периода';
         }
+        if (validStart && validEnd && validEnd < validStart) {
+            next.validEnd = 'Дата окончания не может быть раньше начала';
+        }
         setErrors(next);
         return Object.keys(next).length === 0;
     }
@@ -112,19 +151,30 @@ export function DeductionFormModal({
 
         const isPercentage = calcMode === 'PERCENTAGE';
         const validPeriod: DateRange = { from: validStart, to: validEnd || null };
+        const curr = currency.trim().toUpperCase() || 'BYN';
+
         const payload: DeductionFormData = {
-            employeeId: Number(employeeId),
+            contractId: Number(contractId),
             type,
             description: description.trim(),
             percentage: isPercentage ? Number(percentage) : null,
-            fixedAmount: !isPercentage ? Number(fixedAmount) : null,
-            currency: !isPercentage ? currency.trim().toUpperCase() || 'BYN' : null,
-            base: isPercentage ? base : null,
+            fixedAmount: !isPercentage ? { amount: Number(fixedAmount), currency: curr } : null,
+            deductionBase: isPercentage ? base : null,
             validPeriod,
         };
 
         if (isEdit && deduction) onUpdate(deduction.id, payload);
-        else onCreate(payload);
+        else
+            onCreate({
+                contractId: payload.contractId,
+                type: payload.type,
+                description: payload.description,
+                percentage: payload.percentage,
+                fixedAmount: payload.fixedAmount?.amount ?? null,
+                deductionBase: payload.deductionBase,
+                validPeriodStart: payload.validPeriod.from,
+                validPeriodEnd: payload.validPeriod.to,
+            });
     }
 
     return (
@@ -156,19 +206,87 @@ export function DeductionFormModal({
                 noValidate
             >
                 <div className={styles.formGrid}>
-                    <FormField label="ID сотрудника" required error={errors.employeeId}>
-                        {(p) => (
-                            <Input
-                                {...p}
-                                type="number"
-                                min="1"
-                                value={employeeId}
-                                onChange={(e) => setEmployeeId(e.target.value)}
-                                invalid={Boolean(errors.employeeId)}
-                                disabled={loading || isEdit}
-                            />
-                        )}
-                    </FormField>
+                    {!isEdit && (
+                        <>
+                            <FormField label="Сотрудник">
+                                {(p) =>
+                                    employeeOptions.length > 0 ? (
+                                        <Select
+                                            {...p}
+                                            value={selectedEmployeeId}
+                                            onChange={(e) => {
+                                                setSelectedEmployeeId(e.target.value);
+                                                setContractId('');
+                                            }}
+                                            options={[
+                                                {
+                                                    value: '',
+                                                    label: employeesLoading
+                                                        ? 'Загрузка сотрудников...'
+                                                        : 'Выберите сотрудника',
+                                                },
+                                                ...employeeOptions,
+                                            ]}
+                                            disabled={loading || employeesLoading}
+                                        />
+                                    ) : (
+                                        <Input
+                                            {...p}
+                                            type="number"
+                                            min="1"
+                                            placeholder="ID сотрудника"
+                                            value={selectedEmployeeId}
+                                            onChange={(e) => {
+                                                setSelectedEmployeeId(e.target.value);
+                                                setContractId('');
+                                            }}
+                                            disabled={loading}
+                                        />
+                                    )
+                                }
+                            </FormField>
+
+                            <FormField label="Трудовой договор" required error={errors.contractId}>
+                                {(p) =>
+                                    contractOptions.length > 0 ? (
+                                        <Select
+                                            {...p}
+                                            value={contractId}
+                                            onChange={(e) => setContractId(e.target.value)}
+                                            options={[
+                                                {
+                                                    value: '',
+                                                    label: contractsLoading
+                                                        ? 'Загрузка договоров...'
+                                                        : 'Выберите договор',
+                                                },
+                                                ...contractOptions,
+                                            ]}
+                                            invalid={Boolean(errors.contractId)}
+                                            disabled={loading || contractsLoading}
+                                        />
+                                    ) : (
+                                        <Input
+                                            {...p}
+                                            type="number"
+                                            min="1"
+                                            placeholder={
+                                                contractsLoading
+                                                    ? 'Загрузка договоров...'
+                                                    : parsedEmployeeId
+                                                      ? 'У сотрудника нет договоров (или введите ID)'
+                                                      : 'Выберите сотрудника или введите ID договора'
+                                            }
+                                            value={contractId}
+                                            onChange={(e) => setContractId(e.target.value)}
+                                            invalid={Boolean(errors.contractId)}
+                                            disabled={loading || contractsLoading}
+                                        />
+                                    )
+                                }
+                            </FormField>
+                        </>
+                    )}
 
                     <FormField label="Вид удержания" required>
                         {(p) => (
@@ -281,7 +399,11 @@ export function DeductionFormModal({
                         )}
                     </FormField>
 
-                    <FormField label="Действует по">
+                    <FormField
+                        label="Действует по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если удержание бессрочное"
+                    >
                         {(p) => (
                             <Input
                                 {...p}
@@ -289,6 +411,7 @@ export function DeductionFormModal({
                                 value={validEnd}
                                 min={validStart || undefined}
                                 onChange={(e) => setValidEnd(e.target.value)}
+                                invalid={Boolean(errors.validEnd)}
                                 disabled={loading}
                             />
                         )}

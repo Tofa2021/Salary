@@ -25,6 +25,7 @@ import com.example.backend.payroll.domain.shared.model.Period;
 import com.example.backend.payroll.domain.statutory.model.StatutoryLine;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
 import com.example.backend.payroll.domain.statutory.model.StatutoryResult;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.service.StatutoryCalculator;
 import com.example.backend.shared.model.PaymentSystem;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,6 +79,18 @@ class PayrollCalculatorTest {
         return Money.of(new BigDecimal(amount), BYN);
     }
 
+    private static TaxReliefInput taxReliefInput(int childrenCount) {
+        Money zero = Money.zero(BYN);
+        return new TaxReliefInput(
+                Money.of(216, BYN),
+                Money.of(1308, BYN),
+                false,
+                Math.max(0, childrenCount),
+                Money.of(120, BYN),
+                zero
+        );
+    }
+
     @BeforeEach
     void setUp() {
         payrollCalculator = new PayrollCalculator(
@@ -93,11 +106,10 @@ class PayrollCalculatorTest {
     @Test
     void calculatesCompletePayrollAndBuildsLines() {
         Period period = Period.of(2026, 10);
-        HoursSummary hours = HoursSummary.of(Map.of(
-                HourType.REGULAR, new BigDecimal("168"),
-                HourType.OVERTIME, new BigDecimal("4"),
-                HourType.NIGHT, new BigDecimal("0"),
-                HourType.HOLIDAY, new BigDecimal("0")
+        HoursSummary hours = new HoursSummary(new BigDecimal("168"), Map.of(
+                SurchargeHourType.OVERTIME, new BigDecimal("4"),
+                SurchargeHourType.NIGHT, new BigDecimal("0"),
+                SurchargeHourType.HOLIDAY, new BigDecimal("0")
         ));
         BigDecimal normHours = new BigDecimal("168");
         WorkVolumeSummary volume = null;
@@ -127,6 +139,7 @@ class PayrollCalculatorTest {
                 bonusRules,
                 incomeTaxRate,
                 socialRate,
+                taxReliefInput(0),
                 deductionsInput,
                 employerContributionsInput,
                 clock
@@ -168,7 +181,8 @@ class PayrollCalculatorTest {
                 PERIOD_RANGE, BYN, base, hourlyRate, hours, bonusRules, volume, sales
         )).thenReturn(accrualResult);
         when(accrualCalculator.calculateGross(base, accrualResult)).thenReturn(expectedGross);
-        when(statutoryCalculator.calculate(expectedGross, incomeTaxRate, socialRate)).thenReturn(statutoryResult);
+        when(statutoryCalculator.calculate(expectedGross, incomeTaxRate, socialRate, input.taxRelief()))
+                .thenReturn(statutoryResult);
         when(deductionCalculator.calculate(expectedGross, tax, deductionsInput, PERIOD_END))
                 .thenReturn(deductionSummary);
         when(netCalculator.calculate(expectedGross, tax, socialEmployee, deductionSummary)).thenReturn(netResult);
@@ -199,7 +213,7 @@ class PayrollCalculatorTest {
 
         verify(basePayResolver).resolve(any(BasePayInput.class));
         verify(accrualCalculator).calculate(PERIOD_RANGE, BYN, base, hourlyRate, hours, bonusRules, volume, sales);
-        verify(statutoryCalculator).calculate(expectedGross, incomeTaxRate, socialRate);
+        verify(statutoryCalculator).calculate(expectedGross, incomeTaxRate, socialRate, input.taxRelief());
         verify(deductionCalculator).calculate(expectedGross, tax, deductionsInput, PERIOD_END);
         verify(netCalculator).calculate(expectedGross, tax, socialEmployee, deductionSummary);
         verify(employerCalculator).calculate(expectedGross, employerContributionsInput, PERIOD_END);

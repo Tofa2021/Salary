@@ -9,6 +9,7 @@ import com.example.backend.payroll.domain.shared.model.HoursSummary;
 import com.example.backend.payroll.domain.shared.model.Money;
 import com.example.backend.payroll.domain.shared.model.Period;
 import com.example.backend.payroll.domain.statutory.model.StatutoryRate;
+import com.example.backend.payroll.domain.statutory.model.TaxReliefInput;
 import com.example.backend.payroll.domain.statutory.model.TaxScale;
 import com.example.backend.shared.model.PaymentSystem;
 
@@ -33,6 +34,7 @@ public record PayrollInput(
         List<BonusRule> bonusRules,
         StatutoryRate incomeTaxRate,
         StatutoryRate socialRate,
+        TaxReliefInput taxRelief,
         List<Deduction> deductions,
         List<EmployerContribution> employerContributions,
         Clock clock

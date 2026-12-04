@@ -3,19 +3,20 @@ import { Button, FormField, Input, Modal, Select } from '../../../components/ui'
 import {
     CreateEmployerContributionRequest,
     EmployerContributionResult,
+    extractContributionPeriod,
 } from '../../../api/employer-contributions';
-import { DateRange } from '../../../types/date-range';
 import styles from './EmployerContributionsPage.module.css';
 
 export const EMPLOYER_CONTRIBUTION_OPTIONS = [
-    { value: 'FSZN_EMPLOYER', label: 'ФСЗН работодателя (FSZN_EMPLOYER — 34%)' },
-    { value: 'BELGOSSTRAKH', label: 'Белгосстрах (BELGOSSTRAKH — 0.6%)' },
+    { value: 'FSZN_EMPLOYER', label: 'ФСЗН работодателя' },
+    { value: 'BELGOSSTRAKH', label: 'Белгосстрах' },
 ];
 
 export interface EmployerContributionFormData {
     code: string;
     rate: number;
-    validPeriod: DateRange;
+    validFrom: string;
+    validTo: string | null;
 }
 
 interface Props {
@@ -38,8 +39,12 @@ export function EmployerContributionFormModal({
     const isEdit = Boolean(contribution);
     const [code, setCode] = useState(contribution?.code ?? 'FSZN_EMPLOYER');
     const [rate, setRate] = useState(contribution?.rate != null ? String(contribution.rate) : '');
-    const [validStart, setValidStart] = useState(contribution?.validPeriod?.from ?? '');
-    const [validEnd, setValidEnd] = useState(contribution?.validPeriod?.to ?? '');
+    const initialPeriod = contribution
+        ? extractContributionPeriod(contribution)
+        : { from: '', to: null };
+
+    const [validStart, setValidStart] = useState(initialPeriod.from);
+    const [validEnd, setValidEnd] = useState(initialPeriod.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     function validate(): boolean {
@@ -52,6 +57,9 @@ export function EmployerContributionFormModal({
         }
 
         if (!validStart) next.validStart = 'Укажите начало периода';
+        if (validStart && validEnd && validEnd < validStart) {
+            next.validEnd = 'Дата окончания не может быть раньше начала';
+        }
 
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -61,11 +69,11 @@ export function EmployerContributionFormModal({
         e.preventDefault();
         if (!validate()) return;
 
-        const validPeriod: DateRange = { from: validStart, to: validEnd || null };
         const payload: EmployerContributionFormData = {
             code: code.trim(),
             rate: Number(rate),
-            validPeriod,
+            validFrom: validStart,
+            validTo: validEnd || null,
         };
 
         if (isEdit && contribution) onUpdate(contribution.id, payload);
@@ -142,7 +150,11 @@ export function EmployerContributionFormModal({
                         )}
                     </FormField>
 
-                    <FormField label="Период по">
+                    <FormField
+                        label="Период по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если взнос действует бессрочно"
+                    >
                         {(p) => (
                             <Input
                                 {...p}
@@ -150,6 +162,7 @@ export function EmployerContributionFormModal({
                                 value={validEnd}
                                 min={validStart || undefined}
                                 onChange={(e) => setValidEnd(e.target.value)}
+                                invalid={Boolean(errors.validEnd)}
                                 disabled={loading}
                             />
                         )}

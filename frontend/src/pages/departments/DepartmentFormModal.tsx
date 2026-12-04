@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Button, FormField, Input, Modal } from '../../components/ui';
+import { Button, FormField, Input, Modal, Select } from '../../components/ui';
 import styles from './DepartmentsPage.module.css';
 import { CreateDepartmentCommand, DepartmentResult } from '../../api/departments';
 
@@ -29,7 +29,6 @@ export function DepartmentFormModal({
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    // Исключаем само подразделение из списка родителей при редактировании
     const availableParents = allDepartments.filter((d) => d.id !== department?.id);
 
     function validate(): boolean {
@@ -107,20 +106,19 @@ export function DepartmentFormModal({
 
                 <FormField label="Вышестоящее подразделение">
                     {(p) => (
-                        <select
+                        <Select
                             {...p}
-                            className={styles.select}
                             value={parentId}
                             onChange={(e) => setParentId(e.target.value)}
+                            options={[
+                                { value: '', label: '— Нет (корневое подразделение) —' },
+                                ...availableParents.map((dept) => ({
+                                    value: String(dept.id),
+                                    label: `${dept.code} — ${dept.name}`,
+                                })),
+                            ]}
                             disabled={loading}
-                        >
-                            <option value="">— Нет (корневое подразделение) —</option>
-                            {availableParents.map((dept) => (
-                                <option key={dept.id} value={dept.id}>
-                                    {dept.code} — {dept.name}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     )}
                 </FormField>
             </form>

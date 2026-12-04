@@ -1,4 +1,6 @@
 import { ReactNode } from 'react';
+import { canRoleView } from '../hooks/usePermission';
+import { Role } from '../types/common';
 
 export interface NavItem {
     to: string;
@@ -28,17 +30,6 @@ const icon = (path: ReactNode) => (
 const noIcon = icon(<></>);
 
 export const NAV_ITEMS: NavItem[] = [
-    {
-        to: '/',
-        label: 'Главная',
-        end: true,
-        icon: icon(
-            <>
-                <path d="M3 11l9-8 9 8" />
-                <path d="M5 10v10h14V10" />
-            </>
-        ),
-    },
     {
         to: '/employees',
         label: 'Сотрудники',
@@ -126,11 +117,6 @@ export const NAV_ITEMS: NavItem[] = [
                 icon: noIcon,
             },
             {
-                to: '/payrolls/tariff-rates',
-                label: 'Тарифные ставки',
-                icon: noIcon,
-            },
-            {
                 to: '/payrolls/work-norms',
                 label: 'Нормы времени',
                 icon: noIcon,
@@ -143,22 +129,32 @@ export const NAV_ITEMS: NavItem[] = [
         ],
     },
     {
-        to: '/settings',
-        label: 'Настройки',
+        to: '/analytics',
+        label: 'Аналитика',
         icon: icon(
             <>
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                <path d="M3 3v18h18" />
+                <path d="M7 15l4-5 3 3 5-7" />
+            </>
+        ),
+    },
+    {
+        to: '/users',
+        label: 'Пользователи',
+        icon: icon(
+            <>
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-1a7 7 0 0 1 14 0v1" />
             </>
         ),
     },
 ];
 
 export function navItemsForRole(role: string | null | undefined): NavItem[] {
-    if (role === 'ADMIN') {
-        return NAV_ITEMS;
-    }
-    return NAV_ITEMS.filter((i) => !i.adminOnly);
+    const r = (role ?? null) as Role | null;
+    return NAV_ITEMS.filter((i) => canRoleView(r, i.to)).map((i) =>
+        i.children ? { ...i, children: i.children.filter((c) => canRoleView(r, c.to)) } : i
+    );
 }
 
 export function flattenNavItems(items: NavItem[] = NAV_ITEMS): NavItem[] {

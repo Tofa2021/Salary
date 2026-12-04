@@ -1,5 +1,6 @@
 package com.example.backend.payroll.infrastructure.config;
 
+import com.example.backend.department.api.DepartmentLookup;
 import com.example.backend.employee.api.EmployeeLookup;
 import com.example.backend.employee.api.EmploymentContractLookup;
 import com.example.backend.payroll.application.service.*;
@@ -21,7 +22,6 @@ import com.example.backend.payroll.domain.employer.policy.EmployerContributionPo
 import com.example.backend.payroll.domain.employer.port.EmployerContributionRepository;
 import com.example.backend.payroll.domain.employer.service.EmployerCalculator;
 import com.example.backend.payroll.domain.net.service.NetCalculator;
-import com.example.backend.payroll.domain.shared.model.Percentage;
 import com.example.backend.payroll.domain.statutory.policy.IncomeTaxPolicy;
 import com.example.backend.payroll.domain.statutory.policy.SocialContributionPolicy;
 import com.example.backend.payroll.domain.statutory.port.StatutoryRateRepository;
@@ -115,17 +115,17 @@ public class PayrollModuleConfig {
 
     @Bean
     public HolidayPolicy holidayPolicy(PayrollPolicyProperties props) {
-        return new HolidayPolicy(props.getHoliday().getMultiplier());
+        return new HolidayPolicy(props.getHoliday().getSurchargeMultiplier());
     }
 
     @Bean
     public NightShiftPolicy payrollNightShiftPolicy(PayrollPolicyProperties props) {
-        return new NightShiftPolicy(Percentage.of(props.getNightShift().getNightRatePercent()));
+        return new NightShiftPolicy(props.getNightShift().getNightSurchargeMultiplier());
     }
 
     @Bean
     public OvertimePolicy payrollOvertimePolicy(PayrollPolicyProperties props) {
-        return new OvertimePolicy(props.getOvertime().getFirstTwoMultiplier(), props.getOvertime().getSubsequentMultiplier());
+        return new OvertimePolicy(props.getOvertime().getFirstTwoSurchargeMultiplier(), props.getOvertime().getSubsequentSurchargeMultiplier());
     }
 
     @Bean
@@ -141,6 +141,11 @@ public class PayrollModuleConfig {
     @Bean
     public ApprovePayrollUseCase approvePayrollUseCase(PayrollRepository payrollRepository, Clock clock) {
         return new ApprovePayrollUseCase(payrollRepository, clock);
+    }
+
+    @Bean
+    public PayrollDeleteUseCase payrollDeleteUseCase(PayrollRepository payrollRepository) {
+        return new PayrollDeleteUseCase(payrollRepository);
     }
 
     @Bean
@@ -217,5 +222,22 @@ public class PayrollModuleConfig {
     @Bean
     public TaxScaleService taxScaleService(TaxScaleRepository taxScaleRepository) {
         return new TaxScaleService(taxScaleRepository);
+    }
+
+    @Bean
+    public AnalyticsService analyticsService(
+            PayrollRepository payrollRepository,
+            EmploymentContractLookup contractLookup,
+            EmployeeLookup employeeLookup,
+            DepartmentLookup departmentLookup,
+            PositionLookup positionLookup
+    ) {
+        return new AnalyticsService(
+                payrollRepository,
+                contractLookup,
+                employeeLookup,
+                departmentLookup,
+                positionLookup
+        );
     }
 }

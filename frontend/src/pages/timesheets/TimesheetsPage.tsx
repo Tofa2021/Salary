@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, DataTable, DataTableColumn, Select, useToast } from '../../components/ui';
 import { usePermission } from '../../hooks/usePermission';
 import {
     CreateTimeSheetCommand,
+    SurchargeHoursMap,
+    SurchargeHourType,
     TimeSheetEntryCommand,
-    TimeSheetEntryType,
     TimeSheetResult,
     TimeSheetStatus,
     timesheetsApi,
@@ -13,7 +14,11 @@ import {
 import { employeesApi } from '../../api/employees';
 import { TimeSheetFormModal } from './TimeSheetFormModal';
 import { TimesheetEntryModal } from './TimesheetEntryModal';
+import { TimesheetGridModal, TimesheetGridChanges } from './TimesheetGridModal';
+import { entryLabel } from './TimesheetEntryTypes';
 import styles from './TimesheetsPage.module.css';
+import { contractsApi, EmploymentContractResult } from '../../api/contracts';
+import { formatDate } from '../../utils/formatDate';
 
 type ViewMode = 'employee' | 'period';
 
@@ -24,15 +29,23 @@ const STATUS_LABELS: Record<TimeSheetStatus, { label: string; className: string 
     REJECTED: { label: 'Отклонён', className: styles.badgeRejected },
 };
 
-const ENTRY_TYPE_LABELS: Record<TimeSheetEntryType, string> = {
-    REGULAR: 'Рабочий день',
+const SURCHARGE_TYPE_LABELS: Record<SurchargeHourType, string> = {
     OVERTIME: 'Сверхурочные',
-    NIGHT: 'Ночные часы',
+    OVERTIME_FIRST_TWO: 'Сверхурочные (первые 2 ч)',
+    OVERTIME_SUBSEQUENT: 'Сверхурочные (свыше 2 ч)',
+    NIGHT: 'Ночные',
     HOLIDAY: 'Праздничные / выходные',
-    VACATION: 'Отпуск',
-    SICK: 'Больничный',
-    DAY_OFF: 'Отгул',
 };
+
+function formatSurcharges(surcharges?: SurchargeHoursMap): string {
+    const entries = Object.entries(surcharges ?? {}).filter(
+        ([, v]) => typeof v === 'number' && v > 0
+    );
+    if (entries.length === 0) return '—';
+    return entries
+        .map(([k, v]) => `${SURCHARGE_TYPE_LABELS[k as SurchargeHourType] ?? k}: ${v} ч`)
+        .join(' • ');
+}
 
 function firstDayOfMonth(): string {
     const d = new Date();
@@ -59,28 +72,32 @@ export function TimesheetsPage() {
 
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [entryModalFor, setEntryModalFor] = useState<TimeSheetResult | null>(null);
+    const [gridForId, setGridForId] = useState<number | null>(null);
     const [expandedId, setExpandedId] = useState<number | null>(null);
 
     const { data: employeesData } = useQuery({
         queryKey: ['employees', 'all'],
-        queryFn: () => employeesApi.list({ page: 0, size: 500 }),
+        queryFn: () => employeesApi.list({ page: 0, size: 200 }),
     });
     const employees = employeesData?.items ?? [];
-
-    const employeeMap = useMemo(() => {
-        const map = new Map<number, string>();
-        employees.forEach((emp) =>
-            map.set(
-                emp.id,
-                `${emp.surname} ${emp.name} ${emp.middleName}`.trim() + ` (${emp.personnelNumber})`
-            )
-        );
-        return map;
-    }, [employees]);
 
     const empIdNum = Number(selectedEmployeeId);
     const hasEmployeeSelected =
         selectedEmployeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+
+    const { data: employeeContracts = [] } = useQuery({
+        queryKey: ['contracts', 'by-employee', empIdNum],
+        queryFn: () => contractsApi.listByEmployee(empIdNum),
+        enabled: hasEmployeeSelected,
+    });
+
+    const contractLabel = (contractId: number) => {
+        const contract = employeeContracts.find((c) => c.id === contractId);
+        if (!contract) return null;
+        return contract.contractNumber
+            ? `Договор № ${contract.contractNumber}`
+            : 'Договор без номера';
+    };
 
     const {
         data: page,
@@ -101,6 +118,9 @@ export function TimesheetsPage() {
 
     const timesheets = page?.items ?? [];
 
+    const gridTimesheet =
+        gridForId !== null ? (timesheets.find((t) => t.id === gridForId) ?? null) : null;
+
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ['timesheets'] });
 
     const createMutation = useMutation({
@@ -110,7 +130,6 @@ export function TimesheetsPage() {
             invalidate();
             setFormModalOpen(false);
             setMode('employee');
-            setSelectedEmployeeId(String(created.employeeId));
         },
         onError: () => toast.show({ title: 'Не удалось создать табель', variant: 'error' }),
     });
@@ -124,6 +143,29 @@ export function TimesheetsPage() {
             setEntryModalFor(null);
         },
         onError: () => toast.show({ title: 'Не удалось добавить запись', variant: 'error' }),
+    });
+
+    const gridSaveMutation = useMutation({
+        mutationFn: async ({ id, changes }: { id: number; changes: TimesheetGridChanges }) => {
+            for (const entryId of changes.remove) {
+                await timesheetsApi.removeEntry(id, entryId);
+            }
+            for (const item of changes.update) {
+                await timesheetsApi.updateEntry(id, item.entryId, item.command);
+            }
+            for (const command of changes.add) {
+                await timesheetsApi.addEntry(id, command);
+            }
+        },
+        onSuccess: () => {
+            toast.show({ title: 'Табель сохранён', variant: 'success' });
+            invalidate();
+            setGridForId(null);
+        },
+        onError: () => {
+            toast.show({ title: 'Не удалось сохранить табель', variant: 'error' });
+            invalidate();
+        },
     });
 
     const removeEntryMutation = useMutation({
@@ -173,7 +215,11 @@ export function TimesheetsPage() {
     });
 
     function handleDelete(ts: TimeSheetResult) {
-        if (window.confirm(`Удалить табель за ${ts.periodStart} — ${ts.periodEnd}?`)) {
+        if (
+            window.confirm(
+                `Удалить табель за ${formatDate(ts.periodStart)} — ${formatDate(ts.periodEnd)}?`
+            )
+        ) {
             deleteMutation.mutate(ts.id);
         }
     }
@@ -185,34 +231,31 @@ export function TimesheetsPage() {
             render: (t) => (
                 <>
                     <div>
-                        {t.periodStart} — {t.periodEnd}
+                        {formatDate(t.periodStart)} — {formatDate(t.periodEnd)}
                     </div>
-                    <div className={styles.subText}>Часов: {t.totalHours}</div>
+                    <div className={styles.subText}>Всего часов: {t.totalWorkedHours}</div>
                 </>
             ),
         },
-        {
-            key: 'employee',
-            header: 'Сотрудник',
-            render: (t) => employeeMap.get(t.employeeId) ?? `Сотрудник #${t.employeeId}`,
-        },
+        ...(hasEmployeeSelected
+            ? [
+                  {
+                      key: 'contract',
+                      header: 'Договор',
+                      render: (t: TimeSheetResult) => (
+                          <span className={styles.subText}>
+                              {contractLabel(t.contractId) ?? '—'}
+                          </span>
+                      ),
+                  } as DataTableColumn<TimeSheetResult>,
+              ]
+            : []),
         {
             key: 'breakdown',
-            header: 'По типам',
-            render: (t) => {
-                const entries = Object.entries(t.hoursByType ?? {});
-                if (entries.length === 0) return <span className={styles.subText}>—</span>;
-                return (
-                    <div className={styles.subText}>
-                        {entries
-                            .map(
-                                ([k, v]) =>
-                                    `${ENTRY_TYPE_LABELS[k as TimeSheetEntryType] ?? k}: ${v}`
-                            )
-                            .join(' • ')}
-                    </div>
-                );
-            },
+            header: 'Доплатные часы',
+            render: (t) => (
+                <div className={styles.subText}>{formatSurcharges(t.surchargeHours)}</div>
+            ),
         },
         {
             key: 'status',
@@ -234,6 +277,14 @@ export function TimesheetsPage() {
                 const isSubmitted = t.status === 'SUBMITTED';
                 return (
                     <div className={styles.actionsCell}>
+                        <button
+                            type="button"
+                            className={styles.actionBtn}
+                            onClick={() => setGridForId(t.id)}
+                        >
+                            Табель
+                        </button>
+
                         <button
                             type="button"
                             className={styles.actionBtn}
@@ -378,7 +429,6 @@ export function TimesheetsPage() {
                 emptyText={emptyText}
             />
 
-            {/* Раскрывающийся список записей */}
             {expandedId !== null &&
                 (() => {
                     const ts = timesheets.find((x) => x.id === expandedId);
@@ -386,7 +436,8 @@ export function TimesheetsPage() {
                     return (
                         <div className={styles.entriesPanel}>
                             <div className={styles.entriesHeader}>
-                                Записи табеля {ts.periodStart} — {ts.periodEnd}
+                                Записи табеля {formatDate(ts.periodStart)} —{' '}
+                                {formatDate(ts.periodEnd)}
                             </div>
                             {ts.entries.length === 0 ? (
                                 <div className={styles.subText}>Записей нет</div>
@@ -395,17 +446,19 @@ export function TimesheetsPage() {
                                     <thead>
                                         <tr>
                                             <th>Дата</th>
-                                            <th>Часы</th>
                                             <th>Тип</th>
+                                            <th>Отработано</th>
+                                            <th>Доплатные часы</th>
                                             <th />
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {ts.entries.map((e) => (
                                             <tr key={e.id}>
-                                                <td>{e.date}</td>
-                                                <td>{e.hours}</td>
-                                                <td>{ENTRY_TYPE_LABELS[e.type] ?? e.type}</td>
+                                                <td>{formatDate(e.date)}</td>
+                                                <td>{entryLabel(e.type)}</td>
+                                                <td>{e.totalWorkedHours} ч</td>
+                                                <td>{formatSurcharges(e.surchargeHours)}</td>
                                                 <td className={styles.entriesActions}>
                                                     {canEdit && ts.status === 'DRAFT' && (
                                                         <button
@@ -438,7 +491,11 @@ export function TimesheetsPage() {
                 defaultEmployeeId={hasEmployeeSelected ? empIdNum : null}
                 loading={createMutation.isPending}
                 onClose={() => setFormModalOpen(false)}
-                onCreate={(payload) => createMutation.mutate(payload)}
+                onCreate={(payload, employeeId) => {
+                    setSelectedEmployeeId(String(employeeId));
+                    setMode('employee');
+                    createMutation.mutate(payload);
+                }}
             />
 
             <TimesheetEntryModal
@@ -449,6 +506,18 @@ export function TimesheetsPage() {
                 onConfirm={(payload) => {
                     if (!entryModalFor) return;
                     addEntryMutation.mutate({ id: entryModalFor.id, payload });
+                }}
+            />
+
+            <TimesheetGridModal
+                key={`grid-${gridForId ?? 'closed'}`}
+                open={gridForId !== null}
+                timesheet={gridTimesheet}
+                loading={gridSaveMutation.isPending}
+                onClose={() => setGridForId(null)}
+                onSave={(changes) => {
+                    if (gridForId === null) return;
+                    gridSaveMutation.mutate({ id: gridForId, changes });
                 }}
             />
         </div>

@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, FormField, Input, Modal, Select } from '../../../components/ui';
 import {
     BonusPeriodicity,
@@ -8,13 +9,16 @@ import {
 } from '../../../api/bonus-rules';
 import { DateRange } from '../../../types/date-range';
 import styles from './BonusRulesPage.module.css';
+import { PositionResult } from '../../../api/positions';
+import { contractsApi } from '../../../api/contracts';
+import { employeesApi } from '../../../api/employees';
+import { formatDate } from '../../../utils/formatDate';
 
 export const BONUS_TYPE_OPTIONS: { value: BonusType; label: string }[] = [
-    { value: 'PERCENT_SALARY', label: 'Процент от оклада' },
-    { value: 'PERCENT_GROSS', label: 'Процент от начислений (Gross)' },
+    { value: 'PERCENT_BASE', label: 'Процент от оклада' },
     { value: 'FIXED', label: 'Фиксированная сумма' },
-    { value: 'VOLUME', label: 'За объём выработки' },
-    { value: 'SALES', label: 'Процент / ставка с продаж' },
+    { value: 'PER_UNIT', label: 'За объём выработки' },
+    { value: 'PERCENT_SALES', label: 'Процент с продаж' },
 ];
 
 export const BONUS_PERIODICITY_OPTIONS: { value: BonusPeriodicity; label: string }[] = [
@@ -26,7 +30,7 @@ export const BONUS_PERIODICITY_OPTIONS: { value: BonusPeriodicity; label: string
 
 const TARGET_TYPE_OPTIONS = [
     { value: 'POSITION', label: 'По должности' },
-    { value: 'EMPLOYEE', label: 'Конкретному сотруднику' },
+    { value: 'CONTRACT', label: 'По трудовому договору' },
 ];
 
 export interface BonusRuleFormData {
@@ -34,27 +38,35 @@ export interface BonusRuleFormData {
     type: BonusType;
     periodicity: BonusPeriodicity;
     percentage: number | null;
-    fixedAmount: number | null;
-    currency: string;
+    fixedAmount: { amount: number; currency: string } | null;
     ratePerUnit: number | null;
     positionId: number | null;
-    employeeId: number | null;
+    contractId: number | null;
     validPeriod: DateRange;
 }
 
 interface Props {
     open: boolean;
     rule: BonusRuleResult | null;
+    positions: PositionResult[];
     loading: boolean;
     onClose: () => void;
     onCreate: (data: CreateBonusRuleRequest) => void;
     onUpdate: (id: number, data: BonusRuleFormData) => void;
 }
 
-export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onUpdate }: Props) {
+export function BonusRuleFormModal({
+    open,
+    rule,
+    positions,
+    loading,
+    onClose,
+    onCreate,
+    onUpdate,
+}: Props) {
     const isEdit = Boolean(rule);
     const [name, setName] = useState(rule?.name ?? '');
-    const [type, setType] = useState<BonusType>(rule?.type ?? 'PERCENT_SALARY');
+    const [type, setType] = useState<BonusType>(rule?.type ?? 'PERCENT_BASE');
     const [periodicity, setPeriodicity] = useState<BonusPeriodicity>(
         rule?.periodicity ?? 'MONTHLY'
     );
@@ -69,24 +81,69 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
         rule?.ratePerUnit != null ? String(rule.ratePerUnit) : ''
     );
 
-    const [targetType, setTargetType] = useState<'POSITION' | 'EMPLOYEE'>(
-        rule?.employeeId != null ? 'EMPLOYEE' : 'POSITION'
+    const [targetType, setTargetType] = useState<'POSITION' | 'CONTRACT'>(
+        rule?.contractId != null ? 'CONTRACT' : 'POSITION'
     );
-    const [targetId, setTargetId] = useState(
-        rule?.employeeId != null
-            ? String(rule.employeeId)
-            : rule?.positionId != null
-              ? String(rule.positionId)
-              : ''
+    const [positionId, setPositionId] = useState(
+        rule?.positionId != null ? String(rule.positionId) : ''
+    );
+    const [employeeIdChoice, setEmployeeIdChoice] = useState<string | null>(null);
+    const [contractId, setContractId] = useState<string>(
+        rule?.contractId != null ? String(rule.contractId) : ''
     );
 
-    const [validStart, setValidStart] = useState(rule?.validPeriod?.from ?? '');
-    const [validEnd, setValidEnd] = useState(rule?.validPeriod?.to ?? '');
+    const [validStart, setValidStart] = useState(rule?.from ?? '');
+    const [validEnd, setValidEnd] = useState(rule?.to ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const isPercentage = type === 'PERCENT_SALARY' || type === 'PERCENT_GROSS';
+    const { data: existingContract } = useQuery({
+        queryKey: ['contracts', rule?.contractId],
+        queryFn: () => contractsApi.get(rule!.contractId!),
+        enabled: open && isEdit && rule?.contractId != null,
+    });
+
+    const contractEmployeeId =
+        existingContract && rule?.contractId === existingContract.id
+            ? String(existingContract.employeeId)
+            : '';
+    const employeeId = employeeIdChoice ?? contractEmployeeId;
+
+    const empIdNum = Number(employeeId);
+    const hasEmployee = employeeId !== '' && !Number.isNaN(empIdNum) && empIdNum > 0;
+
+    const { data: employees = [], isLoading: employeesLoading } = useQuery({
+        queryKey: ['employees', 'for-bonus-rule-form'],
+        queryFn: async () => (await employeesApi.list({ page: 0, size: 500 })).items ?? [],
+        enabled: open && (targetType === 'CONTRACT' || isEdit),
+    });
+
+    const { data: employeeContracts = [], isLoading: contractsLoading } = useQuery({
+        queryKey: ['contracts', 'by-employee', empIdNum],
+        queryFn: () => contractsApi.listByEmployee(empIdNum),
+        enabled: open && targetType === 'CONTRACT' && hasEmployee,
+    });
+
+    const employeeOptions = employees.map((emp) => {
+        const fio = `${emp.surname} ${emp.name} ${emp.middleName}`.trim();
+        const tab = emp.personnelNumber ? ` · таб. № ${emp.personnelNumber}` : '';
+        return { value: String(emp.id), label: `${fio}${tab}` };
+    });
+
+    const contractOptions = employeeContracts.map((c) => {
+        const num = c.contractNumber ? `Договор № ${c.contractNumber}` : 'Договор без номера';
+        const start = c.startDate ? ` · с ${formatDate(c.startDate)}` : '';
+        const status = c.active ? '' : ' · неактивен';
+        return { value: String(c.id), label: `${num}${start}${status}` };
+    });
+
+    const positionOptions = positions.map((pos) => ({
+        value: String(pos.id),
+        label: `${pos.name} (разряд ${pos.tariffCategory})`,
+    }));
+
+    const isPercentage = type === 'PERCENT_BASE';
     const isFixed = type === 'FIXED';
-    const isUnitBased = type === 'VOLUME' || type === 'SALES';
+    const isUnitBased = type === 'PER_UNIT' || type === 'PERCENT_SALES';
 
     function validate(): boolean {
         const next: Record<string, string> = {};
@@ -112,13 +169,24 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
             }
         }
 
-        const tid = Number(targetId);
-        if (!targetId.trim() || Number.isNaN(tid) || tid <= 0) {
-            next.targetId =
-                targetType === 'POSITION' ? 'Укажите ID должности' : 'Укажите ID сотрудника';
+        if (targetType === 'POSITION') {
+            const pid = Number(positionId);
+            if (!positionId.trim() || Number.isNaN(pid) || pid <= 0) {
+                next.positionId = 'Выберите должность';
+            }
+        } else {
+            const cid = Number(contractId);
+            if (!contractId.trim() || Number.isNaN(cid) || cid <= 0) {
+                next.contractId = hasEmployee
+                    ? 'Выберите договор'
+                    : 'Сначала выберите сотрудника, затем договор';
+            }
         }
 
         if (!validStart) next.validStart = 'Укажите начало периода';
+        if (validStart && validEnd && validEnd < validStart) {
+            next.validEnd = 'Дата окончания не может быть раньше начала';
+        }
 
         setErrors(next);
         return Object.keys(next).length === 0;
@@ -128,7 +196,6 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
         e.preventDefault();
         if (!validate()) return;
 
-        const tid = Number(targetId);
         const validPeriod: DateRange = { from: validStart, to: validEnd || null };
         const curr = currency.trim().toUpperCase() || 'BYN';
 
@@ -137,16 +204,27 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
             type,
             periodicity,
             percentage: isPercentage ? Number(percentage) : null,
-            fixedAmount: isFixed ? Number(fixedAmount) : null,
-            currency: curr,
+            fixedAmount: isFixed ? { amount: Number(fixedAmount), currency: curr } : null,
             ratePerUnit: isUnitBased ? Number(ratePerUnit) : null,
-            positionId: targetType === 'POSITION' ? tid : null,
-            employeeId: targetType === 'EMPLOYEE' ? tid : null,
+            positionId: targetType === 'POSITION' ? Number(positionId) : null,
+            contractId: targetType === 'CONTRACT' ? Number(contractId) : null,
             validPeriod,
         };
 
         if (isEdit && rule) onUpdate(rule.id, payload);
-        else onCreate(payload);
+        else
+            onCreate({
+                name: payload.name,
+                type: payload.type,
+                periodicity: payload.periodicity,
+                percentage: payload.percentage,
+                fixedAmount: payload.fixedAmount,
+                ratePerUnit: payload.ratePerUnit,
+                contractId: payload.contractId,
+                positionId: payload.positionId,
+                validPeriodStart: payload.validPeriod.from,
+                validPeriodEnd: payload.validPeriod.to,
+            });
     }
 
     return (
@@ -266,9 +344,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                     {isUnitBased && (
                         <FormField
                             label={
-                                type === 'VOLUME'
-                                    ? 'Расценка за единицу'
-                                    : 'Коэффициент / ставка с продаж'
+                                type === 'PER_UNIT' ? 'Расценка за единицу' : 'Процент с продаж, %'
                             }
                             required
                             error={errors.ratePerUnit}
@@ -293,32 +369,91 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                             <Select
                                 {...p}
                                 value={targetType}
-                                onChange={(e) =>
-                                    setTargetType(e.target.value as 'POSITION' | 'EMPLOYEE')
-                                }
+                                onChange={(e) => {
+                                    const nextType = e.target.value as 'POSITION' | 'CONTRACT';
+                                    setTargetType(nextType);
+                                    if (nextType === 'POSITION') {
+                                        setContractId('');
+                                    } else {
+                                        setPositionId('');
+                                    }
+                                }}
                                 options={TARGET_TYPE_OPTIONS}
                                 disabled={loading}
                             />
                         )}
                     </FormField>
 
-                    <FormField
-                        label={targetType === 'POSITION' ? 'ID должности' : 'ID сотрудника'}
-                        required
-                        error={errors.targetId}
-                    >
-                        {(p) => (
-                            <Input
-                                {...p}
-                                type="number"
-                                min="1"
-                                value={targetId}
-                                onChange={(e) => setTargetId(e.target.value)}
-                                invalid={Boolean(errors.targetId)}
-                                disabled={loading}
-                            />
-                        )}
-                    </FormField>
+                    {targetType === 'POSITION' ? (
+                        <FormField label="Должность" required error={errors.positionId}>
+                            {(p) => (
+                                <Select
+                                    {...p}
+                                    value={positionId}
+                                    onChange={(e) => setPositionId(e.target.value)}
+                                    options={[
+                                        { value: '', label: 'Выберите должность' },
+                                        ...positionOptions,
+                                    ]}
+                                    invalid={Boolean(errors.positionId)}
+                                    disabled={loading}
+                                />
+                            )}
+                        </FormField>
+                    ) : (
+                        <>
+                            <FormField
+                                label="Сотрудник"
+                                required
+                                hint="Сначала выберите сотрудника — после этого станут доступны его договоры"
+                            >
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={employeeId}
+                                        onChange={(e) => {
+                                            setEmployeeIdChoice(e.target.value);
+                                            setContractId('');
+                                        }}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: employeesLoading
+                                                    ? 'Загрузка сотрудников...'
+                                                    : 'Выберите сотрудника',
+                                            },
+                                            ...employeeOptions,
+                                        ]}
+                                        disabled={loading || employeesLoading}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Трудовой договор" required error={errors.contractId}>
+                                {(p) => (
+                                    <Select
+                                        {...p}
+                                        value={contractId}
+                                        onChange={(e) => setContractId(e.target.value)}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: !hasEmployee
+                                                    ? 'Сначала выберите сотрудника'
+                                                    : contractsLoading
+                                                      ? 'Загрузка договоров...'
+                                                      : employeeContracts.length === 0
+                                                        ? 'У сотрудника нет договоров'
+                                                        : 'Выберите договор',
+                                            },
+                                            ...contractOptions,
+                                        ]}
+                                        invalid={Boolean(errors.contractId)}
+                                        disabled={loading || !hasEmployee || contractsLoading}
+                                    />
+                                )}
+                            </FormField>
+                        </>
+                    )}
 
                     <FormField label="Действует с" required error={errors.validStart}>
                         {(p) => (
@@ -333,7 +468,11 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                         )}
                     </FormField>
 
-                    <FormField label="Действует по">
+                    <FormField
+                        label="Действует по"
+                        error={errors.validEnd}
+                        hint="Оставьте пустым, если правило бессрочное"
+                    >
                         {(p) => (
                             <Input
                                 {...p}
@@ -341,6 +480,7 @@ export function BonusRuleFormModal({ open, rule, loading, onClose, onCreate, onU
                                 value={validEnd}
                                 min={validStart || undefined}
                                 onChange={(e) => setValidEnd(e.target.value)}
+                                invalid={Boolean(errors.validEnd)}
                                 disabled={loading}
                             />
                         )}
