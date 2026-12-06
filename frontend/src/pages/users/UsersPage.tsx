@@ -123,9 +123,6 @@ function UserFormModal({ open, loading, onClose, onSubmit }: UserFormModalProps)
                         </Select>
                     )}
                 </FormField>
-                <p className={listStyles.formHint}>
-                    Роль можно будет изменить позже, пароль — сбросить.
-                </p>
             </form>
         </Modal>
     );
@@ -148,7 +145,7 @@ function RoleModal({ user, selfId, loading, onClose, onSubmit }: RoleModalProps)
             open={Boolean(user)}
             onClose={onClose}
             size="sm"
-            title={`Роль: ${user?.username ?? ''}`}
+            title={`Пользователь: ${user?.username ?? ''}`}
             footer={
                 <>
                     <Button variant="secondary" onClick={onClose} disabled={loading}>
@@ -243,9 +240,6 @@ function PasswordModal({ user, loading, onClose, onSubmit }: PasswordModalProps)
                         />
                     )}
                 </FormField>
-                <p className={listStyles.formHint}>
-                    Пользователь должен войти заново с новым паролем.
-                </p>
             </div>
         </Modal>
     );

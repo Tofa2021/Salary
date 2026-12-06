@@ -402,11 +402,7 @@ export function BonusRuleFormModal({
                         </FormField>
                     ) : (
                         <>
-                            <FormField
-                                label="Сотрудник"
-                                required
-                                hint="Сначала выберите сотрудника — после этого станут доступны его договоры"
-                            >
+                            <FormField label="Сотрудник" required>
                                 {(p) => (
                                     <Select
                                         {...p}
@@ -468,11 +464,7 @@ export function BonusRuleFormModal({
                         )}
                     </FormField>
 
-                    <FormField
-                        label="Действует по"
-                        error={errors.validEnd}
-                        hint="Оставьте пустым, если правило бессрочное"
-                    >
+                    <FormField label="Действует по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}
