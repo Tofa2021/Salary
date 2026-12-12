@@ -150,11 +150,7 @@ export function EmployerContributionFormModal({
                         )}
                     </FormField>
 
-                    <FormField
-                        label="Период по"
-                        error={errors.validEnd}
-                        hint="Оставьте пустым, если взнос действует бессрочно"
-                    >
+                    <FormField label="Период по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}

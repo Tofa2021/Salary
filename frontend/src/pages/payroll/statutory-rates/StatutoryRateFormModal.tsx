@@ -188,11 +188,7 @@ export function StatutoryRateFormModal({
                             />
                         )}
                     </FormField>
-                    <FormField
-                        label="Период по"
-                        error={errors.validEnd}
-                        hint="Оставьте пустым, если ставка действует бессрочно"
-                    >
+                    <FormField label="Период по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}

@@ -399,11 +399,7 @@ export function DeductionFormModal({
                         )}
                     </FormField>
 
-                    <FormField
-                        label="Действует по"
-                        error={errors.validEnd}
-                        hint="Оставьте пустым, если удержание бессрочное"
-                    >
+                    <FormField label="Действует по" error={errors.validEnd}>
                         {(p) => (
                             <Input
                                 {...p}

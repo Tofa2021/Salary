@@ -89,3 +89,10 @@
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
 }
+
+.totalLine {
+    display: flex;
+    justify-content: space-between;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--text-sm);
+}
