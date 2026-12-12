@@ -21,6 +21,28 @@ const LINE_TYPE_LABELS: Record<string, string> = {
     EMPLOYER_CONTRIBUTION: 'Взносы работодателя',
 };
 
+const formatLineDescription = (description: string) => {
+    const parts = description.split(' ');
+    return `${LINE_DESCRIPTION_LABELS[parts[0]]} ${parts[1]}`;
+};
+
+const LINE_DESCRIPTION_LABELS: Record<string, string> = {
+    FSZN_EMPLOYER: 'ФСЗН работодателя',
+    BELGOSSTRAKH: 'Белгосстрах',
+};
+
+const formatAccuralLineDescription = (description: string) => {
+    if (!description) return '';
+
+    const afterColon = description.includes(':')
+        ? description.split(':').slice(1).join(':')
+        : description;
+
+    const withoutType = afterColon.replace(/\s*\([^)]*\)\s*$/, '');
+
+    return withoutType.trim();
+};
+
 function formatAmount(amount: number, currency: string): string {
     return `${amount.toFixed(2)} ${currency}`;
 }
@@ -66,6 +88,13 @@ export function PayrollDetailsModal({
             l.type !== 'DEDUCTION' &&
             l.type !== 'EMPLOYER_CONTRIBUTION'
     );
+
+    const employerTotal: number = employerLines.reduce(
+        (accumulator, line) => accumulator + line.amount,
+        0
+    );
+
+    const accuralTotal = accrualLines.reduce((accumulator, line) => accumulator + line.amount, 0);
 
     return (
         <Modal
@@ -140,7 +169,22 @@ export function PayrollDetailsModal({
                         {STATUS_LABELS[payroll.status] ?? payroll.status}
                     </span>
                 </div>
+
                 <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Общие затраты работодателя</span>
+                    <span className={styles.detailValue}>
+                        {formatAmount(payroll.employerCost, payroll.currency)}
+                    </span>
+                </div>
+
+                <div className={styles.detailItem}>
+                    <span className={styles.detailLabel}>Итого к выплате (Net)</span>
+                    <span className={styles.detailValue}>
+                        {formatAmount(payroll.net, payroll.currency)}
+                    </span>
+                </div>
+
+                {/* <div className={styles.detailItem}>
                     <span className={styles.detailLabel}>Всего начислено (Gross)</span>
                     <span className={styles.detailValue}>
                         {formatAmount(payroll.gross, payroll.currency)}
@@ -151,7 +195,7 @@ export function PayrollDetailsModal({
                     <span className={styles.detailValue}>
                         −{formatAmount(payroll.withholdings, payroll.currency)}
                     </span>
-                </div>
+                </div> */}
 
                 {accrualLines.length > 0 && (
                     <div className={styles.deductionsBlock}>
@@ -159,11 +203,17 @@ export function PayrollDetailsModal({
                         {accrualLines.map((line, idx) => (
                             <div key={`${line.code}-${idx}`} className={styles.deductionItem}>
                                 <span>
-                                    {line.description || LINE_TYPE_LABELS[line.type] || line.code}
+                                    {formatAccuralLineDescription(line.description) ||
+                                        LINE_TYPE_LABELS[line.type] ||
+                                        line.code}
                                 </span>
                                 <span>{formatAmount(line.amount, payroll.currency)}</span>
                             </div>
                         ))}
+                        <div className={styles.totalLine}>
+                            <span>Итого</span>
+                            <span>{formatAmount(accuralTotal, payroll.currency)}</span>
+                        </div>
                     </div>
                 )}
 
@@ -178,6 +228,10 @@ export function PayrollDetailsModal({
                                 <span>−{formatAmount(line.amount, payroll.currency)}</span>
                             </div>
                         ))}
+                        <div className={styles.totalLine}>
+                            <span>Итого</span>
+                            <span>−{formatAmount(payroll.withholdings, payroll.currency)}</span>
+                        </div>
                     </div>
                 )}
 
@@ -187,27 +241,19 @@ export function PayrollDetailsModal({
                         {employerLines.map((line, idx) => (
                             <div key={`${line.code}-${idx}`} className={styles.deductionItem}>
                                 <span>
-                                    {line.description || LINE_TYPE_LABELS[line.type] || line.code}
+                                    {formatLineDescription(line.description) ||
+                                        LINE_TYPE_LABELS[line.type] ||
+                                        line.code}
                                 </span>
                                 <span>{formatAmount(line.amount, payroll.currency)}</span>
                             </div>
                         ))}
+                        <div className={styles.totalLine}>
+                            <span>Итого</span>
+                            <span>{formatAmount(employerTotal, payroll.currency)}</span>
+                        </div>
                     </div>
                 )}
-
-                <div className={styles.detailItem}>
-                    <span className={styles.detailLabel}>Общие затраты работодателя</span>
-                    <span className={styles.detailValue}>
-                        {formatAmount(payroll.employerCost, payroll.currency)}
-                    </span>
-                </div>
-
-                <div className={`${styles.detailItem} ${styles.detailHighlight}`}>
-                    <span className={styles.detailLabel}>Итого к выплате (Net)</span>
-                    <span className={styles.detailValue}>
-                        {formatAmount(payroll.net, payroll.currency)}
-                    </span>
-                </div>
             </div>
         </Modal>
     );

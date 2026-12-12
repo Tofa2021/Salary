@@ -24,13 +24,13 @@ public interface SpringDataStatutoryRateRepository extends JpaRepository<Statuto
 
     Page<StatutoryRateJpaEntity> findByCode(String code, Pageable pageable);
 
-    @Query("""
-            SELECT COUNT(s) > 0 FROM StatutoryRateJpaEntity s
+    @Query(value = """
+            SELECT COUNT(*) > 0 FROM statutory_rates s
             WHERE s.code = :code
               AND (:excludeId IS NULL OR s.id <> :excludeId)
-              AND (CAST(:to AS LocalDate) IS NULL OR s.validFrom <= CAST(:to AS LocalDate))
-              AND (CAST(:from AS LocalDate) IS NULL OR s.validTo IS NULL OR s.validTo >= :from)
-            """)
+              AND (:to IS NULL OR s.valid_from <= :to)
+              AND (s.valid_to IS NULL OR s.valid_to >= :from)
+            """, nativeQuery = true)
     boolean existsOverlapping(
             @Param("code") String code,
             @Param("from") LocalDate from,

@@ -15,7 +15,6 @@ import { employeesApi } from '../../api/employees';
 import { TimeSheetFormModal } from './TimeSheetFormModal';
 import { TimesheetEntryModal } from './TimesheetEntryModal';
 import { TimesheetGridModal, TimesheetGridChanges } from './TimesheetGridModal';
-import { entryLabel } from './TimesheetEntryTypes';
 import styles from './TimesheetsPage.module.css';
 import { contractsApi } from '../../api/contracts';
 import { formatDate } from '../../utils/formatDate';
@@ -73,7 +72,6 @@ export function TimesheetsPage() {
     const [formModalOpen, setFormModalOpen] = useState(false);
     const [entryModalFor, setEntryModalFor] = useState<TimeSheetResult | null>(null);
     const [gridForId, setGridForId] = useState<number | null>(null);
-    const [expandedId, setExpandedId] = useState<number | null>(null);
 
     const { data: employeesData } = useQuery({
         queryKey: ['employees', 'all'],
@@ -166,16 +164,6 @@ export function TimesheetsPage() {
             toast.show({ title: 'Не удалось сохранить табель', variant: 'error' });
             invalidate();
         },
-    });
-
-    const removeEntryMutation = useMutation({
-        mutationFn: ({ id, entryId }: { id: number; entryId: number }) =>
-            timesheetsApi.removeEntry(id, entryId),
-        onSuccess: () => {
-            toast.show({ title: 'Запись удалена', variant: 'success' });
-            invalidate();
-        },
-        onError: () => toast.show({ title: 'Не удалось удалить запись', variant: 'error' }),
     });
 
     const submitMutation = useMutation({
@@ -285,31 +273,14 @@ export function TimesheetsPage() {
                             Табель
                         </button>
 
-                        <button
-                            type="button"
-                            className={styles.actionBtn}
-                            onClick={() => setExpandedId(expandedId === t.id ? null : t.id)}
-                        >
-                            {expandedId === t.id ? 'Скрыть' : 'Записи'}
-                        </button>
-
                         {canEdit && isDraft && (
-                            <>
-                                <button
-                                    type="button"
-                                    className={styles.actionBtn}
-                                    onClick={() => setEntryModalFor(t)}
-                                >
-                                    + Запись
-                                </button>
-                                <button
-                                    type="button"
-                                    className={styles.actionBtn}
-                                    onClick={() => submitMutation.mutate(t.id)}
-                                >
-                                    Отправить
-                                </button>
-                            </>
+                            <button
+                                type="button"
+                                className={styles.actionBtn}
+                                onClick={() => submitMutation.mutate(t.id)}
+                            >
+                                Отправить
+                            </button>
                         )}
 
                         {canEdit && isSubmitted && (
@@ -428,61 +399,6 @@ export function TimesheetsPage() {
                 loadingText="Загрузка табелей..."
                 emptyText={emptyText}
             />
-
-            {expandedId !== null &&
-                (() => {
-                    const ts = timesheets.find((x) => x.id === expandedId);
-                    if (!ts) return null;
-                    return (
-                        <div className={styles.entriesPanel}>
-                            <div className={styles.entriesHeader}>
-                                Записи табеля {formatDate(ts.periodStart)} —{' '}
-                                {formatDate(ts.periodEnd)}
-                            </div>
-                            {ts.entries.length === 0 ? (
-                                <div className={styles.subText}>Записей нет</div>
-                            ) : (
-                                <table className={styles.entriesTable}>
-                                    <thead>
-                                        <tr>
-                                            <th>Дата</th>
-                                            <th>Тип</th>
-                                            <th>Отработано</th>
-                                            <th>Доплатные часы</th>
-                                            <th />
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {ts.entries.map((e) => (
-                                            <tr key={e.id}>
-                                                <td>{formatDate(e.date)}</td>
-                                                <td>{entryLabel(e.type)}</td>
-                                                <td>{e.totalWorkedHours} ч</td>
-                                                <td>{formatSurcharges(e.surchargeHours)}</td>
-                                                <td className={styles.entriesActions}>
-                                                    {canEdit && ts.status === 'DRAFT' && (
-                                                        <button
-                                                            type="button"
-                                                            className={`${styles.actionBtn} ${styles.actionBtnDanger}`}
-                                                            onClick={() =>
-                                                                removeEntryMutation.mutate({
-                                                                    id: ts.id,
-                                                                    entryId: e.id,
-                                                                })
-                                                            }
-                                                        >
-                                                            Удалить
-                                                        </button>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-                    );
-                })()}
 
             <TimeSheetFormModal
                 key={`create-${formModalOpen}`}
