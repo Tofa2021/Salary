@@ -11,7 +11,7 @@ public enum RolePermissions {
             "rate.edit", "reports.view", "payslip.view.all"
     )),
     ACCOUNTANT(Set.of(
-            "payroll.calculate", "payroll.view",
+            "payroll.calculate", "payroll.approve", "payroll.view",
             "employee.view",
             "timesheet.view",
             "rate.edit",
@@ -30,7 +30,7 @@ public enum RolePermissions {
     )),
     TIMEKEEPER(Set.of(
             "employee.view",
-            "timesheet.view", "timesheet.edit"
+            "timesheet.approve", "timesheet.view", "timesheet.edit"
     ));
 
     private final Set<String> permissions;
