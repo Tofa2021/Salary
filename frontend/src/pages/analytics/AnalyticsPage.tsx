@@ -607,7 +607,7 @@ export function AnalyticsPage() {
                     </Card>
 
                     <Card>
-                        <CardHeader title="Топ-10 сотрудников по начислениям" />
+                        <CardHeader title="Топ сотрудников по начислениям" />
                         <CardBody>
                             {data.topEmployees.length > 0 ? (
                                 <div style={{ overflowX: 'auto' }}>
